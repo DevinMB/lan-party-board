@@ -1,5 +1,5 @@
 # Stage 1: Build Bend (HVM2) constitutional judge binaries
-FROM rust:1.83-slim AS bend-builder
+FROM rust:1.100-slim AS bend-builder
 RUN cargo install bend-lang hvm --locked
 
 # Stage 2: Lean Python runtime with Bend + HVM2 binaries
