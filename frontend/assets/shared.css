@@ -3,8 +3,10 @@
   --bg: #14052b;
   --bg2: #210845;
   --panel: linear-gradient(180deg, rgba(42, 11, 84, .88), rgba(20, 5, 46, .93));
+  --card-bg: linear-gradient(180deg, rgba(42, 11, 84, .88), rgba(20, 5, 46, .93));
   --border: rgba(255, 43, 214, .52);
   --text: #fbeaff;
+  --fg: #fbeaff;
   --muted: #c7a6e8;
   --accent: #25e8ff;
   --accent2: #ffe36e;
@@ -34,8 +36,10 @@
   --bg: #05070b;
   --bg2: #0c121c;
   --panel: linear-gradient(180deg, rgba(16, 22, 33, .92), rgba(9, 13, 20, .96));
+  --card-bg: linear-gradient(180deg, rgba(16, 22, 33, .92), rgba(9, 13, 20, .96));
   --border: rgba(120, 200, 255, .24);
   --text: #e6edf5;
+  --fg: #e6edf5;
   --muted: #8494a8;
   --accent: #00d8ff;
   --accent2: #ffb020;
@@ -63,8 +67,10 @@
   --bg: #020602;
   --bg2: #041204;
   --panel: rgba(2, 14, 2, .93);
+  --card-bg: rgba(2, 14, 2, .93);
   --border: #3fae36;
   --text: #7dff6a;
+  --fg: #7dff6a;
   --muted: #46b53c;
   --accent: #7dff6a;
   --accent2: #c8ffb8;
@@ -150,7 +156,19 @@ body::before, body::after {
 a { color: var(--accent); text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
 .emo { font-family: var(--emoji); font-style: normal; }
+.svg-ico { display: inline-block; vertical-align: -0.18em; flex-shrink: 0; }
 [hidden] { display: none !important; }
+
+/* Live broadcast status beacon */
+.live-dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--ok); box-shadow: 0 0 10px var(--ok);
+  animation: live-pulse 1.8s ease-in-out infinite;
+}
+@keyframes live-pulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.35); opacity: .55; }
+}
 
 /* Top Nav */
 .lan-nav {
@@ -166,11 +184,18 @@ button, input, select, textarea { font: inherit; color: inherit; }
   display: flex; align-items: center; gap: 10px;
 }
 .lan-brand {
+  display: inline-flex; align-items: center; gap: 8px;
   font-family: var(--head-font); font-weight: 700; font-size: 12.5px; letter-spacing: .08em;
   background: linear-gradient(90deg, #ff2bd6, #25e8ff 50%, #ffe36e);
   -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 0 10px rgba(37, 232, 255, .45));
   white-space: nowrap; flex-shrink: 0;
+}
+.lan-brand-crest {
+  width: 28px; height: 28px; border-radius: 7px; object-fit: cover;
+  border: 1px solid rgba(37, 232, 255, .55);
+  box-shadow: 0 0 12px rgba(255, 43, 214, .4);
+  flex-shrink: 0;
 }
 [data-scene="vector"] .lan-brand {
   font-size: 17px; letter-spacing: .18em;
@@ -254,14 +279,88 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* Layout & Cards */
 .wrap { position: relative; z-index: 2; max-width: 1220px; margin: 0 auto; padding: 20px 16px 56px; }
 .card {
+  position: relative;
   background: var(--panel);
   border: 2px solid var(--border);
   border-radius: var(--radius);
   padding: 18px;
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(10px);
   box-shadow: var(--card-shadow);
 }
+.card::before {
+  content: '';
+  position: absolute; left: 12px; right: 12px; top: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .38), transparent);
+  pointer-events: none;
+}
 [data-scene="vector"] .card { border-width: 1px; }
+[data-scene="terminal"] .card::before { display: none; }
+
+/* Illustrated Game & Feature Cover Cards */
+.cover-card {
+  padding: 0; overflow: hidden;
+  display: flex; flex-direction: column;
+  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.cover-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .55), 0 0 24px rgba(37, 232, 255, .22);
+}
+.cover-art {
+  position: relative; height: 148px; overflow: hidden;
+  background: #080514;
+  border-bottom: 1px solid var(--border);
+}
+.cover-art img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+  transition: transform .35s ease, filter .25s ease;
+}
+.cover-card:hover .cover-art img { transform: scale(1.06); filter: saturate(1.14) brightness(1.06); }
+[data-scene="terminal"] .cover-art img { filter: sepia(1) hue-rotate(68deg) saturate(2.2) contrast(1.15); }
+.cover-art::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(8, 4, 20, .08) 0%, rgba(12, 5, 28, .35) 55%, rgba(16, 5, 36, .92) 100%);
+}
+.cover-badge-row {
+  position: absolute; left: 12px; right: 12px; top: 10px; z-index: 2;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.cover-title-row {
+  position: absolute; left: 14px; right: 14px; bottom: 10px; z-index: 2;
+  display: flex; align-items: center; gap: 9px;
+}
+.cover-title-row .g-title {
+  font-family: var(--head-font); font-size: 14px; letter-spacing: .06em;
+  color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .85);
+}
+[data-scene="vector"] .cover-title-row .g-title { font-size: 18px; }
+[data-scene="terminal"] .cover-title-row .g-title { font-size: 24px; color: #7dff6a; }
+.cover-body {
+  padding: 14px 16px 16px;
+  display: flex; flex-direction: column; gap: 10px; flex: 1;
+}
+
+/* Page Hero Banner with Art Backdrop */
+.art-banner {
+  position: relative; overflow: hidden; border-radius: var(--radius);
+  border: 2px solid var(--border); margin-bottom: 16px;
+  min-height: 118px; display: flex; align-items: flex-end;
+  box-shadow: var(--card-shadow);
+}
+.art-banner > img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: .52; filter: saturate(1.1);
+}
+[data-scene="terminal"] .art-banner > img { filter: sepia(1) hue-rotate(68deg) saturate(2.2); opacity: .35; }
+.art-banner::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(12, 4, 28, .92) 0%, rgba(12, 4, 28, .66) 55%, rgba(12, 4, 28, .35) 100%);
+}
+.art-banner-inner {
+  position: relative; z-index: 2; width: 100%;
+  padding: 16px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
 .card h2, .card h3 {
   margin: 0 0 12px;
   font-family: var(--head-font);

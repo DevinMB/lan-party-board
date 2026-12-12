@@ -68,15 +68,20 @@ window.LAN = (() => {
   }
 
   const NAV_ITEMS = [
-    ['/', '🏠', 'Hub', 'Player Hub'],
-    ['/board', '📺', 'Board', 'TV Wallboard Editor'],
-    ['/game', '🫧', 'Blob', 'Blob Arena Classic'],
-    ['/td', '🗼', 'TD', 'Tower Defense'],
-    ['/farm', '🌾', 'Farm', 'Night Farm'],
-    ['/vampire', '🧛', 'Vampire', 'Vampire Wars'],
-    ['/pets', '🥚', 'Pets', 'Pet Battle Arena'],
-    ['/studio', '🔮', 'Studio', 'LLM Wallboard Studio & Immutable Bend Laws'],
+    ['/', 'hub', 'Hub', 'Player Hub'],
+    ['/board', 'tv', 'Board', 'TV Wallboard Editor'],
+    ['/game', 'blob', 'Blob', 'Blob Arena Classic'],
+    ['/td', 'td', 'TD', 'Tower Defense'],
+    ['/farm', 'farm', 'Farm', 'Night Farm'],
+    ['/vampire', 'vampire', 'Vampire', 'Vampire Wars'],
+    ['/pets', 'pets', 'Pets', 'Pet Battle Arena'],
+    ['/studio', 'studio', 'Studio', 'LLM Wallboard Studio & Immutable Bend Laws'],
   ];
+
+  const NAV_FALLBACK = {
+    hub: '🏠', tv: '📺', blob: '🫧', td: '🗼', farm: '🌾', vampire: '🧛', pets: '🥚', studio: '🔮', shield: '🛡️', coin: '🪙'
+  };
+  const navIcon = (k, sz = 15) => (window.LANIcons ? window.LANIcons.ico(k, sz) : `<span class="emo">${NAV_FALLBACK[k] || '•'}</span>`);
 
   const SCENES = [
     ['synth', '🌆', 'Synth'],
@@ -108,11 +113,12 @@ window.LAN = (() => {
     const curScene = getScene();
     const nav = document.createElement('header');
     nav.className = 'lan-nav';
+    const brandCrest = `<img class="lan-brand-crest" src="/assets/art/omacon_crest.webp" alt="" loading="eager">`;
     nav.innerHTML = `
       <div class="lan-nav-inner">
-        <a class="lan-brand" href="/">OMACON LAN</a>
+        <a class="lan-brand" href="/">${brandCrest}<span>OMACON LAN</span></a>
         <nav class="lan-links" id="lan-nav-links" aria-label="Primary">
-          ${NAV_ITEMS.map(([href, ico, label, tip]) => `<a href="${href}" title="${esc(tip)}" class="${activePath === href ? 'active' : ''}"><span class="emo">${ico}</span><span>${label}</span></a>`).join('')}
+          ${NAV_ITEMS.map(([href, ico, label, tip]) => `<a href="${href}" title="${esc(tip)}" class="${activePath === href ? 'active' : ''}">${navIcon(ico, 15)}<span>${label}</span></a>`).join('')}
         </nav>
         <div class="lan-right">
           <div class="scene-picker" title="Switch your personal page scene">
@@ -140,7 +146,7 @@ window.LAN = (() => {
         a.href = '/admin';
         a.title = 'Host Moderation & Checkpoints (Admin Only)';
         if (activeNavPath === '/admin') a.className = 'active';
-        a.innerHTML = '<span class="emo">🛡️</span><span>Mod</span>';
+        a.innerHTML = `${navIcon('shield', 15)}<span>Mod</span>`;
         linksBox.appendChild(a);
       } else if (!isHostAdmin && existingMod) {
         existingMod.remove();
@@ -154,7 +160,7 @@ window.LAN = (() => {
     } else {
       const roleBadge = me.role !== 'player' ? `<span class="badge purple">${esc(me.role)}</span>` : '';
       box.innerHTML = `
-        <a class="pts-pill" href="/studio" title="Spend points on LLM Wallboard prompts">🪙 <span id="lan-nav-pts">${fmt(me.points)}</span> PTS</a>
+        <a class="pts-pill" href="/studio" title="Spend points on LLM Wallboard prompts">${navIcon('coin', 14)} <span id="lan-nav-pts">${fmt(me.points)}</span> PTS</a>
         <button class="user-chip" id="lan-profile-btn" title="Edit profile or sign out"><span class="emo">${esc(me.emoji)}</span> ${esc(me.tag)} ${roleBadge}</button>
       `;
       document.getElementById('lan-profile-btn').onclick = () => openAuthModal('profile');

@@ -5,13 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pet Battle Arena · OMACON LAN</title>
 <link rel="stylesheet" href="/assets/fonts.css">
-<link rel="stylesheet" href="/assets/shared.css?v=5">
+<link rel="stylesheet" href="/assets/shared.css?v=6">
+<script src="/assets/icons.js?v=6"></script>
 <style>
 .species-card {
-  padding: 14px; border-radius: 6px; border: 1px solid var(--border); background: rgba(255,255,255,.03);
-  cursor: pointer; text-align: left; transition: .12s; color: var(--fg);
+  padding: 14px; border-radius: 8px; border: 1.5px solid var(--border); background: rgba(255,255,255,.04);
+  cursor: pointer; text-align: left; transition: .14s; color: var(--text);
 }
-.species-card.on { border-color: var(--accent); background: rgba(0,216,255,.14); box-shadow: 0 0 18px rgba(0,216,255,.25); }
+.species-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.species-card.on { border-color: var(--accent); background: rgba(37,232,255,.15); box-shadow: 0 0 20px rgba(37,232,255,.28); }
 
 .battle-stage {
   padding: 14px; border-radius: var(--radius); border: 1px solid var(--accent2);
@@ -27,7 +29,7 @@
 .hat-btn {
   width: 100%; display: flex; align-items: center; gap: 9px; padding: 8px 9px;
   border-radius: 7px; border: 1px solid var(--border); background: rgba(255,255,255,.03);
-  margin-bottom: 7px; cursor: pointer; text-align: left; color: var(--fg);
+  margin-bottom: 7px; cursor: pointer; text-align: left; color: var(--text);
   transition: border-color .15s, background .15s;
 }
 .hat-btn:last-child { margin-bottom: 0; }
@@ -36,7 +38,7 @@
 
 .tama-card {
   border: 2px solid var(--border);
-  background: var(--card-bg);
+  background: var(--panel);
 }
 .tama-card.radiant { border-color: rgba(255, 212, 71, 0.6); }
 .tama-card.gremlin { border-color: rgba(255, 46, 99, 0.65); }
@@ -55,7 +57,7 @@
   background: rgba(255,255,255,.04); border: 1px solid var(--border);
 }
 .sb .k { font-size: 10px; color: var(--muted); }
-.sb .v { font-size: 15px; font-weight: 700; color: var(--fg); margin-top: 1px; }
+.sb .v { font-size: 15px; font-weight: 700; color: var(--text); margin-top: 1px; }
 
 .m-row { margin-bottom: 8px; }
 .m-row:last-of-type { margin-bottom: 0; }
@@ -104,6 +106,16 @@
   <!-- Main Pet App -->
   <div id="pet-app" hidden>
     <div id="nr-banner" class="nr-banner" hidden></div>
+    <div class="art-banner" style="border-color:rgba(197,140,255,.55)">
+      <img src="/assets/art/cover_pets.webp" alt="Pet Battle Arena">
+      <div class="art-banner-inner">
+        <div style="flex:1;min-width:220px">
+          <div style="font-family:var(--head-font);font-size:16px;color:#fff;letter-spacing:.08em;text-shadow:0 2px 12px rgba(0,0,0,.9)">PET BATTLE ARENA</div>
+          <div class="small muted" style="margin-top:4px">Raise your elemental companion through 4 evolution forms, equip hats, and challenge LAN rivals.</div>
+        </div>
+        <span class="badge purple">ELEMENTAL DUELS</span>
+      </div>
+    </div>
     <!-- Live Animated Battle Stage (shown after a duel) -->
     <section id="battle-stage" class="battle-stage" hidden>
       <div class="row" style="margin-bottom:10px">
@@ -215,7 +227,7 @@
   </div>
 </main>
 
-<script src="/assets/shared.js?v=5"></script>
+<script src="/assets/shared.js?v=6"></script>
 <script>
 LAN.mountNav('/pets');
 
@@ -223,75 +235,179 @@ let P = null;
 let pickedSpecies = 'emberling';
 let animT = 0;
 
-/* Procedural pixel-art Tamagotchi renderer on Canvas */
+/* Upgraded procedural companion & elemental habitat renderer on Canvas */
 const cv = document.getElementById('pet-cv');
 const ctx = cv ? cv.getContext('2d') : null;
+const petMotes = Array.from({length: 22}, () => ({
+  x: Math.random() * 380, y: Math.random() * 225,
+  sp: 0.4 + Math.random() * 0.9, ph: Math.random() * 6.28, r: 1.5 + Math.random() * 2.8
+}));
 
 function drawPetLoop() {
-  animT += 0.05;
+  animT += 0.045;
   if (ctx && P && P.pet) {
     const pet = P.pet;
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    const cx = cv.width / 2, cy = 142;
-    const bounce = pet.sleeping ? 0 : Math.abs(Math.sin(animT * 1.4)) * -14;
-    ctx.fillStyle = 'rgba(0,0,0,0.45)';
-    ctx.beginPath(); ctx.ellipse(cx, cy + 44, 46 - bounce * 0.4, 12, 0, 0, Math.PI * 2); ctx.fill();
+    const W = cv.width, H = cv.height;
+    const el = (pet.element || 'fire').toLowerCase();
+    const elColors = {
+      fire: ['#ff6a1a', '#ffe36e', '#2a0c12'],
+      water: ['#25e8ff', '#92ffec', '#081e32'],
+      electric: ['#ffe36e', '#25e8ff', '#1b1636'],
+      volt: ['#ffe36e', '#25e8ff', '#1b1636'],
+      nature: ['#5ef29a', '#c8ff82', '#0a241a'],
+      earth: ['#d4a46a', '#5ef29a', '#1d1610'],
+      shadow: ['#c58cff', '#ff2bd6', '#160828'],
+      void: ['#c58cff', '#ff2bd6', '#160828'],
+      ice: ['#9ef4ff', '#ffffff', '#0b1e34'],
+    }[el] || [pet.color || '#25e8ff', '#ffe36e', '#10182b'];
 
+    /* Elemental habitat backdrop */
+    const bg = ctx.createRadialGradient(W * .5, H * .55, 18, W * .5, H * .5, W * .65);
+    bg.addColorStop(0, elColors[2]);
+    bg.addColorStop(1, '#050712');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    /* Holographic arena floor rings */
+    const cx = W / 2, cy = 144;
+    ctx.save();
+    ctx.strokeStyle = elColors[0]; ctx.globalAlpha = .25; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(cx, cy + 44, 118, 28, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(cx, cy + 44, 76, 18, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    /* Ambient drifting elemental motes */
+    for (const m of petMotes) {
+      m.y -= m.sp * (el === 'water' ? 0.5 : 0.85);
+      m.x += Math.sin(animT + m.ph) * 0.45;
+      if (m.y < 14) { m.y = H - 8; m.x = 24 + Math.random() * (W - 48); }
+      ctx.fillStyle = elColors[m.r > 2.8 ? 1 : 0];
+      ctx.globalAlpha = 0.25 + 0.3 * Math.abs(Math.sin(animT * 1.5 + m.ph));
+      ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    const bounce = pet.sleeping ? Math.sin(animT * 0.6) * 2 : Math.abs(Math.sin(animT * 1.45)) * -15;
+    const squash = pet.sleeping ? 1 : 1 + Math.sin(animT * 2.9) * 0.04;
+
+    /* Ground shadow */
+    ctx.fillStyle = 'rgba(0,0,0,0.52)';
+    ctx.beginPath(); ctx.ellipse(cx, cy + 44, 48 - bounce * 0.45, 12, 0, 0, Math.PI * 2); ctx.fill();
+
+    /* Radiant / Feral Gremlin aura */
     if (pet.variant === 'radiant' || pet.variant === 'gremlin') {
-      ctx.strokeStyle = pet.variant === 'radiant' ? 'rgba(255,196,60,0.48)' : 'rgba(255,46,99,0.5)';
-      ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(cx, cy + bounce, 54 + Math.sin(animT * 2) * 5, 0, Math.PI * 2); ctx.stroke();
+      const auraCol = pet.variant === 'radiant' ? 'rgba(255,220,90,' : 'rgba(255,46,99,';
+      const ag = ctx.createRadialGradient(cx, cy + bounce, 18, cx, cy + bounce, 74);
+      ag.addColorStop(0, auraCol + '0.32)'); ag.addColorStop(1, auraCol + '0)');
+      ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(cx, cy + bounce, 74, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = auraCol + '0.6)'; ctx.lineWidth = 2.5;
+      ctx.setLineDash(pet.variant === 'gremlin' ? [6, 5] : []);
+      ctx.beginPath(); ctx.arc(cx, cy + bounce, 56 + Math.sin(animT * 2) * 4, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
     }
 
     const sz = 28 + pet.stage * 7;
-    ctx.fillStyle = pet.color || '#00d8ff';
+    const baseCol = pet.color || elColors[0];
+    ctx.save();
+    ctx.translate(cx, cy + bounce);
+    ctx.scale(squash, 2 - squash);
+
+    /* Stage 3-4 elemental tail / wings behind body */
+    if (pet.stage >= 3) {
+      const wf = Math.sin(animT * 3) * 8;
+      ctx.fillStyle = elColors[1]; ctx.globalAlpha = 0.78;
+      ctx.beginPath();
+      ctx.moveTo(-sz * 0.7, -4); ctx.quadraticCurveTo(-sz * 1.65, -sz * 0.8 + wf, -sz * 1.35, sz * 0.35 + wf * 0.5); ctx.closePath();
+      ctx.moveTo(sz * 0.7, -4); ctx.quadraticCurveTo(sz * 1.65, -sz * 0.8 + wf, sz * 1.35, sz * 0.35 + wf * 0.5); ctx.closePath();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    /* Stage 2+ ears / horns / crest */
+    if (pet.stage >= 2) {
+      ctx.fillStyle = baseCol;
+      ctx.beginPath();
+      ctx.moveTo(-sz * 0.72, -sz * 0.55); ctx.lineTo(-sz * 1.12, -sz * 1.35); ctx.lineTo(-sz * 0.22, -sz * 0.78); ctx.closePath();
+      ctx.moveTo(sz * 0.72, -sz * 0.55); ctx.lineTo(sz * 1.12, -sz * 1.35); ctx.lineTo(sz * 0.22, -sz * 0.78); ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = elColors[1];
+      ctx.beginPath();
+      ctx.moveTo(-sz * 0.65, -sz * 0.68); ctx.lineTo(-sz * 0.92, -sz * 1.12); ctx.lineTo(-sz * 0.38, -sz * 0.78); ctx.closePath();
+      ctx.moveTo(sz * 0.65, -sz * 0.68); ctx.lineTo(sz * 0.92, -sz * 1.12); ctx.lineTo(sz * 0.38, -sz * 0.78); ctx.closePath();
+      ctx.fill();
+    }
+
+    /* Main shaded glossy body / egg */
+    const bodyG = ctx.createRadialGradient(-sz * .32, -sz * .38, sz * .1, 0, 0, sz * 1.25);
+    bodyG.addColorStop(0, '#ffffff');
+    bodyG.addColorStop(0.24, elColors[1]);
+    bodyG.addColorStop(0.55, baseCol);
+    bodyG.addColorStop(1, '#120c22');
+    ctx.fillStyle = bodyG;
     ctx.beginPath();
     if (pet.stage === 1) {
-      ctx.ellipse(cx, cy + bounce, sz * 0.9, sz * 1.05, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, sz * 0.88, sz * 1.08, Math.sin(animT * 2.2) * 0.08, 0, Math.PI * 2);
     } else {
-      ctx.roundRect(cx - sz, cy + bounce - sz * 0.85, sz * 2, sz * 1.75, 18);
+      ctx.roundRect(-sz, -sz * 0.85, sz * 2, sz * 1.72, 22);
     }
     ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2; ctx.stroke();
 
-    if (pet.stage >= 2) {
-      ctx.fillStyle = pet.color;
-      ctx.beginPath(); ctx.moveTo(cx - sz * 0.8, cy + bounce - sz * 0.6); ctx.lineTo(cx - sz * 1.15, cy + bounce - sz * 1.3); ctx.lineTo(cx - sz * 0.25, cy + bounce - sz * 0.8); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(cx + sz * 0.8, cy + bounce - sz * 0.6); ctx.lineTo(cx + sz * 1.15, cy + bounce - sz * 1.3); ctx.lineTo(cx + sz * 0.25, cy + bounce - sz * 0.8); ctx.fill();
-    }
-    ctx.fillStyle = 'rgba(255,255,255,0.28)';
-    ctx.beginPath(); ctx.ellipse(cx, cy + bounce + sz * 0.25, sz * 0.55, sz * 0.42, 0, 0, Math.PI * 2); ctx.fill();
-
-    const blink = Math.sin(animT * 0.7) > 0.96 || pet.sleeping;
-    ctx.fillStyle = '#071018';
-    if (blink) {
-      ctx.fillRect(cx - 18, cy + bounce - 6, 12, 3);
-      ctx.fillRect(cx + 6, cy + bounce - 6, 12, 3);
+    /* Stage 1 egg elemental crack zig-zag */
+    if (pet.stage === 1) {
+      ctx.strokeStyle = elColors[1]; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(-sz * .55, -2); ctx.lineTo(-sz * .2, -10); ctx.lineTo(4, 2); ctx.lineTo(sz * .35, -8); ctx.lineTo(sz * .62, 1); ctx.stroke();
     } else {
-      ctx.beginPath(); ctx.arc(cx - 13, cy + bounce - 6, 6, 0, Math.PI * 2); ctx.arc(cx + 13, cy + bounce - 6, 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(cx - 15, cy + bounce - 8, 2.2, 0, Math.PI * 2); ctx.arc(cx + 11, cy + bounce - 8, 2.2, 0, Math.PI * 2); ctx.fill();
+      /* Belly patch + cheeks */
+      ctx.fillStyle = 'rgba(255,255,255,0.24)';
+      ctx.beginPath(); ctx.ellipse(0, sz * 0.28, sz * 0.56, sz * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,100,150,0.32)';
+      ctx.beginPath(); ctx.ellipse(-sz * .48, 4, 7, 4, 0, 0, Math.PI * 2); ctx.ellipse(sz * .48, 4, 7, 4, 0, 0, Math.PI * 2); ctx.fill();
+
+      /* Expressive eyes */
+      const blink = Math.sin(animT * 0.72) > 0.96 || pet.sleeping;
+      ctx.fillStyle = '#071018';
+      if (blink) {
+        ctx.fillRect(-20, -8, 13, 3.2); ctx.fillRect(7, -8, 13, 3.2);
+      } else {
+        ctx.beginPath(); ctx.arc(-14, -8, 7.2, 0, Math.PI * 2); ctx.arc(14, -8, 7.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = elColors[1];
+        ctx.beginPath(); ctx.arc(-13, -7, 3.8, 0, Math.PI * 2); ctx.arc(15, -7, 3.8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(-16, -11, 2.5, 0, Math.PI * 2); ctx.arc(12, -11, 2.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      /* Mouth */
+      ctx.strokeStyle = '#071018'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      ctx.beginPath();
+      if (pet.variant === 'gremlin') {
+        ctx.moveTo(-11, 8); ctx.lineTo(-5, 13); ctx.lineTo(0, 8); ctx.lineTo(5, 13); ctx.lineTo(11, 8);
+      } else {
+        ctx.arc(0, 6, 7.5, 0.15 * Math.PI, 0.85 * Math.PI);
+      }
+      ctx.stroke();
     }
 
-    ctx.strokeStyle = '#071018'; ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    if (pet.variant === 'gremlin') {
-      ctx.moveTo(cx - 10, cy + bounce + 8); ctx.lineTo(cx - 4, cy + bounce + 12); ctx.lineTo(cx + 4, cy + bounce + 8); ctx.lineTo(cx + 10, cy + bounce + 12);
-    } else {
-      ctx.arc(cx, cy + bounce + 6, 7, 0.15 * Math.PI, 0.85 * Math.PI);
+    /* Stage 4 orbiting elemental rune sparks */
+    if (pet.stage >= 4) {
+      for (let i = 0; i < 3; i++) {
+        const oa = animT * 1.9 + i * (Math.PI * 2 / 3);
+        ctx.fillStyle = elColors[1];
+        ctx.beginPath(); ctx.arc(Math.cos(oa) * (sz + 18), Math.sin(oa) * 16 - 4, 4.2, 0, Math.PI * 2); ctx.fill();
+      }
     }
-    ctx.stroke();
+    ctx.restore();
 
     if (pet.hat && P.hats[pet.hat]) {
       ctx.font = '32px "Noto Color Emoji", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(P.hats[pet.hat].icon, cx, cy + bounce - sz * 0.9);
+      ctx.fillText(P.hats[pet.hat].icon, cx, cy + bounce - sz * 0.95);
     }
     if (pet.sleeping) {
       ctx.fillStyle = '#9ef4ff'; ctx.font = '700 18px "Chakra Petch", sans-serif';
-      ctx.fillText('Z z z', cx + 48, cy - 32 - ((animT * 10) % 24));
+      ctx.fillText('Z z z', cx + 52, cy - 32 - ((animT * 10) % 24));
     }
-    ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = '700 13px "Chakra Petch", sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(`${pet.stageName.toUpperCase()} · ${pet.element.toUpperCase()}`, cx, 22);
+    ctx.fillStyle = 'rgba(255,255,255,0.82)'; ctx.font = '700 12px "Chakra Petch", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`${pet.stageName.toUpperCase()} · ${pet.element.toUpperCase()}`, cx, 20);
   }
   requestAnimationFrame(drawPetLoop);
 }

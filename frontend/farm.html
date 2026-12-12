@@ -5,31 +5,49 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Night Farm · OMACON LAN</title>
 <link rel="stylesheet" href="/assets/fonts.css">
-<link rel="stylesheet" href="/assets/shared.css?v=5">
+<link rel="stylesheet" href="/assets/shared.css?v=6">
+<script src="/assets/icons.js?v=6"></script>
 <style>
 .weather-bar {
-  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  padding: 12px 16px; border-radius: 6px; margin-bottom: 14px;
-  background: linear-gradient(90deg, rgba(90,210,90,.16), rgba(0,216,255,.1));
-  border: 1px solid rgba(90,210,90,.45);
+  position: relative; overflow: hidden;
+  border-radius: var(--radius); margin-bottom: 16px;
+  border: 2px solid rgba(94, 242, 154, .45);
+  box-shadow: var(--card-shadow);
+  min-height: 112px; display: flex; align-items: flex-end;
+}
+.weather-bar > img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55;
+}
+.weather-bar::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(10, 6, 26, .92) 0%, rgba(10, 6, 26, .62) 55%, rgba(10, 6, 26, .35) 100%);
+}
+.weather-bar.w-blood { border-color: rgba(255, 59, 122, .7); }
+.weather-bar.w-blood::after { background: linear-gradient(90deg, rgba(36, 4, 16, .92), rgba(70, 8, 28, .55), rgba(36, 4, 16, .35)); }
+.weather-bar.w-rain { border-color: rgba(37, 232, 255, .65); }
+.weather-bar-inner {
+  position: relative; z-index: 2; width: 100%;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 18px;
 }
 .farm-grid {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
 }
 @media (min-width: 720px) { .farm-grid.big { grid-template-columns: repeat(6, 1fr); } }
 .plot {
-  position: relative; aspect-ratio: 1; border-radius: 6px; padding: 8px;
-  border: 1px solid rgba(120,200,255,.22); background: rgba(24, 18, 12, .82);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  cursor: pointer; user-select: none; transition: .12s;
+  position: relative; aspect-ratio: 1; border-radius: 10px; padding: 8px;
+  border: 1.5px solid rgba(120,200,255,.22);
+  background: repeating-linear-gradient(180deg, rgba(34,24,16,.88) 0 8px, rgba(22,15,10,.92) 8px 16px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  cursor: pointer; user-select: none; transition: .15s;
 }
-.plot:hover { border-color: var(--accent); transform: scale(1.02); }
-.plot.watered { background: rgba(15, 28, 32, .88); border-color: rgba(0,216,255,.45); }
-.plot.ripe { border-color: #7dff7d; background: rgba(22, 48, 22, .9); box-shadow: 0 0 18px rgba(90,210,90,.35); }
-.plot.mutant { border-color: #ffb020; background: rgba(56, 38, 8, .92); box-shadow: 0 0 22px rgba(255,176,32,.55); }
+.plot:hover { border-color: var(--accent); transform: translateY(-2px) scale(1.02); box-shadow: 0 6px 18px rgba(0,0,0,.45); }
+.plot.watered { background: repeating-linear-gradient(180deg, rgba(16,32,42,.92) 0 8px, rgba(11,22,30,.95) 8px 16px); border-color: rgba(37,232,255,.55); }
+.plot.ripe { border-color: #5ef29a; background: radial-gradient(circle at 50% 45%, rgba(40,94,54,.85), rgba(16,34,20,.95)); box-shadow: 0 0 20px rgba(94,242,154,.38); }
+.plot.mutant { border-color: #ffe36e; background: radial-gradient(circle at 50% 45%, rgba(102,68,14,.92), rgba(40,24,6,.96)); box-shadow: 0 0 26px rgba(255,227,110,.6); }
+.plot .crop-svg { display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
 .plot .ico { font-size: 32px; line-height: 1; }
-.plot .nm { font-size: 11px; font-weight: 700; text-align: center; }
-.plot .pct { font-size: 11px; color: var(--muted); }
+.plot .nm { font-size: 11px; font-weight: 700; text-align: center; line-height: 1.15; }
+.plot .pct { font-size: 10.5px; color: var(--muted); }
 .plot .drop { position: absolute; top: 5px; right: 6px; font-size: 13px; }
 .plot .bar-wrap { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 5px; }
 .seed-btn {
@@ -51,16 +69,19 @@
 
   <div id="farm-app" hidden>
     <div id="nr-banner" class="nr-banner" hidden></div>
-    <div class="weather-bar">
-      <span class="emo" style="font-size:34px" id="w-ico">☀️</span>
-      <div style="flex:1">
-        <div style="font-weight:700;font-size:17px" id="w-name">Weather</div>
-        <div class="small muted" id="w-desc"></div>
-      </div>
-      <div class="row">
-        <span class="badge gold">💰 <span id="f-gold">0</span> GOLD</span>
-        <span class="badge green">⭐ LV <span id="f-lv">1</span> (<span id="f-xp">0/100</span>)</span>
-        <span class="badge">🌾 <span id="f-harv">0</span> Harvested</span>
+    <div class="weather-bar" id="weather-bar">
+      <img src="/assets/art/cover_farm.webp" alt="Night Farm">
+      <div class="weather-bar-inner">
+        <span class="emo" style="font-size:38px;filter:drop-shadow(0 0 12px rgba(0,0,0,.8))" id="w-ico">☀️</span>
+        <div style="flex:1;min-width:200px">
+          <div style="font-weight:700;font-size:18px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.8)" id="w-name">Weather</div>
+          <div class="small muted" id="w-desc"></div>
+        </div>
+        <div class="row">
+          <span class="badge gold">💰 <span id="f-gold">0</span> GOLD</span>
+          <span class="badge green">⭐ LV <span id="f-lv">1</span> (<span id="f-xp">0/100</span>)</span>
+          <span class="badge">🌾 <span id="f-harv">0</span> Harvested</span>
+        </div>
       </div>
     </div>
 
@@ -114,7 +135,7 @@
   </div>
 </main>
 
-<script src="/assets/shared.js?v=5"></script>
+<script src="/assets/shared.js?v=6"></script>
 <script>
 LAN.mountNav('/farm');
 
@@ -150,6 +171,11 @@ function render() {
   document.getElementById('w-ico').textContent = weather.icon;
   document.getElementById('w-name').textContent = `${weather.name}${weather.forcedByRule ? ' ⚡' : ''} (Night Farm)`;
   document.getElementById('w-desc').textContent = weather.desc;
+  const wb = document.getElementById('weather-bar');
+  if (wb) {
+    const wn = (weather.name || '').toLowerCase();
+    wb.className = 'weather-bar' + (wn.includes('blood') ? ' w-blood' : wn.includes('rain') ? ' w-rain' : '');
+  }
   document.getElementById('f-gold').textContent = LAN.fmt(farm.gold);
   document.getElementById('f-lv').textContent = farm.level;
   document.getElementById('f-xp').textContent = `${farm.xp}/${farm.nextXp}`;
@@ -174,12 +200,13 @@ function render() {
     const cls = ripe ? (p.mutant ? 'ripe mutant' : 'ripe') : (p.watered ? 'watered' : '');
     const remSecs = Math.max(0, Math.round((1 - prog) * c.growSecs / (ghMult * wMult * wBoost)));
     const label = ripe ? (p.mutant ? '✨ MUTANT!' : 'HARVEST!') : `${Math.round(prog*100)}% (${fmtGrow(remSecs)})`;
+    const cropArt = window.LANIcons ? LANIcons.cropVisual(p.crop, prog * 100, p.mutant, p.watered) : `<span class="ico emo">${c.icon}</span>`;
     return `<div class="plot ${cls}" onclick="clickPlot(${p.i})">
       ${p.watered && !ripe ? '<span class="drop">💧</span>' : ''}
-      <span class="ico emo">${c.icon}</span>
+      ${cropArt}
       <span class="nm">${LAN.esc(c.name)}</span>
       <span class="pct">${label}</span>
-      <div class="bar-wrap"><div class="bar-fill" style="width:${Math.round(prog*100)}%;background:${ripe?'#7dff7d':'var(--accent)'}"></div></div>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${Math.round(prog*100)}%;background:${ripe?(p.mutant?'#ffe36e':'#5ef29a'):'var(--accent)'}"></div></div>
     </div>`;
   }).join('');
 

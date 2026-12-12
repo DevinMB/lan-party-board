@@ -90,9 +90,13 @@ label{font-size:13px;letter-spacing:.25em;color:var(--muted);font-weight:700}
 <div id="join">
   <form class="card" id="f" autocomplete="off">
     <div class="top"><a href="/">← LAN HUB</a><span id="status"></span></div>
+    <div style="position:relative;flex:none;height:140px;border-radius:8px;overflow:hidden;border:1px solid rgba(0,216,255,.45);box-shadow:0 8px 28px rgba(0,0,0,.6)">
+      <img src="/assets/art/cover_blob.webp" alt="Blob Arena" style="width:100%;height:100%;object-fit:cover;display:block">
+      <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(5,7,11,.92) 100%)"></div>
+      <span class="s1" style="position:absolute;left:12px;bottom:10px;margin:0">🫧 SEASON 1 · CLASSIC</span>
+    </div>
     <div>
       <h1>BLOB ARENA</h1>
-      <span class="s1">🫧 SEASON 1 · CLASSIC</span>
       <div class="sub">Pure classic Blob Arena — no guns, no perks, no gimmicks. Eat dots, grow, split, eject, and swallow everyone smaller than you.</div>
       <div id="nr-join" hidden style="margin-top:8px;padding:8px 10px;border-radius:6px;border:1px solid rgba(255,227,110,.5);background:rgba(255,227,110,.09);font-size:13px"></div>
     </div>
@@ -240,7 +244,11 @@ function onState(m){
     if (c){ c.tx = x; c.ty = y; c.tr = r; }
     else cells.set(id, {x, y, r, tx:x, ty:y, tr:r, pid});
   }
-  for (const id of cells.keys()) if (!seen.has(id)) cells.delete(id);
+  for (const id of cells.keys()) if (!seen.has(id)){
+    const gone = cells.get(id);
+    if (gone && typeof spawnBlobPop === 'function') spawnBlobPop(gone.x, gone.y, colorOf(gone.pid), Math.min(20, Math.max(8, Math.round(gone.r / 4))));
+    cells.delete(id);
+  }
   food = m.f; ejected = m.e;
   if (!cam) cam = {x:m.cx, y:m.cy, v:m.v};
   cam.tx = m.cx; cam.ty = m.cy; cam.tv = m.v;
@@ -330,6 +338,15 @@ function resize(){
 }
 addEventListener('resize', resize);
 const W = 2400, H = 2400;
+const blobSparks = [];
+function spawnBlobPop(x, y, col, count = 12){
+  if (blobSparks.length > 160) return;
+  for (let i = 0; i < count; i++){
+    const a = Math.random() * Math.PI * 2, sp = 45 + Math.random() * 140;
+    blobSparks.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 4 + Math.random() * 6, col, life: 1});
+  }
+}
+
 let last = performance.now();
 function draw(t){
   requestAnimationFrame(draw);
@@ -341,48 +358,119 @@ function draw(t){
   cam.x += (cam.tx - cam.x) * k; cam.y += (cam.ty - cam.y) * k; cam.v += (cam.tv - cam.v) * k * .5;
   const w = innerWidth, h = innerHeight, s = Math.max(w, h) / 2 / cam.v;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.fillStyle = '#05070b'; ctx.fillRect(0, 0, w, h);
+  const bgG = ctx.createRadialGradient(w * .5, h * .45, 40, w * .5, h * .5, Math.max(w, h) * .78);
+  bgG.addColorStop(0, '#0e1024'); bgG.addColorStop(1, '#04050b');
+  ctx.fillStyle = bgG; ctx.fillRect(0, 0, w, h);
+
   ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * (w / 2 - cam.x * s), dpr * (h / 2 - cam.y * s));
-  // grid + arena edge
+  // dual-scale neon grid + arena boundary
   const x0 = Math.max(0, cam.x - w / 2 / s), x1 = Math.min(W, cam.x + w / 2 / s);
   const y0 = Math.max(0, cam.y - h / 2 / s), y1 = Math.min(H, cam.y + h / 2 / s);
-  ctx.strokeStyle = 'rgba(94,170,255,.09)'; ctx.lineWidth = 1 / s; ctx.beginPath();
+  ctx.strokeStyle = 'rgba(94,170,255,.075)'; ctx.lineWidth = 1 / s; ctx.beginPath();
   for (let x = Math.ceil(x0 / 60) * 60; x <= x1; x += 60){ ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
   for (let y = Math.ceil(y0 / 60) * 60; y <= y1; y += 60){ ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(0,216,255,.6)'; ctx.lineWidth = 4 / s; ctx.strokeRect(0, 0, W, H);
-  for (const [x, y, ci] of food){ ctx.fillStyle = COLORS[ci]; ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); }
-  for (const [x, y, ci] of ejected){ ctx.fillStyle = COLORS[ci]; ctx.beginPath(); ctx.arc(x, y, 18, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = 'rgba(255,43,214,.11)'; ctx.lineWidth = 1.4 / s; ctx.beginPath();
+  for (let x = Math.ceil(x0 / 240) * 240; x <= x1; x += 240){ ctx.moveTo(x, y0); ctx.lineTo(x, y1); }
+  for (let y = Math.ceil(y0 / 240) * 240; y <= y1; y += 240){ ctx.moveTo(x0, y); ctx.lineTo(x1, y); }
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(37,232,255,.72)'; ctx.lineWidth = 5 / s; ctx.strokeRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(255,43,214,.32)'; ctx.lineWidth = 16 / s; ctx.strokeRect(-8 / s, -8 / s, W + 16 / s, H + 16 / s);
+
+  /* Shimmering plasma food pellets */
+  const pulse = 0.85 + 0.25 * Math.sin(t * 0.006);
+  for (const [x, y, ci] of food){
+    const fc = COLORS[ci];
+    ctx.fillStyle = fc; ctx.globalAlpha = 0.24;
+    ctx.beginPath(); ctx.arc(x, y, 12 * pulse, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(x, y, 6.8, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.7)';
+    ctx.beginPath(); ctx.arc(x - 2, y - 2, 2.1, 0, 7); ctx.fill();
+  }
+  for (const [x, y, ci] of ejected){
+    const ec = COLORS[ci];
+    const eg = ctx.createRadialGradient(x - 5, y - 5, 2, x, y, 20);
+    eg.addColorStop(0, '#fff'); eg.addColorStop(.35, ec); eg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(x, y, 21, 0, 7); ctx.fill();
+  }
+
+  /* Pop / eat particles */
+  for (let i = blobSparks.length - 1; i >= 0; i--){
+    const sp = blobSparks[i];
+    sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.vx *= .94; sp.vy *= .94; sp.life -= dt * 2.1;
+    if (sp.life <= 0){ blobSparks.splice(i, 1); continue; }
+    ctx.globalAlpha = sp.life * .85; ctx.fillStyle = sp.col;
+    ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  /* Track player's largest cell for subtle threat/prey edge ring */
+  let myMaxR = 0;
+  for (const c of cells.values()) if (c.pid === me && c.r > myMaxR) myMaxR = c.r;
+
   const list = [...cells.values()].sort((a, b) => a.r - b.r);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const c of list){
     const col = colorOf(c.pid), mine = c.pid === me;
-    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 7); ctx.fill();
-    ctx.lineWidth = Math.max(3, c.r * .08); ctx.strokeStyle = mine ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.35)'; ctx.stroke();
+    /* Ambient neon halo under player cells */
+    if (mine){
+      ctx.save(); ctx.globalAlpha = .22; ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(c.x, c.y, c.r * 1.18, 0, 7); ctx.fill(); ctx.restore();
+    }
+    /* Organic wobbling gelatinous membrane */
+    const segs = 28;
+    ctx.beginPath();
+    for (let i = 0; i <= segs; i++){
+      const a = (i / segs) * Math.PI * 2;
+      const wob = 1 + Math.sin(a * 5 + t * .0045 + c.x * .02) * .026 + Math.cos(a * 3 - t * .003) * .018;
+      const rx = c.x + Math.cos(a) * c.r * wob, ry = c.y + Math.sin(a) * c.r * wob;
+      i ? ctx.lineTo(rx, ry) : ctx.moveTo(rx, ry);
+    }
+    ctx.closePath();
+    const cg = ctx.createRadialGradient(c.x - c.r * .3, c.y - c.r * .32, c.r * .08, c.x, c.y, c.r * 1.05);
+    cg.addColorStop(0, '#ffffff');
+    cg.addColorStop(.26, col);
+    cg.addColorStop(.86, col);
+    cg.addColorStop(1, 'rgba(6,8,18,.88)');
+    ctx.fillStyle = cg; ctx.fill();
+    ctx.lineWidth = Math.max(3, c.r * .075);
+    const threat = !mine && myMaxR > 0 && c.r > myMaxR * 1.12;
+    const edible = !mine && myMaxR > 0 && c.r * 1.12 < myMaxR;
+    ctx.strokeStyle = mine ? 'rgba(255,255,255,.9)' : threat ? 'rgba(255,59,122,.78)' : edible ? 'rgba(94,242,154,.68)' : 'rgba(255,255,255,.24)';
+    ctx.stroke();
+
+    /* Specular glass highlight crescent */
+    ctx.fillStyle = 'rgba(255,255,255,.26)';
+    ctx.beginPath();
+    ctx.ellipse(c.x - c.r * .28, c.y - c.r * .34, c.r * .32, c.r * .16, -Math.PI / 5, 0, 7);
+    ctx.fill();
+
     if (c.r * s > 16){
-      const fs = Math.max(c.r * .38, 10 / s);
+      const fs = Math.max(c.r * .36, 10 / s);
       ctx.font = `700 ${fs}px 'Chakra Petch',sans-serif`;
-      ctx.lineWidth = fs * .16; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.fillStyle = '#fff';
+      ctx.lineWidth = fs * .18; ctx.strokeStyle = 'rgba(0,0,0,.72)'; ctx.fillStyle = '#fff';
       const n = nameOf(c.pid); ctx.strokeText(n, c.x, c.y, c.r * 1.8); ctx.fillText(n, c.x, c.y, c.r * 1.8);
     }
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (stick){
-    ctx.strokeStyle = 'rgba(0,216,255,.5)'; ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(37,232,255,.55)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(stick.ox, stick.oy, STICK_R, 0, 7); ctx.stroke();
-    ctx.fillStyle = 'rgba(0,216,255,.35)';
+    ctx.fillStyle = 'rgba(37,232,255,.35)';
     ctx.beginPath(); ctx.arc(stick.ox + dir.x * STICK_R, stick.oy + dir.y * STICK_R, 26, 0, 7); ctx.fill();
   }
-  // minimap
-  const mm = Math.min(120, w * .28), mx = 12, my = h - mm - 18;
-  ctx.fillStyle = 'rgba(5,7,11,.72)'; ctx.fillRect(mx, my, mm, mm);
-  ctx.strokeStyle = 'rgba(120,200,255,.3)'; ctx.lineWidth = 1; ctx.strokeRect(mx + .5, my + .5, mm - 1, mm - 1);
+  // radar minimap
+  const mm = Math.min(124, w * .28), mx = 12, my = h - mm - 18;
+  ctx.fillStyle = 'rgba(6,8,20,.82)'; ctx.fillRect(mx, my, mm, mm);
+  ctx.strokeStyle = 'rgba(37,232,255,.4)'; ctx.lineWidth = 1.5; ctx.strokeRect(mx + .5, my + .5, mm - 1, mm - 1);
   for (const [pid, x, y, r] of info.mm || []){
-    ctx.fillStyle = colorOf(pid); ctx.beginPath(); ctx.arc(mx + x / W * mm, my + y / H * mm, Math.max(2.5, r / W * mm), 0, 7); ctx.fill();
+    ctx.fillStyle = colorOf(pid); ctx.beginPath(); ctx.arc(mx + x / W * mm, my + y / H * mm, Math.max(2.6, r / W * mm), 0, 7); ctx.fill();
     if (pid === me){ ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
   }
-  ctx.strokeStyle = 'rgba(255,255,255,.35)';
-  ctx.strokeRect(mx + x0 / W * mm, my + y0 / H * mm, (x1 - x0) / W * mm, (y1 - y0) / H * mm);
+  ctx.strokeStyle = 'rgba(255,227,110,.45)'; ctx.lineWidth = 1;
+  ctx.strokeRect(mx + x0 / W * mm, my + y0 / W * mm, (x1 - x0) / W * mm, (y1 - y0) / H * mm);
   // countdowns
   const left = info.end - (Date.now() + clockOff) / 1000;
   $('clock').textContent = info.ph === 'play' ? fmt(left) : '0:00';

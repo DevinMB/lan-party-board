@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Host Moderation &amp; Checkpoints · OMACON LAN</title>
 <link rel="stylesheet" href="/assets/fonts.css">
-<link rel="stylesheet" href="/assets/shared.css?v=5">
+<link rel="stylesheet" href="/assets/shared.css?v=6">
+<script src="/assets/icons.js?v=6"></script>
 <style>
 .panic-bar {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -51,8 +52,13 @@
 
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 16px; }
 .kpi-card {
-  padding: 11px 13px; border-radius: 8px; border: 1px solid var(--border);
-  background: rgba(16, 6, 34, 0.88);
+  position: relative; overflow: hidden;
+  padding: 12px 14px; border-radius: var(--radius); border: 1.5px solid var(--border);
+  background: var(--panel); box-shadow: var(--card-shadow);
+}
+.kpi-card::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--magenta));
 }
 .kpi-card .k { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .kpi-card .v { font-size: 18px; font-weight: 700; margin-top: 3px; color: #fff; }
@@ -64,6 +70,7 @@
 <main class="wrap">
   <!-- Top Emergency Panic Strip -->
   <section class="panic-bar">
+    <img src="/assets/art/omacon_crest.webp" alt="" style="width:44px;height:44px;border-radius:10px;border:1.5px solid rgba(255,107,157,.65);object-fit:cover;flex:none">
     <div>
       <div class="panic-title">🛡️ HOST MODERATION CONSOLE</div>
       <div class="small muted" id="host-meta">Checking Host status…</div>
@@ -213,7 +220,7 @@
   </section>
 </main>
 
-<script src="/assets/shared.js?v=5"></script>
+<script src="/assets/shared.js?v=6"></script>
 <script>
 LAN.mountNav('/admin');
 

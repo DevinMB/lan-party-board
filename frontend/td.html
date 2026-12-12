@@ -141,7 +141,12 @@ label{font-size:13px;letter-spacing:.25em;color:var(--muted);font-weight:700}
 <div id="join">
   <form class="card" id="f" autocomplete="off">
     <div class="top"><a href="/">← LAN HUB</a><span id="status"></span></div>
-    <div><h1>TOWER DEFENSE</h1><span class="s2">🔥 SEASON 3 · FIRE</span><div class="sub" style="margin-top:8px">Everyone defends the same base together. Build towers along the paths and don't let anything through. Lives are shared.</div></div>
+    <div style="position:relative;flex:none;height:140px;border-radius:8px;overflow:hidden;border:1px solid rgba(255,140,60,.45);box-shadow:0 8px 28px rgba(0,0,0,.6)">
+      <img src="/assets/art/cover_td.webp" alt="Tower Defense: FIRE" style="width:100%;height:100%;object-fit:cover;display:block">
+      <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,rgba(10,5,3,.92) 100%)"></div>
+      <span class="s2" style="position:absolute;left:12px;bottom:10px;margin:0">🔥 SEASON 3 · FIRE</span>
+    </div>
+    <div><h1>TOWER DEFENSE</h1><div class="sub" style="margin-top:8px">Everyone defends the same base together. Build towers along the paths and don't let anything through. Lives are shared.</div></div>
     <div class="new"><b>🔥 NEW IN SEASON 3: FIRE</b><ul>
       <li><b>Huge maps, more lanes:</b> 🌋 Inferno (19×30, 4 entrances), 🏔️ Caldera (17×26, 3 entrances) and 🔥 Ashlands (23×23, 4 lanes spiralling in to a base in the middle).</li>
       <li><b>🔥 Flamer:</b> a cheap short-range tower that sets enemies on fire. Burns ignore armor.</li>
@@ -270,7 +275,7 @@ function connect(){
     else if (m.t === 's') onState(m);
   };
   ws.onclose = () => { ws = null; me = null; if (!playing) return;
-    $('conn').hidden = false; $('conn-msg').textContent = 'Lost the Pi, reconnecting…'; retry = setTimeout(connect, 1500); };
+    $('conn').hidden = false; $('conn-msg').textContent = 'Reconnecting to LAN server…'; retry = setTimeout(connect, 1500); };
 }
 function send(o){ if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
 setInterval(() => send({t:'p'}), 5000);  // keepalive
@@ -333,9 +338,16 @@ function onState(m){
     if (e){ e.tx = x; e.ty = y; e.hp = hp; e.slow = slow; e.burn = burn; }
     else enemies.set(id, {kind, x, y, tx:x, ty:y, hp, slow, burn});
   }
-  for (const id of enemies.keys()) if (!seen.has(id)) enemies.delete(id);
+  for (const id of enemies.keys()) if (!seen.has(id)){
+    const dead = enemies.get(id);
+    if (dead && typeof spawnTdBurst === 'function') spawnTdBurst(dead.x, dead.y, (ENEMY_LOOK[dead.kind] || ENEMY_LOOK.grunt)[0], dead.kind === 'boss' ? 24 : 10);
+    enemies.delete(id);
+  }
   const t = performance.now();
-  for (const [x, y, ex, ey, kind] of m.sh) shots.push({x: x + .5, y: y + .5, ex, ey, kind, at: t});
+  for (const [x, y, ex, ey, kind] of m.sh){
+    shots.push({x: x + .5, y: y + .5, ex, ey, kind, at: t});
+    if (typeof spawnTdBurst === 'function') spawnTdBurst(ex, ey, SHOT_COLOR[kind] || '#ffb020', kind === 'cannon' ? 8 : 3);
+  }
   $('over').hidden = m.ph !== 'over';
   if (m.ph === 'over'){
     $('over-wave').textContent = `The base fell on wave ${m.wave}.`;
@@ -419,10 +431,94 @@ cv.addEventListener('click', e => {
 });
 
 /* ---------- drawing ---------- */
-const ENEMY_LOOK = {grunt:['#ff5a7a', .26], runner:['#ffe14d', .2], tank:['#b06bff', .36], boss:['#ff2e63', .46],
-  knight:['#9aa7b8', .3], healer:['#3dff8a', .27], splitter:['#ff9a3d', .3], flyer:['#5ef0ff', .24], phoenix:['#ff7a00', .3]};
+const ENEMY_LOOK = {grunt:['#ff5a7a', .26], runner:['#ffe14d', .21], tank:['#b06bff', .36], boss:['#ff2e63', .46],
+  knight:['#9aa7b8', .31], healer:['#3dff8a', .27], splitter:['#ff9a3d', .3], flyer:['#5ef0ff', .25], phoenix:['#ff7a00', .32]};
 const ENEMY_ICON = {boss:'👹', knight:'🛡️', healer:'➕', splitter:'🪲', flyer:'🦇', phoenix:'🪶'};
 const SHOT_COLOR = {blaster:'#5ef0ff', frost:'#bfe9ff', cannon:'#ffb020', laser:'#ff4dd8', tesla:'#c4a8ff', sniper:'#ffffff', flamer:'#ff6a00', reborn:'#ffd34d', saw:'rgba(0,0,0,0)'};
+
+const tdSparks = [];
+function spawnTdBurst(x, y, col, count = 6){
+  if (tdSparks.length > 180) return;
+  for (let i = 0; i < count; i++){
+    const a = Math.random() * Math.PI * 2, sp = 0.6 + Math.random() * 2.4;
+    tdSparks.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 0.04 + Math.random() * 0.07, col, life: 1});
+  }
+}
+
+function drawTower(x, y, kind, level, owner, col, t){
+  const cx = x + .5, cy = y + .5;
+  let ang = -Math.PI / 2, bestD = 999;
+  for (const e of enemies.values()){
+    const d = Math.hypot(e.x - cx, e.y - cy);
+    if (d < bestD){ bestD = d; ang = Math.atan2(e.y - cy, e.x - cx); }
+  }
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++){
+    const a = i * Math.PI / 4 + Math.PI / 8, r = .43;
+    i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ctx.closePath();
+  const bg = ctx.createRadialGradient(-.1, -.1, .05, 0, 0, .46);
+  bg.addColorStop(0, '#273245'); bg.addColorStop(1, '#0c1119');
+  ctx.fillStyle = bg; ctx.fill();
+  ctx.strokeStyle = col; ctx.lineWidth = owner === me ? .075 : .05; ctx.stroke();
+
+  ctx.strokeStyle = SHOT_COLOR[kind] || col; ctx.globalAlpha = .42; ctx.lineWidth = .025;
+  ctx.beginPath(); ctx.arc(0, 0, .28, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+
+  ctx.save();
+  if (kind === 'frost' || kind === 'tesla') ctx.rotate(t * (kind === 'frost' ? .0016 : -.0025));
+  else if (kind !== 'saw') ctx.rotate(ang);
+
+  if (kind === 'blaster'){
+    ctx.fillStyle = '#5ef0ff'; ctx.fillRect(.04, -.11, .34, .07); ctx.fillRect(.04, .04, .34, .07);
+    ctx.fillStyle = '#1b2838'; ctx.beginPath(); ctx.arc(0, 0, .2, 0, 7); ctx.fill();
+    ctx.fillStyle = '#5ef0ff'; ctx.beginPath(); ctx.arc(0, 0, .09, 0, 7); ctx.fill();
+  } else if (kind === 'cannon'){
+    ctx.fillStyle = '#3a2c22'; ctx.fillRect(0, -.13, .38, .26);
+    ctx.fillStyle = '#ffb020'; ctx.fillRect(.28, -.1, .1, .2);
+    ctx.fillStyle = '#2b211a'; ctx.beginPath(); ctx.arc(-.04, 0, .22, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#ffb020'; ctx.lineWidth = .04; ctx.stroke();
+  } else if (kind === 'frost'){
+    ctx.fillStyle = '#bfe9ff'; ctx.strokeStyle = '#5ef0ff'; ctx.lineWidth = .03;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++){ const a = i * Math.PI / 3, r = i % 2 ? .14 : .3; i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (kind === 'laser'){
+    ctx.fillStyle = '#ff4dd8'; ctx.fillRect(.05, -.06, .36, .12);
+    ctx.fillStyle = '#2d1236'; ctx.beginPath(); ctx.arc(0, 0, .21, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ff9ef0'; ctx.beginPath(); ctx.arc(0, 0, .1, 0, 7); ctx.fill();
+  } else if (kind === 'tesla'){
+    ctx.strokeStyle = '#c4a8ff'; ctx.lineWidth = .045;
+    ctx.beginPath(); ctx.arc(0, 0, .24, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, .14, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(0, 0, .07, 0, 7); ctx.fill();
+  } else if (kind === 'sniper'){
+    ctx.fillStyle = '#dbe7f5'; ctx.fillRect(0, -.045, .46, .09);
+    ctx.fillStyle = '#ff2e63'; ctx.fillRect(.36, -.03, .1, .06);
+    ctx.fillStyle = '#1b2633'; ctx.beginPath(); ctx.arc(-.06, 0, .18, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = .03; ctx.stroke();
+  } else if (kind === 'flamer'){
+    ctx.fillStyle = '#ff6a00'; ctx.fillRect(0, -.12, .34, .24);
+    ctx.fillStyle = '#ffe14d'; ctx.fillRect(.24, -.07, .12, .14);
+    ctx.fillStyle = '#3b1508'; ctx.beginPath(); ctx.arc(-.04, 0, .2, 0, 7); ctx.fill();
+  } else {
+    ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.arc(0, 0, .18, 0, 7); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, .07, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+
+  const totalW = (level - 1) * .15;
+  for (let i = 0; i < level; i++){
+    const px = -totalW / 2 + i * .15;
+    ctx.fillStyle = '#ffe36e';
+    ctx.beginPath(); ctx.arc(px, .34, .055, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#241200'; ctx.lineWidth = .02; ctx.stroke();
+  }
+  ctx.restore();
+}
 
 /* ---------- season 3 fire: flame wall + rising embers (screen space) ---------- */
 const embers = [];
@@ -430,7 +526,7 @@ function drawFire(w, h, dt, T){
   const g = ctx.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, '#0a0402'); g.addColorStop(.6, '#1c0702'); g.addColorStop(1, '#4a1000');
   ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-  for (let layer = 0; layer < 3; layer++){   // three wobbling flame tongues layers, back to front
+  for (let layer = 0; layer < 3; layer++){
     const base = h * (1 - .025 * layer), amp = h * (.11 - .025 * layer), cols = ['rgba(255,40,0,.55)', 'rgba(255,120,0,.5)', 'rgba(255,200,60,.45)'];
     ctx.fillStyle = cols[layer]; ctx.beginPath(); ctx.moveTo(0, h);
     for (let x = 0; x <= w + 20; x += 20){
@@ -458,73 +554,105 @@ function draw(t){
   const w = cv.width / dpr, h = cv.height / dpr, k = 1 - Math.exp(-dt * 10);
   for (const e of enemies.values()){ e.x += (e.tx - e.x) * k; e.y += (e.ty - e.y) * k; }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  drawFire(w, h, dt, t / 1000);   // season 3: animated fire behind (and embers over) the board
-  ctx.setTransform(dpr * T, 0, 0, dpr * T, dpr * ox, dpr * oy);   // from here on, 1 unit = 1 tile
+  drawFire(w, h, dt, t / 1000);
+  ctx.setTransform(dpr * T, 0, 0, dpr * T, dpr * ox, dpr * oy);
   for (let y = 0; y < cfg.rows; y++) for (let x = 0; x < cfg.cols; x++){
     const path = cfg.pathSet.has(x + ',' + y);
-    ctx.fillStyle = path ? '#2a120a' : ((x + y) % 2 ? 'rgba(18,9,6,.97)' : 'rgba(23,12,8,.97)');
-    ctx.fillRect(x, y, 1, 1);
+    if (path){
+      ctx.fillStyle = '#250e08';
+      ctx.fillRect(x, y, 1, 1);
+    } else {
+      ctx.fillStyle = (x + y) % 2 ? 'rgba(20,11,8,.96)' : 'rgba(26,14,10,.96)';
+      ctx.fillRect(x, y, 1, 1);
+      ctx.strokeStyle = 'rgba(255,130,60,.08)'; ctx.lineWidth = .02;
+      ctx.strokeRect(x + .03, y + .03, .94, .94);
+    }
   }
-  const glow = .22 + Math.sin(t / 380) * .07;   // lava running down every lane
+  const glow = .26 + Math.sin(t / 340) * .08;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (const [lw, col] of [[.62, `rgba(255,70,0,${glow})`], [.22, `rgba(255,170,40,${glow + .15})`]]){
+  for (const [lw, col] of [[.68, `rgba(255,60,0,${glow})`], [.28, `rgba(255,165,40,${glow + .18})`]]){
     ctx.strokeStyle = col; ctx.lineWidth = lw;
     for (const path of cfg.paths){ ctx.beginPath(); path.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
   }
-  ctx.strokeStyle = 'rgba(255,230,160,.35)'; ctx.lineWidth = .05; ctx.setLineDash([.18, .14]); ctx.lineDashOffset = -t / 600;
+  ctx.strokeStyle = 'rgba(255,240,180,.42)'; ctx.lineWidth = .05; ctx.setLineDash([.2, .14]); ctx.lineDashOffset = -t / 520;
   for (const path of cfg.paths){ ctx.beginPath(); path.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
   ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.lineCap = 'butt';
   const inGrid = ([x, y]) => [Math.min(cfg.cols - 1, Math.max(0, Math.floor(x))), Math.min(cfg.rows - 1, Math.max(0, Math.floor(y)))];
-  const [bx, by] = inGrid(cfg.paths[0][cfg.paths[0].length - 1]);   // the base, wherever the lanes end
-  ctx.fillStyle = `rgba(255,90,122,${.3 + Math.sin(t / 250) * .1})`; ctx.fillRect(bx, by, 1, 1);
-  ctx.font = `.6px 'Noto Color Emoji',sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🏰', bx + .5, by + .55);
-  for (const path of cfg.paths){   // entrances: a portal on the first tile inside the map
+  const [bx, by] = inGrid(cfg.paths[0][cfg.paths[0].length - 1]);
+  const pulse = .5 + .5 * Math.sin(t / 240);
+  const bgCore = ctx.createRadialGradient(bx + .5, by + .5, .05, bx + .5, by + .5, .6);
+  bgCore.addColorStop(0, `rgba(255,90,122,${.75 + pulse * .2})`); bgCore.addColorStop(1, 'rgba(255,40,80,0)');
+  ctx.fillStyle = bgCore; ctx.fillRect(bx - .1, by - .1, 1.2, 1.2);
+  ctx.strokeStyle = '#ff99b4'; ctx.lineWidth = .05;
+  ctx.beginPath(); ctx.arc(bx + .5, by + .5, .36 + pulse * .04, 0, 7); ctx.stroke();
+  ctx.font = `.52px 'Noto Color Emoji',sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🏰', bx + .5, by + .53);
+  for (const path of cfg.paths){
     const [ex, ey] = inGrid(path[0]);
-    ctx.fillStyle = 'rgba(255,60,0,.35)'; ctx.fillRect(ex, ey, 1, 1);
-    ctx.fillText('🌀', ex + .5, ey + .55);
+    ctx.save(); ctx.translate(ex + .5, ey + .5); ctx.rotate(t * .003);
+    ctx.strokeStyle = 'rgba(255,120,30,.78)'; ctx.lineWidth = .06;
+    ctx.beginPath(); ctx.arc(0, 0, .38, 0, Math.PI * 1.4); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,220,90,.85)'; ctx.lineWidth = .04;
+    ctx.beginPath(); ctx.arc(0, 0, .24, Math.PI * .5, Math.PI * 1.9); ctx.stroke();
+    ctx.restore();
   }
   const showRange = sx => { const tw = towerAt(sx.x, sx.y); if (!tw) return;
     const r = cfg.towers[tw[2]].range + .3 * (tw[3] - 1);
-    ctx.fillStyle = 'rgba(0,216,255,.08)'; ctx.strokeStyle = 'rgba(0,216,255,.5)'; ctx.lineWidth = .04;
+    ctx.fillStyle = 'rgba(0,216,255,.09)'; ctx.strokeStyle = 'rgba(0,216,255,.6)'; ctx.lineWidth = .045;
     ctx.beginPath(); ctx.arc(sx.x + .5, sx.y + .5, r, 0, 7); ctx.fill(); ctx.stroke(); };
   if (selTile) showRange(selTile);
   if (hover && pick && !towerAt(hover.x, hover.y) && !cfg.pathSet.has(hover.x + ',' + hover.y)){
-    ctx.strokeStyle = 'rgba(0,216,255,.5)'; ctx.lineWidth = .04;
+    ctx.fillStyle = 'rgba(0,216,255,.12)'; ctx.fillRect(hover.x, hover.y, 1, 1);
+    ctx.strokeStyle = 'rgba(0,216,255,.65)'; ctx.lineWidth = .045;
     ctx.beginPath(); ctx.arc(hover.x + .5, hover.y + .5, cfg.towers[pick].range, 0, 7); ctx.stroke();
   }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const [x, y, kind, level, owner, ownerName] of S.tw){
     const p = pl[owner], col = p ? COLORS[p[1]] : '#56606d';
-    ctx.fillStyle = '#121a24'; ctx.beginPath(); ctx.arc(x + .5, y + .5, .42, 0, 7); ctx.fill();
-    ctx.strokeStyle = col; ctx.lineWidth = owner === me ? .09 : .06; ctx.stroke();
-    ctx.font = `.46px 'Noto Color Emoji','Apple Color Emoji',sans-serif`; ctx.fillText(cfg.towers[kind].icon, x + .5, y + .52);
-    for (let i = 0; i < level; i++){ ctx.fillStyle = '#ffb020'; ctx.fillRect(x + .3 + i * .16, y + .84, .1, .08); }
+    drawTower(x, y, kind, level, owner, col, t);
   }
   for (const e of enemies.values()){
     const [col, r] = ENEMY_LOOK[e.kind] || ENEMY_LOOK.grunt;
-    ctx.fillStyle = e.slow ? '#bfe9ff' : col;
+    const mainCol = e.slow ? '#8fe0ff' : col;
+    ctx.fillStyle = 'rgba(0,0,0,.45)';
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + r * .82, r * .85, r * .35, 0, 0, 7); ctx.fill();
+    const eg = ctx.createRadialGradient(e.x - r * .3, e.y - r * .3, r * .1, e.x, e.y, r * 1.15);
+    eg.addColorStop(0, '#ffffff'); eg.addColorStop(.32, mainCol); eg.addColorStop(1, '#1a0912');
+    ctx.fillStyle = eg;
     ctx.beginPath();
-    if (e.kind === 'tank' || e.kind === 'knight') ctx.rect(e.x - r, e.y - r, r * 2, r * 2);
-    else if (e.kind === 'flyer'){ ctx.moveTo(e.x, e.y + r); ctx.lineTo(e.x - r * 1.2, e.y - r * .7); ctx.lineTo(e.x + r * 1.2, e.y - r * .7); ctx.closePath(); }
-    else ctx.arc(e.x, e.y, r, 0, 7);
-    ctx.fill();
-    if (e.burn){   // on fire: flickering flames on top
-      ctx.font = `${.26 + Math.random() * .08}px 'Noto Color Emoji',sans-serif`; ctx.fillText('🔥', e.x + (Math.random() - .5) * .1, e.y - r * .9);
+    if (e.kind === 'tank' || e.kind === 'knight'){
+      ctx.roundRect(e.x - r, e.y - r, r * 2, r * 2, .12);
+    } else if (e.kind === 'flyer' || e.kind === 'phoenix'){
+      const flap = Math.sin(t * .018 + e.x * 3) * r * .35;
+      ctx.moveTo(e.x, e.y + r * .8);
+      ctx.lineTo(e.x - r * 1.35, e.y - r * .4 + flap);
+      ctx.lineTo(e.x, e.y - r * .95);
+      ctx.lineTo(e.x + r * 1.35, e.y - r * .4 + flap);
+      ctx.closePath();
+    } else {
+      ctx.arc(e.x, e.y, r, 0, 7);
     }
-    if (ENEMY_ICON[e.kind]){ ctx.font = `${e.kind === 'boss' ? .4 : .3}px 'Noto Color Emoji',sans-serif`; ctx.fillText(ENEMY_ICON[e.kind], e.x, e.y); }
-    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(e.x - .3, e.y - r - .14, .6, .07);
-    ctx.fillStyle = e.hp > .5 ? '#7dff6a' : e.hp > .25 ? '#ffb020' : '#ff4d4d'; ctx.fillRect(e.x - .3, e.y - r - .14, .6 * e.hp, .07);
+    ctx.fill();
+    ctx.strokeStyle = e.slow ? '#d8f6ff' : 'rgba(255,255,255,.35)'; ctx.lineWidth = .035; ctx.stroke();
+
+    if (e.burn){
+      ctx.fillStyle = `rgba(255,${120 + Math.random() * 110 | 0},20,.85)`;
+      ctx.beginPath(); ctx.arc(e.x + (Math.random() - .5) * .12, e.y - r * .85, .11, 0, 7); ctx.fill();
+    }
+    if (ENEMY_ICON[e.kind]){ ctx.font = `${e.kind === 'boss' ? .42 : .28}px 'Noto Color Emoji',sans-serif`; ctx.fillText(ENEMY_ICON[e.kind], e.x, e.y); }
+    ctx.fillStyle = 'rgba(0,0,0,.72)'; ctx.fillRect(e.x - .34, e.y - r - .17, .68, .085);
+    ctx.fillStyle = e.hp > .5 ? '#5ef29a' : e.hp > .25 ? '#ffb020' : '#ff3b7a';
+    ctx.fillRect(e.x - .33, e.y - r - .16, .66 * Math.max(0, e.hp), .065);
   }
-  for (const [x, y, kind, level, owner] of S.tw) if (kind === 'saw'){   // 🪚 Buzzsaw blades, orbiting over the enemies
+  for (const [x, y, kind, level, owner] of S.tw) if (kind === 'saw'){
     const spec = cfg.towers.saw, n = spec.blades + level - 1 + (owner === me ? (relics.serrated || 0) : 0);
-    const orbit = spec.range + .3 * (level - 1), cx = x + .5, cy = y + .5, base = Date.now() / 1000 * 3.5;   // SAW_SPIN in td.py
+    const orbit = spec.range + .3 * (level - 1), cx = x + .5, cy = y + .5, base = Date.now() / 1000 * 3.5;
     ctx.strokeStyle = 'rgba(255,150,60,.18)'; ctx.lineWidth = .03; ctx.setLineDash([.1, .1]);
     ctx.beginPath(); ctx.arc(cx, cy, orbit, 0, 7); ctx.stroke(); ctx.setLineDash([]);
     for (let k = 0; k < n; k++){
       const a = base + k * Math.PI * 2 / n, bx = cx + Math.cos(a) * orbit, by = cy + Math.sin(a) * orbit;
-      ctx.strokeStyle = 'rgba(255,120,30,.35)'; ctx.lineWidth = .14; ctx.lineCap = 'round';   // motion trail
+      ctx.strokeStyle = 'rgba(255,120,30,.35)'; ctx.lineWidth = .14; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.arc(cx, cy, orbit, a - .55, a); ctx.stroke(); ctx.lineCap = 'butt';
-      ctx.save(); ctx.translate(bx, by); ctx.rotate(Date.now() / 1000 * 18);   // the blade spins fast on its own axis
+      ctx.save(); ctx.translate(bx, by); ctx.rotate(Date.now() / 1000 * 18);
       const teeth = 12, R = .4, r0 = .31;
       ctx.beginPath();
       for (let i = 0; i < teeth * 2; i++){ const ang = i / (teeth * 2) * Math.PI * 2, rr = i % 2 ? r0 : R; ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); }
@@ -537,25 +665,42 @@ function draw(t){
     }
   }
   const now = performance.now();
-  shots = shots.filter(s => now - s.at < 160);
+  shots = shots.filter(s => now - s.at < 180);
+  ctx.globalCompositeOperation = 'lighter';
   for (const s of shots){
-    const a = 1 - (now - s.at) / 160;
-    ctx.globalAlpha = a; ctx.strokeStyle = SHOT_COLOR[s.kind] || '#fff'; ctx.lineWidth = s.kind === 'laser' ? .1 : s.kind === 'sniper' ? .03 : .05;
-    ctx.beginPath(); ctx.moveTo(s.x, s.y);
-    if (s.kind === 'tesla'){   // jagged lightning
-      for (let i = 1; i < 5; i++){ const k = i / 5; ctx.lineTo(s.x + (s.ex - s.x) * k + (Math.random() - .5) * .3, s.y + (s.ey - s.y) * k + (Math.random() - .5) * .3); }
+    const a = 1 - (now - s.at) / 180;
+    const sc = SHOT_COLOR[s.kind] || '#fff';
+    ctx.globalAlpha = a;
+    const drawBeam = (lw, col) => {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(s.x, s.y);
+      if (s.kind === 'tesla'){
+        for (let i = 1; i < 6; i++){ const k = i / 6; ctx.lineTo(s.x + (s.ex - s.x) * k + (Math.random() - .5) * .34, s.y + (s.ey - s.y) * k + (Math.random() - .5) * .34); }
+      }
+      ctx.lineTo(s.ex, s.ey); ctx.stroke();
+    };
+    if (s.kind !== 'saw'){
+      drawBeam(s.kind === 'laser' ? .19 : s.kind === 'sniper' ? .08 : .12, sc);
+      drawBeam(s.kind === 'laser' ? .06 : .035, '#ffffff');
     }
-    ctx.lineTo(s.ex, s.ey); ctx.stroke();
-    if (s.kind === 'saw'){   // sparks where a blade cuts
-      ctx.strokeStyle = `rgba(255,${180 + Math.random() * 60 | 0},80,${a})`; ctx.lineWidth = .03;
+    if (s.kind === 'saw'){
+      ctx.strokeStyle = `rgba(255,${180 + Math.random() * 60 | 0},80,${a})`; ctx.lineWidth = .035;
       for (let i = 0; i < 5; i++){ const ang = Math.random() * 7, l = .15 + Math.random() * .25;
         ctx.beginPath(); ctx.moveTo(s.ex, s.ey); ctx.lineTo(s.ex + Math.cos(ang) * l, s.ey + Math.sin(ang) * l); ctx.stroke(); }
     }
-    if (s.kind === 'reborn'){ ctx.strokeStyle = `rgba(255,211,77,${a})`; ctx.lineWidth = .08; ctx.beginPath(); ctx.arc(s.ex, s.ey, .9 - a * .5, 0, 7); ctx.stroke(); }
-    if (s.kind === 'flamer'){ ctx.fillStyle = `rgba(255,110,0,${a * .45})`; ctx.beginPath(); ctx.arc(s.ex, s.ey, .38, 0, 7); ctx.fill(); }
-    if (s.kind === 'cannon'){ ctx.fillStyle = 'rgba(255,176,32,.35)'; ctx.beginPath(); ctx.arc(s.ex, s.ey, cfg.towers.cannon.splash * (1.2 - a * .4), 0, 7); ctx.fill(); }
-    ctx.globalAlpha = 1;
+    if (s.kind === 'reborn'){ ctx.strokeStyle = `rgba(255,211,77,${a})`; ctx.lineWidth = .09; ctx.beginPath(); ctx.arc(s.ex, s.ey, .95 - a * .5, 0, 7); ctx.stroke(); }
+    if (s.kind === 'flamer'){ ctx.fillStyle = `rgba(255,110,0,${a * .5})`; ctx.beginPath(); ctx.arc(s.ex, s.ey, .42, 0, 7); ctx.fill(); }
+    if (s.kind === 'cannon'){ ctx.fillStyle = `rgba(255,176,32,${a * .42})`; ctx.beginPath(); ctx.arc(s.ex, s.ey, cfg.towers.cannon.splash * (1.2 - a * .4), 0, 7); ctx.fill(); }
   }
+  for (let i = tdSparks.length - 1; i >= 0; i--){
+    const sp = tdSparks[i];
+    sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.life -= dt * 2.4;
+    if (sp.life <= 0){ tdSparks.splice(i, 1); continue; }
+    ctx.globalAlpha = sp.life; ctx.fillStyle = sp.col;
+    ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
 }
 requestAnimationFrame(draw);
 </script>
