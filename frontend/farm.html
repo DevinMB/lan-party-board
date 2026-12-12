@@ -5,48 +5,147 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Night Farm · OMACON LAN</title>
 <link rel="stylesheet" href="/assets/fonts.css">
-<link rel="stylesheet" href="/assets/shared.css?v=7">
-<script src="/assets/icons.js?v=7"></script>
+<link rel="stylesheet" href="/assets/shared.css?v=8">
+<script src="/assets/icons.js?v=8"></script>
+<script src="/assets/sfx.js?v=8"></script>
 <style>
 .weather-bar {
+  position: relative; overflow: hidden;
   border-radius: var(--radius); margin-bottom: 16px;
-  border: 2px solid rgba(94, 242, 154, .45);
-  background: linear-gradient(90deg, rgba(22, 62, 42, .85), rgba(16, 22, 48, .9));
+  border: 1.5px solid rgba(94, 242, 154, .48);
+  background: #0b1124;
   box-shadow: var(--card-shadow);
 }
-.weather-bar.w-blood { border-color: rgba(255, 59, 122, .7); background: linear-gradient(90deg, rgba(72, 10, 32, .9), rgba(26, 8, 34, .92)); }
-.weather-bar.w-rain { border-color: rgba(37, 232, 255, .65); background: linear-gradient(90deg, rgba(14, 48, 68, .9), rgba(16, 18, 46, .92)); }
-.weather-bar-inner {
-  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 18px;
+.weather-bar .scene-bg {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
 }
+.weather-bar .scene-bg .lp-scene {
+  width: 100%; height: 100%; display: block; opacity: .88;
+}
+[data-scene="terminal"] .weather-bar .scene-bg .lp-scene {
+  filter: sepia(1) hue-rotate(68deg) saturate(2.2);
+}
+.weather-bar .scene-scrim {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(8, 12, 26, .9) 0%, rgba(10, 18, 34, .62) 48%, rgba(8, 12, 26, .88) 100%),
+    linear-gradient(180deg, rgba(6, 10, 22, .18) 0%, rgba(6, 10, 22, .68) 100%);
+}
+.weather-bar.w-blood { border-color: rgba(255, 59, 122, .75); }
+.weather-bar.w-blood .scene-scrim {
+  background:
+    linear-gradient(90deg, rgba(58, 8, 26, .88) 0%, rgba(42, 10, 28, .58) 50%, rgba(22, 6, 26, .88) 100%),
+    linear-gradient(180deg, rgba(60, 8, 24, .2) 0%, rgba(16, 4, 18, .72) 100%);
+}
+.weather-bar.w-rain { border-color: rgba(37, 232, 255, .7); }
+.weather-bar.w-rain .scene-scrim {
+  background:
+    linear-gradient(90deg, rgba(8, 28, 46, .88) 0%, rgba(10, 26, 48, .58) 50%, rgba(8, 14, 34, .88) 100%),
+    linear-gradient(180deg, rgba(10, 32, 54, .2) 0%, rgba(6, 12, 28, .72) 100%);
+}
+.weather-bar-inner {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 16px 20px;
+}
+.weather-kicker {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+  color: var(--ok); margin-bottom: 2px;
+}
+.weather-bar.w-blood .weather-kicker { color: #ff7aa2; }
+.weather-bar.w-rain .weather-kicker { color: var(--accent); }
+
+.farm-grid-wrap { position: relative; }
 .farm-grid {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px;
 }
 @media (min-width: 720px) { .farm-grid.big { grid-template-columns: repeat(6, 1fr); } }
 .plot {
-  position: relative; aspect-ratio: 1; border-radius: 10px; padding: 8px;
-  border: 1.5px solid rgba(120,200,255,.22);
-  background: repeating-linear-gradient(180deg, rgba(34,24,16,.88) 0 8px, rgba(22,15,10,.92) 8px 16px);
+  position: relative; aspect-ratio: 1; border-radius: 11px; padding: 8px;
+  border: 1.5px solid rgba(120, 200, 255, .22);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, .04) 0 49%, rgba(0, 0, 0, .14) 50% 100%),
+    repeating-linear-gradient(180deg, rgba(36, 25, 17, .9) 0 8px, rgba(23, 16, 11, .94) 8px 16px);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  cursor: pointer; user-select: none; transition: .15s;
+  cursor: pointer; user-select: none;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
-.plot:hover { border-color: var(--accent); transform: translateY(-2px) scale(1.02); box-shadow: 0 6px 18px rgba(0,0,0,.45); }
-.plot.watered { background: repeating-linear-gradient(180deg, rgba(16,32,42,.92) 0 8px, rgba(11,22,30,.95) 8px 16px); border-color: rgba(37,232,255,.55); }
-.plot.ripe { border-color: #5ef29a; background: radial-gradient(circle at 50% 45%, rgba(40,94,54,.85), rgba(16,34,20,.95)); box-shadow: 0 0 20px rgba(94,242,154,.38); }
-.plot.mutant { border-color: #ffe36e; background: radial-gradient(circle at 50% 45%, rgba(102,68,14,.92), rgba(40,24,6,.96)); box-shadow: 0 0 26px rgba(255,227,110,.6); }
-.plot .crop-svg { display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
-.plot .ico { font-size: 32px; line-height: 1; }
+.plot:hover { border-color: var(--accent); transform: translateY(-2px) scale(1.02); box-shadow: 0 8px 20px rgba(0, 0, 0, .48); }
+.plot:active { transform: scale(.96); }
+.plot.watered {
+  background:
+    linear-gradient(135deg, rgba(37, 232, 255, .08) 0 49%, rgba(0, 0, 0, .12) 50% 100%),
+    repeating-linear-gradient(180deg, rgba(16, 34, 46, .92) 0 8px, rgba(10, 23, 33, .95) 8px 16px);
+  border-color: rgba(37, 232, 255, .58);
+}
+.plot.ripe {
+  border-color: var(--ok);
+  background: radial-gradient(circle at 50% 45%, rgba(38, 96, 56, .88), rgba(14, 34, 22, .96));
+  box-shadow: 0 0 20px rgba(94, 242, 154, .38);
+  animation: ripePulse 2.1s ease-in-out infinite;
+}
+.plot.mutant {
+  border-color: var(--accent2);
+  background: radial-gradient(circle at 50% 45%, rgba(108, 72, 14, .92), rgba(40, 24, 6, .96));
+  box-shadow: 0 0 26px rgba(255, 227, 110, .62);
+  animation: mutantPulse 1.7s ease-in-out infinite;
+}
+@keyframes ripePulse {
+  0%, 100% { box-shadow: 0 0 16px rgba(94, 242, 154, .32); }
+  50% { box-shadow: 0 0 26px rgba(94, 242, 154, .58); }
+}
+@keyframes mutantPulse {
+  0%, 100% { box-shadow: 0 0 18px rgba(255, 227, 110, .45); }
+  50% { box-shadow: 0 0 32px rgba(255, 227, 110, .82); }
+}
+.plot .crop-svg { display: block; filter: drop-shadow(0 4px 7px rgba(0, 0, 0, .55)); }
+.plot .ico { font-size: 30px; line-height: 1; }
 .plot .nm { font-size: 11px; font-weight: 700; text-align: center; line-height: 1.15; }
 .plot .pct { font-size: 10.5px; color: var(--muted); }
+.plot.ripe .pct { color: #9effc4; font-weight: 700; }
+.plot.mutant .pct { color: var(--accent2); font-weight: 700; }
 .plot .drop { position: absolute; top: 5px; right: 6px; font-size: 13px; }
 .plot .bar-wrap { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 5px; }
-.seed-btn {
-  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 5px;
-  border: 1px solid var(--border); background: rgba(255,255,255,.03); cursor: pointer; text-align: left; width: 100%;
+
+/* Floating Harvest +PTS / +GOLD Pop Layer */
+.pop-layer {
+  position: absolute; inset: 0; pointer-events: none; z-index: 25; overflow: visible;
 }
-.seed-btn.on { border-color: #7dff7d; background: rgba(90,210,90,.16); }
+.float-pop {
+  position: absolute; transform: translate(-50%, 0);
+  padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+  font-family: var(--head-font); font-weight: 700; font-size: 13px; letter-spacing: .04em;
+  color: #160c02; background: linear-gradient(90deg, #ffe36e, #7dffb3);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .55), 0 0 16px rgba(255, 227, 110, .55);
+  animation: harvestPop 1.15s cubic-bezier(.16, .84, .32, 1) forwards;
+}
+.float-pop.mutant {
+  background: linear-gradient(90deg, #fff3a1, #ff9f2e);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .6), 0 0 22px rgba(255, 227, 110, .85);
+}
+@keyframes harvestPop {
+  0% { opacity: 0; transform: translate(-50%, 8px) scale(.75); }
+  18% { opacity: 1; transform: translate(-50%, -8px) scale(1.08); }
+  75% { opacity: 1; transform: translate(-50%, -34px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -52px) scale(.92); }
+}
+
+.seed-btn {
+  display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 8px;
+  border: 1px solid var(--border); background: rgba(255, 255, 255, .035); cursor: pointer;
+  text-align: left; width: 100%; transition: border-color .15s, background .15s, transform .12s;
+}
+.seed-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(37, 232, 255, .08); }
+.seed-btn.on { border-color: var(--ok); background: rgba(94, 242, 154, .16); box-shadow: 0 0 14px rgba(94, 242, 154, .18); }
 .seed-btn:disabled { opacity: .4; cursor: not-allowed; }
 .seed-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; }
+
+@media (max-width: 560px) {
+  .weather-bar-inner { padding: 13px 14px; gap: 10px; }
+  .farm-grid { gap: 6px; }
+  .plot { padding: 5px; }
+  .plot .crop-svg { width: 44px; height: 40px; }
+  .seed-list { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
@@ -60,11 +159,14 @@
   <div id="farm-app" hidden>
     <div id="nr-banner" class="nr-banner" hidden></div>
     <div class="weather-bar" id="weather-bar">
+      <div class="scene-bg" id="farm-scene-bg"></div>
+      <div class="scene-scrim"></div>
       <div class="weather-bar-inner">
-        <span class="emo" style="font-size:34px" id="w-ico">☀️</span>
+        <span class="emo" style="font-size:36px;filter:drop-shadow(0 3px 10px rgba(0,0,0,.65))" id="w-ico">☀️</span>
         <div style="flex:1;min-width:200px">
-          <div style="font-weight:700;font-size:18px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.8)" id="w-name">Weather</div>
-          <div class="small muted" id="w-desc"></div>
+          <div class="weather-kicker">NIGHT FARM · PERSISTENT OVERNIGHT SIM</div>
+          <div style="font-family:var(--head-font);font-weight:700;font-size:19px;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.85)" id="w-name">Weather</div>
+          <div class="small" style="color:rgba(243,238,255,.82);text-shadow:0 1px 6px rgba(0,0,0,.8)" id="w-desc"></div>
         </div>
         <div class="row">
           <span class="badge gold">💰 <span id="f-gold">0</span> GOLD</span>
@@ -89,7 +191,10 @@
           <button class="btn sm" id="btn-water-all">💧 Water All</button>
           <button class="btn gold sm" id="btn-harvest-all">🌾 Harvest Ready</button>
         </div>
-        <div class="farm-grid" id="farm-grid"></div>
+        <div class="farm-grid-wrap" id="farm-grid-wrap">
+          <div class="farm-grid" id="farm-grid"></div>
+          <div class="pop-layer" id="pop-layer" aria-hidden="true"></div>
+        </div>
         <div class="small muted" style="margin-top:10px">
           Tip: Crops keep growing in real time even when your browser is closed overnight! Tap an empty plot to plant, a growing plot to water (+25% speed), or a glowing plot to harvest.
         </div>
@@ -124,9 +229,14 @@
   </div>
 </main>
 
-<script src="/assets/shared.js?v=7"></script>
+<script src="/assets/shared.js?v=8"></script>
 <script>
 LAN.mountNav('/farm');
+if (window.LANIcons && document.getElementById('farm-scene-bg')) {
+  document.getElementById('farm-scene-bg').innerHTML = LANIcons.lowPolyScene('farm');
+}
+
+const sfx = (n) => { if (window.LANSfx) LANSfx.play(n); };
 
 let F = null;
 let selectedCrop = 'radish';
@@ -136,6 +246,27 @@ function fmtGrow(s) {
   if (s >= 3600) return (s / 3600) + 'h';
   if (s >= 60) return Math.round(s / 60) + 'm';
   return s + 's';
+}
+
+function getPlotCenter(idx) {
+  const wrap = document.getElementById('farm-grid-wrap');
+  const plotEl = document.querySelector(`.plot[data-plot="${idx}"]`);
+  if (!wrap || !plotEl) return { x: wrap ? wrap.clientWidth / 2 : 120, y: 80 };
+  const wr = wrap.getBoundingClientRect();
+  const pr = plotEl.getBoundingClientRect();
+  return { x: pr.left - wr.left + pr.width / 2, y: pr.top - wr.top + pr.height * 0.35 };
+}
+
+function spawnHarvestPop(pos, text, isMutant = false) {
+  const layer = document.getElementById('pop-layer');
+  if (!layer) return;
+  const el = document.createElement('div');
+  el.className = 'float-pop' + (isMutant ? ' mutant' : '');
+  el.style.left = Math.round(pos.x) + 'px';
+  el.style.top = Math.round(pos.y) + 'px';
+  el.textContent = text;
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
 }
 
 async function loadFarm() {
@@ -180,7 +311,7 @@ function render() {
 
   grid.innerHTML = farm.plots.map(p => {
     if (!p.crop) {
-      return `<div class="plot" onclick="clickPlot(${p.i})"><span class="ico muted" style="font-size:22px">➕</span><span class="pct">Empty</span></div>`;
+      return `<div class="plot" data-plot="${p.i}" onclick="clickPlot(${p.i})"><span class="ico muted" style="font-size:22px">➕</span><span class="pct">Empty</span></div>`;
     }
     const c = crops[p.crop];
     const wBoost = p.watered ? 1.25 : 1;
@@ -190,7 +321,7 @@ function render() {
     const remSecs = Math.max(0, Math.round((1 - prog) * c.growSecs / (ghMult * wMult * wBoost)));
     const label = ripe ? (p.mutant ? '✨ MUTANT!' : 'HARVEST!') : `${Math.round(prog*100)}% (${fmtGrow(remSecs)})`;
     const cropArt = window.LANIcons ? LANIcons.cropVisual(p.crop, prog * 100, p.mutant, p.watered) : `<span class="ico emo">${c.icon}</span>`;
-    return `<div class="plot ${cls}" onclick="clickPlot(${p.i})">
+    return `<div class="plot ${cls}" data-plot="${p.i}" onclick="clickPlot(${p.i})">
       ${p.watered && !ripe ? '<span class="drop">💧</span>' : ''}
       ${cropArt}
       <span class="nm">${LAN.esc(c.name)}</span>
@@ -256,21 +387,28 @@ function render() {
   `).join('') : '<div class="small muted">Other LAN players will appear here once they start farming!</div>';
 }
 
-window.pickSeed = k => { selectedCrop = k; render(); };
+window.pickSeed = k => { selectedCrop = k; sfx('click'); render(); };
 
 window.clickPlot = async function(idx) {
   const p = F.farm.plots[idx];
   const sell = document.getElementById('sell-mode').checked;
+  const pos = getPlotCenter(idx);
+  const wasMutant = !!p.mutant;
   try {
     if (!p.crop) {
       F = await LAN.api('/api/farm/plant', { plots: [idx], crop: selectedCrop });
+      sfx('click');
     } else if (p.progress >= 1) {
       const res = await LAN.api('/api/farm/harvest', { plots: [idx], sell });
       F = res;
+      sfx('harvest');
+      const popLabel = `+${res.pointsEarned} PTS` + (res.goldEarned ? ` · +${res.goldEarned}g` : ' · Barn');
+      spawnHarvestPop(pos, popLabel, wasMutant);
       LAN.toast(`Harvested! +${res.pointsEarned} PTS` + (res.goldEarned ? `, +${res.goldEarned}g` : ' (stored in Barn)'), 'gold');
       await LAN.refreshMe();
     } else if (!p.watered) {
       F = await LAN.api('/api/farm/water', { plots: [idx] });
+      sfx('click');
       LAN.toast('💧 Plot watered (+25% speed)');
     }
     lastFetchAt = Date.now();
@@ -281,33 +419,63 @@ window.clickPlot = async function(idx) {
 document.getElementById('btn-plant-all').onclick = async () => {
   const empty = F.farm.plots.filter(p => !p.crop).map(p => p.i);
   if (!empty.length) return LAN.toast('No empty plots');
-  try { F = await LAN.api('/api/farm/plant', { plots: empty, crop: selectedCrop }); lastFetchAt = Date.now(); render(); LAN.toast(`Planted ${F.planted} plot(s)!`); }
-  catch (e) { LAN.toast(e.message, 'err'); }
+  try {
+    F = await LAN.api('/api/farm/plant', { plots: empty, crop: selectedCrop });
+    sfx('click');
+    lastFetchAt = Date.now(); render();
+    LAN.toast(`Planted ${F.planted} plot(s)!`);
+  } catch (e) { LAN.toast(e.message, 'err'); }
 };
 document.getElementById('btn-water-all').onclick = async () => {
-  try { F = await LAN.api('/api/farm/water', {}); lastFetchAt = Date.now(); render(); LAN.toast(`💧 Watered ${F.watered} plot(s)!`); }
-  catch (e) { LAN.toast(e.message, 'err'); }
+  try {
+    F = await LAN.api('/api/farm/water', {});
+    sfx('click');
+    lastFetchAt = Date.now(); render();
+    LAN.toast(`💧 Watered ${F.watered} plot(s)!`);
+  } catch (e) { LAN.toast(e.message, 'err'); }
 };
 document.getElementById('btn-harvest-all').onclick = async () => {
   const sell = document.getElementById('sell-mode').checked;
+  const ripeIds = F ? F.farm.plots.filter(p => p.crop && p.progress >= 1).map(p => p.i) : [];
+  const wrap = document.getElementById('farm-grid-wrap');
+  const centerPos = ripeIds.length === 1
+    ? getPlotCenter(ripeIds[0])
+    : { x: wrap ? wrap.clientWidth / 2 : 160, y: wrap ? wrap.clientHeight * 0.38 : 100 };
   try {
     const res = await LAN.api('/api/farm/harvest', { sell });
     F = res; lastFetchAt = Date.now(); render();
+    sfx('harvest');
+    const popTxt = `🌾 +${res.pointsEarned} PTS` + (res.goldEarned ? ` · +${res.goldEarned}g` : ' · Barn');
+    spawnHarvestPop(centerPos, popTxt, res.harvested > 1);
     LAN.toast(`🌾 Harvested ${res.harvested}! +${res.pointsEarned} Wallboard PTS!`, 'gold');
     await LAN.refreshMe();
   } catch (e) { LAN.toast(e.message, 'err'); }
 };
 window.fillOrder = async id => {
-  try { F = await LAN.api('/api/farm/order', { orderId: id }); lastFetchAt = Date.now(); render(); LAN.toast('📦 Order delivered! Points awarded!', 'gold'); await LAN.refreshMe(); }
-  catch (e) { LAN.toast(e.message, 'err'); }
+  try {
+    F = await LAN.api('/api/farm/order', { orderId: id });
+    sfx('coin');
+    lastFetchAt = Date.now(); render();
+    LAN.toast('📦 Order delivered! Points awarded!', 'gold');
+    await LAN.refreshMe();
+  } catch (e) { LAN.toast(e.message, 'err'); }
 };
 window.buyUp = async k => {
-  try { F = await LAN.api('/api/farm/upgrade', { upgrade: k }); lastFetchAt = Date.now(); render(); LAN.toast('🚜 Upgrade installed!'); }
-  catch (e) { LAN.toast(e.message, 'err'); }
+  try {
+    F = await LAN.api('/api/farm/upgrade', { upgrade: k });
+    sfx('levelUp');
+    lastFetchAt = Date.now(); render();
+    LAN.toast('🚜 Upgrade installed!');
+  } catch (e) { LAN.toast(e.message, 'err'); }
 };
 window.helpNeighbor = async id => {
-  try { F = await LAN.api('/api/farm/water-neighbor', { targetId: id }); lastFetchAt = Date.now(); render(); LAN.toast('💧 Watered friend\'s farm! +4 PTS & +20g!', 'gold'); await LAN.refreshMe(); }
-  catch (e) { LAN.toast(e.message, 'err'); }
+  try {
+    F = await LAN.api('/api/farm/water-neighbor', { targetId: id });
+    sfx('coin');
+    lastFetchAt = Date.now(); render();
+    LAN.toast('💧 Watered friend\'s farm! +4 PTS & +20g!', 'gold');
+    await LAN.refreshMe();
+  } catch (e) { LAN.toast(e.message, 'err'); }
 };
 
 LAN.onAuth(loadFarm);

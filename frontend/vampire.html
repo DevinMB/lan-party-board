@@ -5,9 +5,106 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vampire Wars · OMACON LAN</title>
 <link rel="stylesheet" href="/assets/fonts.css">
-<link rel="stylesheet" href="/assets/shared.css?v=7">
-<script src="/assets/icons.js?v=7"></script>
+<link rel="stylesheet" href="/assets/shared.css?v=8">
+<script src="/assets/icons.js?v=8"></script>
+<script src="/assets/sfx.js?v=8"></script>
 <style>
+/* Compact Low-Poly Gothic Header Strip */
+.vamp-hero {
+  position: relative; overflow: hidden;
+  border-radius: var(--radius); margin-bottom: 16px;
+  border: 1.5px solid rgba(255, 46, 99, .52);
+  background: #120618;
+  box-shadow: var(--card-shadow);
+}
+.vamp-hero .scene-bg {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+}
+.vamp-hero .scene-bg .lp-scene {
+  width: 100%; height: 100%; display: block; opacity: .9;
+}
+[data-scene="terminal"] .vamp-hero .scene-bg .lp-scene {
+  filter: sepia(1) hue-rotate(68deg) saturate(2.2);
+}
+.vamp-hero .scene-scrim {
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(14, 5, 22, .92) 0%, rgba(20, 6, 28, .66) 46%, rgba(12, 4, 18, .92) 100%),
+    linear-gradient(180deg, rgba(10, 4, 18, .15) 0%, rgba(10, 4, 18, .68) 100%);
+}
+.vamp-hero-inner {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 14px 18px;
+}
+.vamp-hero-kicker {
+  font-size: 10px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: #ff7aa2;
+}
+.vamp-hero-title {
+  font-family: var(--head-font); font-size: 20px; font-weight: 700; color: #fff;
+  letter-spacing: .04em; text-shadow: 0 2px 12px rgba(0, 0, 0, .85);
+}
+.vamp-kpis {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+}
+.vamp-kpi {
+  padding: 6px 11px; border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  background: rgba(10, 4, 20, .72); backdrop-filter: blur(6px);
+  min-width: 96px;
+}
+.vamp-kpi .k { font-size: 9.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.vamp-kpi .v { font-size: 15px; font-weight: 700; color: #fff; margin-top: 1px; }
+
+/* Combat Clash Flash Overlay */
+.clash-flash {
+  position: fixed; inset: 0; z-index: 420; pointer-events: none;
+  opacity: 0; display: flex; align-items: center; justify-content: center;
+}
+.clash-flash.show-win {
+  background: radial-gradient(circle at center, rgba(255, 227, 110, .28), rgba(255, 46, 99, .14) 52%, transparent 78%);
+  animation: clashFade .62s ease-out forwards;
+}
+.clash-flash.show-lose {
+  background: radial-gradient(circle at center, rgba(255, 46, 99, .38), rgba(140, 8, 36, .22) 55%, transparent 80%);
+  animation: clashFade .62s ease-out forwards;
+}
+.clash-flash.show-lvl {
+  background: radial-gradient(circle at center, rgba(255, 227, 110, .38), rgba(37, 232, 255, .18) 54%, transparent 80%);
+  animation: clashFade .72s ease-out forwards;
+}
+.clash-banner {
+  padding: 10px 22px; border-radius: 12px;
+  font-family: var(--head-font); font-weight: 700; font-size: 20px; letter-spacing: .08em;
+  text-transform: uppercase; color: #fff;
+  background: rgba(14, 6, 26, .9); border: 2px solid var(--accent2);
+  box-shadow: 0 12px 38px rgba(0, 0, 0, .65), 0 0 28px rgba(255, 227, 110, .45);
+  transform: scale(.86);
+  animation: clashPop .62s cubic-bezier(.16, .84, .32, 1) forwards;
+}
+.clash-flash.show-lose .clash-banner {
+  border-color: var(--danger);
+  box-shadow: 0 12px 38px rgba(0, 0, 0, .7), 0 0 28px rgba(255, 46, 99, .55);
+}
+@keyframes clashFade {
+  0% { opacity: 0; }
+  18% { opacity: 1; }
+  75% { opacity: .95; }
+  100% { opacity: 0; }
+}
+@keyframes clashPop {
+  0% { transform: scale(.78) translateY(8px); }
+  22% { transform: scale(1.06) translateY(0); }
+  100% { transform: scale(1) translateY(-10px); }
+}
+.clash-shake { animation: clashShake .32s ease; }
+@keyframes clashShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  45% { transform: translateX(6px); }
+  70% { transform: translateX(-3px); }
+}
+
 .hub3 { display: grid; grid-template-columns: 210px minmax(0, 1fr) 295px; gap: 16px; align-items: start; }
 .nav-rail {
   padding: 12px; border-radius: var(--radius); border: 1.5px solid var(--border);
@@ -46,7 +143,9 @@
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   padding: 11px 12px; border-radius: 8px; border: 1px solid var(--border);
   background: rgba(255,255,255,.03); margin-bottom: 9px;
+  transition: border-color .15s, background .15s;
 }
+.v-row:hover { border-color: rgba(255, 46, 99, .42); background: rgba(255, 46, 99, .05); }
 .v-row:last-child { margin-bottom: 0; }
 .v-row.locked { opacity: .62; }
 
@@ -72,10 +171,13 @@
 @media (max-width: 720px) {
   .hub3 { grid-template-columns: 1fr; }
   .vitals-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vamp-hero-inner { padding: 12px 14px; }
+  .vamp-kpi { min-width: 82px; padding: 5px 9px; }
 }
 </style>
 </head>
 <body>
+<div class="clash-flash" id="vamp-clash-fx" aria-hidden="true"><div class="clash-banner" id="vamp-clash-txt"></div></div>
 <main class="wrap">
   <div id="auth-gate" class="card" hidden>
     <h2>🧛 Vampire Wars (Mafia Wars LAN RPG)</h2>
@@ -85,7 +187,31 @@
 
   <div id="vamp-app" hidden>
     <div id="nr-banner" class="nr-banner" hidden></div>
-    <div class="hub3">
+
+    <!-- Compact Low-Poly Gothic Header Strip -->
+    <section class="vamp-hero">
+      <div class="scene-bg" id="vamp-scene-bg"></div>
+      <div class="scene-scrim"></div>
+      <div class="vamp-hero-inner">
+        <span class="emo" style="font-size:34px;filter:drop-shadow(0 3px 10px rgba(255,46,99,.45))" id="vh-emo">🧛</span>
+        <div style="flex:1;min-width:190px">
+          <div class="vamp-hero-kicker">CRIMSON EMPIRE · MAFIA WARS LAN RPG</div>
+          <div class="row" style="gap:8px;margin-top:2px">
+            <span class="vamp-hero-title" id="vh-lord">Vampire Lord</span>
+            <span class="badge red" id="vh-lv">LV 1</span>
+            <span class="badge purple" id="vh-coven">COVEN 1</span>
+            <span class="badge gold" id="vh-inc">0/hr</span>
+          </div>
+        </div>
+        <div class="vamp-kpis">
+          <div class="vamp-kpi"><div class="k">🩸 Blood</div><div class="v" style="color:#ff5a7a" id="vh-blood">0</div></div>
+          <div class="vamp-kpi"><div class="k">🏦 Vault</div><div class="v" style="color:var(--accent2)" id="vh-vault">0</div></div>
+          <div class="vamp-kpi"><div class="k">⚔️ ATK / DEF</div><div class="v" style="color:var(--accent)" id="vh-pow">0 / 0</div></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="hub3" id="vamp-hub3">
       <!-- Left Vertical Navigation & Empire Summary -->
       <aside class="nav-rail">
         <div class="nav-title">🧛 VAMPIRE WARS</div>
@@ -232,15 +358,40 @@
   </div>
 </main>
 
-<script src="/assets/shared.js?v=7"></script>
+<script src="/assets/shared.js?v=8"></script>
 <script>
 LAN.mountNav('/vampire');
+if (window.LANIcons && document.getElementById('vamp-scene-bg')) {
+  document.getElementById('vamp-scene-bg').innerHTML = LANIcons.lowPolyScene('vampire');
+}
+
+const sfx = (n) => { if (window.LANSfx) LANSfx.play(n); };
+
+let clashTimer = null;
+function triggerClash(kind, label) {
+  const fx = document.getElementById('vamp-clash-fx');
+  const txt = document.getElementById('vamp-clash-txt');
+  const hub = document.getElementById('vamp-hub3');
+  if (!fx || !txt) return;
+  if (clashTimer) clearTimeout(clashTimer);
+  fx.className = 'clash-flash';
+  txt.textContent = label;
+  void fx.offsetWidth;
+  fx.classList.add(kind === 'lvl' ? 'show-lvl' : kind === 'lose' ? 'show-lose' : 'show-win');
+  if (hub && kind !== 'lvl') {
+    hub.classList.remove('clash-shake');
+    void hub.offsetWidth;
+    hub.classList.add('clash-shake');
+  }
+  clashTimer = setTimeout(() => { fx.className = 'clash-flash'; }, 750);
+}
 
 let V = null;
 let curTab = 'missions';
 
 function switchTab(tab) {
   curTab = tab;
+  sfx('click');
   document.querySelectorAll('.v-tab').forEach(x => x.classList.toggle('on', x.dataset.tab === tab));
   ['missions','fight','minions','abilities','vault'].forEach(t => {
     document.getElementById('tab-' + t).hidden = t !== curTab;
@@ -269,6 +420,20 @@ function render() {
   if (!V) return;
   LAN.renderNightRuleBanner(document.getElementById('nr-banner'), V.nightRules, 'vampire');
   const v = V.vampire;
+  const covenSize = 1 + (v.covenIds || []).length;
+
+  // Low-Poly Gothic Header KPIs
+  if (LAN.me) {
+    document.getElementById('vh-emo').textContent = LAN.me.emoji || '🧛';
+    document.getElementById('vh-lord').textContent = `Lord ${LAN.me.tag}`;
+  }
+  document.getElementById('vh-lv').textContent = `LV ${v.level} · ${v.wins}W-${v.losses}L`;
+  document.getElementById('vh-coven').textContent = `COVEN ${covenSize}`;
+  document.getElementById('vh-inc').textContent = `+${LAN.fmt(v.incomeHr)}/hr`;
+  document.getElementById('vh-blood').textContent = LAN.fmt(v.blood);
+  document.getElementById('vh-vault').textContent = LAN.fmt(v.vaultBlood);
+  document.getElementById('vh-pow').textContent = `${v.effectiveAtk} / ${v.effectiveDef}`;
+
   document.getElementById('v-lv-badge').textContent = `LV ${v.level} · XP ${v.xp}/${v.nextXp}`;
   document.getElementById('b-xp').style.width = pct(v.xp, v.nextXp) + '%';
 
@@ -293,7 +458,7 @@ function render() {
   document.getElementById('s-hp').textContent = `${v.hp} / ${v.maxHp}`;
   document.getElementById('b-hp').style.width = pct(v.hp, v.maxHp) + '%';
   document.getElementById('s-pow').textContent = `${v.effectiveAtk} / ${v.effectiveDef}`;
-  document.getElementById('s-cov').textContent = 1 + (v.covenIds || []).length;
+  document.getElementById('s-cov').textContent = covenSize;
   document.getElementById('s-wl').textContent = `${v.wins}W-${v.losses}L`;
 
   // Sidebar live counters
@@ -420,53 +585,101 @@ window.runMission = async k => {
   try {
     const res = await LAN.api('/api/vampire/mission', { key: k });
     V = res; render();
+    if (res.result.leveled) {
+      sfx('levelUp');
+      triggerClash('lvl', `✨ LEVEL UP! +${LAN.fmt(res.result.blood)} BLOOD`);
+    } else {
+      sfx('hit');
+      setTimeout(() => sfx('coin'), 110);
+      triggerClash('win', `🦇 +${LAN.fmt(res.result.blood)} BLOOD · +${res.result.points} PTS`);
+    }
     LAN.toast(`🦇 +${res.result.blood} Blood, +${res.result.points} PTS!` + (res.result.leveled ? ' LEVEL UP!' : ''), 'gold');
     await LAN.refreshMe();
   } catch (e) { LAN.toast(e.message, 'err'); }
 };
 document.getElementById('btn-collect').onclick = async () => {
-  try { const res = await LAN.api('/api/vampire/collect', {}); V = res; render(); LAN.toast(`🩸 Collected ${LAN.fmt(res.collected)} Blood!`, 'gold'); }
-  catch (e) { LAN.toast(e.message, 'err'); }
+  try {
+    const res = await LAN.api('/api/vampire/collect', {});
+    V = res; render();
+    sfx('coin');
+    LAN.toast(`🩸 Collected ${LAN.fmt(res.collected)} Blood!`, 'gold');
+  } catch (e) { LAN.toast(e.message, 'err'); }
 };
 document.getElementById('btn-heal').onclick = async () => {
-  try { V = await LAN.api('/api/vampire/heal', {}); render(); LAN.toast('❤️ Restored to full HP!'); }
-  catch (e) { LAN.toast(e.message, 'err'); }
+  try {
+    V = await LAN.api('/api/vampire/heal', {});
+    render();
+    sfx('ready');
+    LAN.toast('❤️ Restored to full HP!');
+  } catch (e) { LAN.toast(e.message, 'err'); }
 };
 window.buyMinion = async (k, qty) => {
-  try { V = await LAN.api('/api/vampire/minion', { key: k, qty }); render(); LAN.toast(`Recruited ${qty}x minion!`); }
-  catch (e) { LAN.toast(e.message, 'err'); }
+  try {
+    V = await LAN.api('/api/vampire/minion', { key: k, qty });
+    render();
+    sfx('coin');
+    LAN.toast(`Recruited ${qty}x minion!`);
+  } catch (e) { LAN.toast(e.message, 'err'); }
 };
 window.buyAb = async k => {
-  try { V = await LAN.api('/api/vampire/ability', { key: k }); render(); LAN.toast('🩸 Ability upgraded!'); }
-  catch (e) { LAN.toast(e.message, 'err'); }
+  try {
+    V = await LAN.api('/api/vampire/ability', { key: k });
+    render();
+    sfx('levelUp');
+    LAN.toast('🩸 Ability upgraded!');
+  } catch (e) { LAN.toast(e.message, 'err'); }
 };
 window.spendSp = async stat => {
-  try { V = await LAN.api('/api/vampire/skill', { stat }); render(); LAN.toast('Skill upgraded!'); }
-  catch (e) { LAN.toast(e.message, 'err'); }
+  try {
+    V = await LAN.api('/api/vampire/skill', { stat });
+    render();
+    sfx('levelUp');
+    LAN.toast('Skill upgraded!');
+  } catch (e) { LAN.toast(e.message, 'err'); }
 };
 window.recruit = async id => {
-  try { V = await LAN.api('/api/vampire/coven', { targetId: id }); render(); LAN.toast('🤝 Joined Covens! Combat power boosted!', 'gold'); }
-  catch (e) { LAN.toast(e.message, 'err'); }
+  try {
+    V = await LAN.api('/api/vampire/coven', { targetId: id });
+    render();
+    sfx('ready');
+    LAN.toast('🤝 Joined Covens! Combat power boosted!', 'gold');
+  } catch (e) { LAN.toast(e.message, 'err'); }
 };
 window.attack = async id => {
   try {
     const res = await LAN.api('/api/vampire/fight', { targetId: id });
     V = res; render();
+    sfx('hit');
+    if (res.outcome.won) {
+      setTimeout(() => sfx(res.outcome.leveled ? 'levelUp' : 'coin'), 130);
+      triggerClash(res.outcome.leveled ? 'lvl' : 'win', res.outcome.leveled ? '⚔️ VICTORY · LEVEL UP!' : '⚔️ DUEL VICTORY!');
+    } else {
+      triggerClash('lose', '🩸 DEFEATED IN CLASH');
+    }
     LAN.toast(res.outcome.summary, res.outcome.won ? 'gold' : 'err');
     await LAN.refreshMe();
   } catch (e) { LAN.toast(e.message, 'err'); }
 };
 window.vaultDo = async action => {
   const amt = Number(document.getElementById('vault-amt').value);
-  try { V = await LAN.api('/api/vampire/vault', { action, amount: amt }); document.getElementById('vault-amt').value = ''; render(); LAN.toast(`Vault ${action} complete!`); }
-  catch (e) { LAN.toast(e.message, 'err'); }
+  try {
+    V = await LAN.api('/api/vampire/vault', { action, amount: amt });
+    document.getElementById('vault-amt').value = '';
+    render();
+    sfx('coin');
+    LAN.toast(`Vault ${action} complete!`);
+  } catch (e) { LAN.toast(e.message, 'err'); }
 };
 document.getElementById('btn-bounty').onclick = async () => {
   const targetId = document.getElementById('bounty-target').value;
   const amount = Number(document.getElementById('bounty-amt').value);
   if (!targetId) return LAN.toast('No rival players yet!', 'err');
-  try { V = await LAN.api('/api/vampire/bounty', { targetId, amount }); render(); LAN.toast('🎯 Bounty posted to the TV!', 'gold'); }
-  catch (e) { LAN.toast(e.message, 'err'); }
+  try {
+    V = await LAN.api('/api/vampire/bounty', { targetId, amount });
+    render();
+    sfx('hit');
+    LAN.toast('🎯 Bounty posted to the TV!', 'gold');
+  } catch (e) { LAN.toast(e.message, 'err'); }
 };
 
 LAN.onAuth(loadVamp);

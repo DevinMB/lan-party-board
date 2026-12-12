@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#05070b">
 <title>Blob Arena · OMACON LAN</title>
 <link rel="stylesheet" href="/assets/fonts.css">
+<script src="/assets/icons.js?v=8"></script>
+<script src="/assets/sfx.js?v=8"></script>
 <style>
 :root{--bg:#05070b;--text:#e6edf5;--muted:#7f8b9b;--accent:#00d8ff;--line:rgba(120,200,255,.22);
   --font:'Chakra Petch','DejaVu Sans',sans-serif;--emoji:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif;color-scheme:dark}
@@ -64,6 +66,11 @@ label{font-size:13px;letter-spacing:.25em;color:var(--muted);font-weight:700}
 .stat .k{font-size:11px;letter-spacing:.2em;color:var(--muted)}
 .stat .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 #quit{pointer-events:auto;width:44px;height:44px;padding:0;font-size:18px;background:rgba(5,7,11,.72)}
+#sfx-btn{pointer-events:auto;width:44px;height:44px;padding:0;font-size:17px;background:rgba(5,7,11,.72);display:inline-flex;align-items:center;justify-content:center}
+#sfx-btn.muted{opacity:.45}
+.lp-hero{height:110px;flex:none;border-radius:6px;overflow:hidden;border:1px solid var(--line);position:relative;background:#070b1a;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.lp-hero svg{width:100%;height:100%;display:block}
+.lp-hero::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(5,7,11,0) 40%,rgba(5,7,11,.55) 100%)}
 .acts{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));display:flex;gap:14px;align-items:flex-end}
 .act{pointer-events:auto;width:84px;height:84px;border-radius:50%;border:2px solid var(--accent);background:rgba(0,216,255,.14);
   font-weight:700;font-size:14px;letter-spacing:.12em;touch-action:none;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px}
@@ -90,6 +97,7 @@ label{font-size:13px;letter-spacing:.25em;color:var(--muted);font-weight:700}
 <div id="join">
   <form class="card" id="f" autocomplete="off">
     <div class="top"><a href="/">← LAN HUB</a><span id="status"></span></div>
+    <div class="lp-hero" id="lp-hero"></div>
     <div>
       <h1>BLOB ARENA</h1>
       <span class="s1">🫧 SEASON 1 · CLASSIC</span>
@@ -113,6 +121,7 @@ label{font-size:13px;letter-spacing:.25em;color:var(--muted);font-weight:700}
   <canvas id="cv"></canvas>
   <div id="hud">
     <div class="tl"><button class="btn ghost" id="quit" title="Leave">✕</button>
+      <button class="btn ghost" id="sfx-btn" type="button" data-sfx-toggle title="Toggle Sound FX">🔊</button>
       <div class="stat"><div class="k">MASS</div><div class="v" id="mass">0</div></div>
       <div class="stat"><div class="k">POINTS</div><div class="v" id="pts">0</div></div>
       <div class="stat" id="nr-hud" hidden style="border-color:rgba(255,227,110,.6);max-width:260px"><div class="k" style="color:#ffe36e">⚡ NIGHT RULES</div><div style="font-size:12px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="nr-hud-txt"></div></div>
@@ -135,6 +144,20 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }};
 const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+if (window.LANIcons && $('lp-hero')) $('lp-hero').innerHTML = LANIcons.lowPolyScene('blob');
+const sfxStamp = {};
+function playSfx(name, gapMs = 90){
+  if (!window.LANSfx) return;
+  const now = performance.now();
+  if (now - (sfxStamp[name] || 0) < gapMs) return;
+  sfxStamp[name] = now;
+  LANSfx.play(name);
+}
+if (window.LANSfx && $('sfx-btn')){
+  LANSfx.setMuted(LANSfx.isMuted());
+  $('sfx-btn').addEventListener('pointerdown', e => e.stopPropagation());
+  $('sfx-btn').addEventListener('click', () => LANSfx.toggle());
+}
 
 /* ---------- join screen ---------- */
 let color = +(store.get('blob.color') ?? Math.floor(Math.random() * COLORS.length)) % COLORS.length;
@@ -199,7 +222,7 @@ function stop(msg){
   playing = false; clearTimeout(retry);
   if (ws){ ws.onclose = null; ws.close(); ws = null; }
   $('game').hidden = true; $('join').hidden = false; $('err').textContent = msg || '';
-  cells.clear(); me = null;
+  cells.clear(); me = null; prevMass = null; prevMyCount = 0; prevMyArea = 0; blobPops.length = 0; blobSparks.length = 0;
 }
 function connect(){
   $('conn').hidden = false; $('conn-msg').textContent = 'Hang tight';
@@ -210,7 +233,7 @@ function connect(){
     const m = JSON.parse(e.data);
     if (m.t === 'hi'){ me = m.you; $('conn').hidden = true; }
     else if (m.t === 'err') stop(m.error);
-    else if (m.t === 'ach') showAch('🏅 UNLOCKED ' + m.label);
+    else if (m.t === 'ach'){ showAch('🏅 UNLOCKED ' + m.label); playSfx('fanfare', 250); }
     else if (m.t === 'msg') showAch(m.text);
     else if (m.t === 's') onState(m);
   };
@@ -228,6 +251,12 @@ setInterval(() => send({t:'p'}), 5000);
 /* ---------- world state (smoothed between 20Hz server ticks) ---------- */
 const cells = new Map();
 let food = [], ejected = [], cam = null, alive = true;
+let prevMass = null, prevMyCount = 0, prevMyArea = 0;
+const blobPops = [];
+function spawnBlobText(x, y, text, col = '#5ef29a', scale = 1){
+  if (blobPops.length > 28) blobPops.shift();
+  blobPops.push({x, y, vy: -52 - Math.random() * 18, text, col, scale, life: 1});
+}
 function onState(m){
   if ('ph' in m){
     clockOff = m.now * 1000 - Date.now();
@@ -245,6 +274,31 @@ function onState(m){
     if (gone && typeof spawnBlobPop === 'function') spawnBlobPop(gone.x, gone.y, colorOf(gone.pid), Math.min(20, Math.max(8, Math.round(gone.r / 4))));
     cells.delete(id);
   }
+  let myCount = 0, myArea = 0, myTop = null;
+  for (const c of cells.values()){
+    if (c.pid === me){
+      myCount++; myArea += c.tr * c.tr;
+      if (!myTop || c.tr > myTop.tr) myTop = c;
+    }
+  }
+  if (m.alive && myCount > 0){
+    if (prevMyCount > 0 && myCount > prevMyCount){
+      const tgt = myTop || {tx: m.cx, ty: m.cy, tr: 36};
+      spawnBlobText(tgt.tx, tgt.ty - tgt.tr - 14, 'SPLIT!', '#25e8ff', 1.25);
+      playSfx('split', 180);
+    } else if (prevMyArea > 0 && myArea - prevMyArea > 32){
+      playSfx('eat', 110);
+      if (myArea - prevMyArea > 420 && myTop){
+        const est = Math.max(5, Math.round((myArea - prevMyArea) / 60));
+        spawnBlobText(myTop.tx, myTop.ty - myTop.tr - 14, `+${est} MASS`, '#ffe36e', 1.2);
+      }
+    }
+    prevMyCount = myCount;
+    prevMyArea = myArea;
+  } else {
+    if (alive && !m.alive) playSfx('hit', 200);
+    prevMyCount = 0; prevMyArea = 0; prevMass = null;
+  }
   food = m.f; ejected = m.e;
   if (!cam) cam = {x:m.cx, y:m.cy, v:m.v};
   cam.tx = m.cx; cam.ty = m.cy; cam.tv = m.v;
@@ -255,7 +309,19 @@ function onState(m){
 function nameOf(pid){ const p = info.pl[pid]; return p ? (p[2] ? '🤖 ' : '') + p[0] : ''; }
 function colorOf(pid){ const p = info.pl[pid]; return p ? COLORS[p[1]] : '#888'; }
 function renderHud(m){
-  if (m.mass !== undefined) $('mass').textContent = m.mass;
+  if (m.mass !== undefined){
+    $('mass').textContent = m.mass;
+    if (alive && prevMass !== null && m.mass - prevMass >= 2){
+      const gain = m.mass - prevMass;
+      let anchor = null;
+      for (const c of cells.values()) if (c.pid === me && (!anchor || c.r > anchor.r)) anchor = c;
+      const px = anchor ? anchor.x : (cam ? cam.x : 0);
+      const py = anchor ? anchor.y - anchor.r - 12 : (cam ? cam.y - 30 : 0);
+      spawnBlobText(px, py, `+${gain}`, gain >= 15 ? '#ffe36e' : '#5ef29a', gain >= 15 ? 1.18 : 0.96);
+      playSfx('eat', 130);
+    }
+    prevMass = alive ? m.mass : null;
+  }
   if (m.pts !== undefined) $('pts').textContent = m.pts;
   if (m.nr){
     const nh = $('nr-hud');
@@ -314,16 +380,19 @@ function flushDir(force){
 }
 function press(id, type){
   const b = $(id);
-  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); flushDir(true); send({t:type}); b.classList.add('press'); });
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation(); flushDir(true); send({t:type}); b.classList.add('press');
+    if (alive) playSfx(type === 'split' ? 'split' : 'click', type === 'split' ? 180 : 75);
+  });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('press'));
 }
 press('b-split', 'split'); press('b-eject', 'eject');
 addEventListener('keydown', e => {
   if ($('game').hidden || e.repeat) return;
-  if (e.code === 'Space'){ e.preventDefault(); flushDir(true); send({t:'split'}); }
-  if (e.code === 'KeyW'){ flushDir(true); send({t:'eject'}); }
+  if (e.code === 'Space'){ e.preventDefault(); flushDir(true); send({t:'split'}); if (alive) playSfx('split', 180); }
+  if (e.code === 'KeyW'){ flushDir(true); send({t:'eject'}); if (alive) playSfx('click', 75); }
 });
-$('respawn').addEventListener('click', () => send({t:'spawn'}));
+$('respawn').addEventListener('click', () => { send({t:'spawn'}); playSfx('click', 75); });
 for (const id of ['quit', 'leave2', 'leave3']) $(id).addEventListener('click', () => stop());
 
 /* ---------- drawing ---------- */
@@ -334,12 +403,15 @@ function resize(){
 }
 addEventListener('resize', resize);
 const W = 2400, H = 2400;
+const BLOB_SEGS = 12;
+const polyOx = new Float32Array(BLOB_SEGS), polyOy = new Float32Array(BLOB_SEGS);
+const polyIx = new Float32Array(BLOB_SEGS), polyIy = new Float32Array(BLOB_SEGS);
 const blobSparks = [];
 function spawnBlobPop(x, y, col, count = 12){
   if (blobSparks.length > 160) return;
   for (let i = 0; i < count; i++){
     const a = Math.random() * Math.PI * 2, sp = 45 + Math.random() * 140;
-    blobSparks.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 4 + Math.random() * 6, col, life: 1});
+    blobSparks.push({x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 4.5 + Math.random() * 6.5, col, life: 1});
   }
 }
 
@@ -374,31 +446,86 @@ function draw(t){
   ctx.strokeStyle = 'rgba(37,232,255,.72)'; ctx.lineWidth = 5 / s; ctx.strokeRect(0, 0, W, H);
   ctx.strokeStyle = 'rgba(255,43,214,.32)'; ctx.lineWidth = 16 / s; ctx.strokeRect(-8 / s, -8 / s, W + 16 / s, H + 16 / s);
 
-  /* Shimmering plasma food pellets */
-  const pulse = 0.85 + 0.25 * Math.sin(t * 0.006);
+  /* Rotating glowing faceted crystal diamonds & hexagons */
+  const pulse = 0.88 + 0.18 * Math.sin(t * 0.0055);
+  const fPad = 28;
   for (const [x, y, ci] of food){
+    if (x < x0 - fPad || x > x1 + fPad || y < y0 - fPad || y > y1 + fPad) continue;
     const fc = COLORS[ci];
-    ctx.fillStyle = fc; ctx.globalAlpha = 0.24;
-    ctx.beginPath(); ctx.arc(x, y, 12 * pulse, 0, 7); ctx.fill();
+    const seed = (x * 13 + y * 29) | 0;
+    const sides = (seed & 1) ? 6 : 4;
+    const r = sides === 4 ? 9.4 : 8.4;
+    const step = (Math.PI * 2) / sides;
+    const ang = t * (sides === 4 ? 0.0022 : -0.0016) + (seed & 63) * 0.1;
+    const gr = r * 1.62 * pulse;
+    // Ambient neon glow crystal
+    ctx.fillStyle = fc; ctx.globalAlpha = 0.2;
+    ctx.beginPath();
+    for (let i = 0; i < sides; i++){
+      const a = ang + i * step;
+      const vx = x + Math.cos(a) * gr, vy = y + Math.sin(a) * gr;
+      i ? ctx.lineTo(vx, vy) : ctx.moveTo(vx, vy);
+    }
+    ctx.closePath(); ctx.fill();
+    // Base faceted polygon
     ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.arc(x, y, 6.8, 0, 7); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.7)';
-    ctx.beginPath(); ctx.arc(x - 2, y - 2, 2.1, 0, 7); ctx.fill();
+    ctx.fillStyle = fc;
+    ctx.beginPath();
+    for (let i = 0; i < sides; i++){
+      const a = ang + i * step;
+      const vx = x + Math.cos(a) * r, vy = y + Math.sin(a) * r;
+      i ? ctx.lineTo(vx, vy) : ctx.moveTo(vx, vy);
+    }
+    ctx.closePath(); ctx.fill();
+    // Bright top-left specular facet + subtle bottom-right shadow facet
+    const iHi = Math.round((-Math.PI * 0.75 - ang) / step);
+    const a1 = ang + iHi * step, a2 = ang + (iHi + 1) * step;
+    ctx.fillStyle = 'rgba(255,255,255,.64)';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a1) * r, y + Math.sin(a1) * r);
+    ctx.lineTo(x + Math.cos(a2) * r, y + Math.sin(a2) * r);
+    ctx.closePath(); ctx.fill();
+    const half = sides >> 1;
+    const a3 = ang + (iHi + half) * step, a4 = ang + (iHi + half + 1) * step;
+    ctx.fillStyle = 'rgba(6,8,20,.32)';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a3) * r, y + Math.sin(a3) * r);
+    ctx.lineTo(x + Math.cos(a4) * r, y + Math.sin(a4) * r);
+    ctx.closePath(); ctx.fill();
   }
+  /* Ejected mass as faceted neon hex shards */
   for (const [x, y, ci] of ejected){
-    const ec = COLORS[ci];
-    const eg = ctx.createRadialGradient(x - 5, y - 5, 2, x, y, 20);
-    eg.addColorStop(0, '#fff'); eg.addColorStop(.35, ec); eg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(x, y, 21, 0, 7); ctx.fill();
+    if (x < x0 - 34 || x > x1 + 34 || y < y0 - 34 || y > y1 + 34) continue;
+    const ec = COLORS[ci], er = 16.5, ang = t * 0.0028 + (x + y) * 0.02;
+    ctx.fillStyle = ec; ctx.globalAlpha = 0.22;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++){ const a = ang + i * Math.PI / 3; i ? ctx.lineTo(x + Math.cos(a) * er * 1.42, y + Math.sin(a) * er * 1.42) : ctx.moveTo(x + Math.cos(a) * er * 1.42, y + Math.sin(a) * er * 1.42); }
+    ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = 1; ctx.fillStyle = ec;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++){ const a = ang + i * Math.PI / 3; i ? ctx.lineTo(x + Math.cos(a) * er, y + Math.sin(a) * er) : ctx.moveTo(x + Math.cos(a) * er, y + Math.sin(a) * er); }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(ang - 2.1) * er, y + Math.sin(ang - 2.1) * er);
+    ctx.lineTo(x + Math.cos(ang - 1.05) * er, y + Math.sin(ang - 1.05) * er);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.5; ctx.stroke();
   }
 
-  /* Pop / eat particles */
+  /* Low-poly diamond burst particles */
   for (let i = blobSparks.length - 1; i >= 0; i--){
     const sp = blobSparks[i];
     sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.vx *= .94; sp.vy *= .94; sp.life -= dt * 2.1;
     if (sp.life <= 0){ blobSparks.splice(i, 1); continue; }
-    ctx.globalAlpha = sp.life * .85; ctx.fillStyle = sp.col;
-    ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, 7); ctx.fill();
+    const sr = sp.r * sp.life * 1.25;
+    ctx.globalAlpha = sp.life * .9; ctx.fillStyle = sp.col;
+    ctx.beginPath();
+    ctx.moveTo(sp.x, sp.y - sr); ctx.lineTo(sp.x + sr, sp.y); ctx.lineTo(sp.x, sp.y + sr); ctx.lineTo(sp.x - sr, sp.y);
+    ctx.closePath(); ctx.fill();
   }
   ctx.globalAlpha = 1;
 
@@ -410,45 +537,123 @@ function draw(t){
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const c of list){
     const col = colorOf(c.pid), mine = c.pid === me;
-    /* Ambient neon halo under player cells */
+    const rot = t * 0.00038 * (c.pid & 1 ? 1 : -1) + (c.pid * 0.7);
+    const lx = -c.r * 0.09, ly = -c.r * 0.11;
+    for (let i = 0; i < BLOB_SEGS; i++){
+      const a = rot + (i / BLOB_SEGS) * Math.PI * 2;
+      const wob = 1 + Math.sin(a * 3 + t * .004 + c.x * .015) * .028 + Math.cos(a * 2 - t * .0028) * .018;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      polyOx[i] = c.x + ca * c.r * wob;
+      polyOy[i] = c.y + sa * c.r * wob;
+      polyIx[i] = c.x + lx + ca * c.r * .56 * wob;
+      polyIy[i] = c.y + ly + sa * c.r * .56 * wob;
+    }
+
+    /* Ambient low-poly neon halo under player cells */
     if (mine){
-      ctx.save(); ctx.globalAlpha = .22; ctx.fillStyle = col;
-      ctx.beginPath(); ctx.arc(c.x, c.y, c.r * 1.18, 0, 7); ctx.fill(); ctx.restore();
+      ctx.globalAlpha = .2; ctx.fillStyle = col;
+      ctx.beginPath();
+      for (let i = 0; i < BLOB_SEGS; i++){
+        const hx = c.x + (polyOx[i] - c.x) * 1.16, hy = c.y + (polyOy[i] - c.y) * 1.16;
+        i ? ctx.lineTo(hx, hy) : ctx.moveTo(hx, hy);
+      }
+      ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
     }
-    /* Organic wobbling gelatinous membrane */
-    const segs = 28;
+
+    /* Base 12-vertex polygonal shell */
     ctx.beginPath();
-    for (let i = 0; i <= segs; i++){
-      const a = (i / segs) * Math.PI * 2;
-      const wob = 1 + Math.sin(a * 5 + t * .0045 + c.x * .02) * .026 + Math.cos(a * 3 - t * .003) * .018;
-      const rx = c.x + Math.cos(a) * c.r * wob, ry = c.y + Math.sin(a) * c.r * wob;
-      i ? ctx.lineTo(rx, ry) : ctx.moveTo(rx, ry);
-    }
+    for (let i = 0; i < BLOB_SEGS; i++) i ? ctx.lineTo(polyOx[i], polyOy[i]) : ctx.moveTo(polyOx[i], polyOy[i]);
     ctx.closePath();
-    const cg = ctx.createRadialGradient(c.x - c.r * .3, c.y - c.r * .32, c.r * .08, c.x, c.y, c.r * 1.05);
-    cg.addColorStop(0, '#ffffff');
-    cg.addColorStop(.26, col);
-    cg.addColorStop(.86, col);
-    cg.addColorStop(1, 'rgba(6,8,18,.88)');
-    ctx.fillStyle = cg; ctx.fill();
-    ctx.lineWidth = Math.max(3, c.r * .075);
-    const threat = !mine && myMaxR > 0 && c.r > myMaxR * 1.12;
-    const edible = !mine && myMaxR > 0 && c.r * 1.12 < myMaxR;
-    ctx.strokeStyle = mine ? 'rgba(255,255,255,.9)' : threat ? 'rgba(255,59,122,.78)' : edible ? 'rgba(94,242,154,.68)' : 'rgba(255,255,255,.24)';
+    ctx.fillStyle = col; ctx.fill();
+
+    /* Triangulated outer bevel facets (top-left specular sheen + bottom-right shadow) */
+    for (let i = 0; i < BLOB_SEGS; i++){
+      const j = (i + 1) % BLOB_SEGS;
+      const midA = rot + ((i + 0.5) / BLOB_SEGS) * Math.PI * 2;
+      const lit = Math.cos(midA) * -0.707 + Math.sin(midA) * -0.707;
+      if (lit > 0.12){
+        ctx.fillStyle = `rgba(255,255,255,${(lit * 0.4).toFixed(3)})`;
+      } else if (lit < -0.08){
+        ctx.fillStyle = `rgba(5,7,18,${(-lit * 0.48).toFixed(3)})`;
+      } else {
+        continue;
+      }
+      ctx.beginPath();
+      ctx.moveTo(polyOx[i], polyOy[i]); ctx.lineTo(polyOx[j], polyOy[j]);
+      ctx.lineTo(polyIx[j], polyIy[j]); ctx.lineTo(polyIx[i], polyIy[i]);
+      ctx.closePath(); ctx.fill();
+    }
+
+    /* Inner crystal core polygon + upper-left specular glass facet */
+    ctx.beginPath();
+    for (let i = 0; i < BLOB_SEGS; i++) i ? ctx.lineTo(polyIx[i], polyIy[i]) : ctx.moveTo(polyIx[i], polyIy[i]);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,255,255,.11)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = Math.max(1.2, c.r * .022); ctx.stroke();
+
+    /* Triangulated specular highlight facet across upper-left crown */
+    const iTop = ((Math.round((-Math.PI * 0.75 - rot) / (Math.PI * 2 / BLOB_SEGS)) % BLOB_SEGS) + BLOB_SEGS) % BLOB_SEGS;
+    const iNext = (iTop + 1) % BLOB_SEGS, iPrev = (iTop + BLOB_SEGS - 1) % BLOB_SEGS;
+    ctx.fillStyle = 'rgba(255,255,255,.34)';
+    ctx.beginPath();
+    ctx.moveTo(c.x + lx, c.y + ly);
+    ctx.lineTo(polyIx[iPrev], polyIy[iPrev]);
+    ctx.lineTo(polyIx[iTop], polyIy[iTop]);
+    ctx.lineTo(polyIx[iNext], polyIy[iNext]);
+    ctx.closePath(); ctx.fill();
+
+    /* Subtle internal facet spokes */
+    ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = Math.max(1, c.r * .018);
+    ctx.beginPath();
+    for (let i = 0; i < BLOB_SEGS; i += 2){
+      ctx.moveTo(polyOx[i], polyOy[i]); ctx.lineTo(polyIx[i], polyIy[i]);
+    }
     ctx.stroke();
 
-    /* Specular glass highlight crescent */
-    ctx.fillStyle = 'rgba(255,255,255,.26)';
+    /* Soft neon rim + edible/threat ring indicator */
+    const threat = !mine && myMaxR > 0 && c.r > myMaxR * 1.12;
+    const edible = !mine && myMaxR > 0 && c.r * 1.12 < myMaxR;
     ctx.beginPath();
-    ctx.ellipse(c.x - c.r * .28, c.y - c.r * .34, c.r * .32, c.r * .16, -Math.PI / 5, 0, 7);
-    ctx.fill();
+    for (let i = 0; i < BLOB_SEGS; i++) i ? ctx.lineTo(polyOx[i], polyOy[i]) : ctx.moveTo(polyOx[i], polyOy[i]);
+    ctx.closePath();
+    ctx.lineWidth = Math.max(2.8, c.r * .07);
+    ctx.strokeStyle = mine ? 'rgba(255,255,255,.92)' : threat ? 'rgba(255,59,122,.88)' : edible ? 'rgba(94,242,154,.84)' : 'rgba(255,255,255,.3)';
+    ctx.stroke();
+
+    if (threat || edible){
+      ctx.save();
+      ctx.strokeStyle = threat ? 'rgba(255,59,122,.5)' : 'rgba(94,242,154,.48)';
+      ctx.lineWidth = Math.max(2, 2.2 / s);
+      ctx.setLineDash([10 / s, 7 / s]);
+      ctx.beginPath();
+      for (let i = 0; i < BLOB_SEGS; i++){
+        const rx = c.x + (polyOx[i] - c.x) * 1.13, ry = c.y + (polyOy[i] - c.y) * 1.13;
+        i ? ctx.lineTo(rx, ry) : ctx.moveTo(rx, ry);
+      }
+      ctx.closePath(); ctx.stroke();
+      ctx.restore();
+    }
 
     if (c.r * s > 16){
       const fs = Math.max(c.r * .36, 10 / s);
       ctx.font = `700 ${fs}px 'Chakra Petch',sans-serif`;
-      ctx.lineWidth = fs * .18; ctx.strokeStyle = 'rgba(0,0,0,.72)'; ctx.fillStyle = '#fff';
+      ctx.lineWidth = fs * .18; ctx.strokeStyle = 'rgba(0,0,0,.78)'; ctx.fillStyle = '#fff';
       const n = nameOf(c.pid); ctx.strokeText(n, c.x, c.y, c.r * 1.8); ctx.fillText(n, c.x, c.y, c.r * 1.8);
     }
+  }
+
+  /* Floating +mass / SPLIT! popups */
+  for (let i = blobPops.length - 1; i >= 0; i--){
+    const p = blobPops[i];
+    p.y += p.vy * dt; p.life -= dt * 1.15;
+    if (p.life <= 0){ blobPops.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, p.life * 1.35);
+    const fs = Math.max(18 * p.scale, (13 / s) * p.scale);
+    ctx.font = `700 ${fs}px 'Chakra Petch',sans-serif`;
+    ctx.lineWidth = fs * .22; ctx.strokeStyle = 'rgba(4,6,14,.86)'; ctx.fillStyle = p.col;
+    ctx.strokeText(p.text, p.x, p.y); ctx.fillText(p.text, p.x, p.y);
+    ctx.restore();
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (stick){

@@ -113,7 +113,8 @@ window.LAN = (() => {
     const curScene = getScene();
     const nav = document.createElement('header');
     nav.className = 'lan-nav';
-    const brandCrest = window.LANIcons ? window.LANIcons.crest(26) : '';
+    const brandCrest = window.LANIcons ? window.LANIcons.crest(28) : '';
+    const muted = window.LANSfx ? LANSfx.isMuted() : false;
     nav.innerHTML = `
       <div class="lan-nav-inner">
         <a class="lan-brand" href="/">${brandCrest}<span>OMACON LAN</span></a>
@@ -121,6 +122,7 @@ window.LAN = (() => {
           ${NAV_ITEMS.map(([href, ico, label, tip]) => `<a href="${href}" title="${esc(tip)}" class="${activePath === href ? 'active' : ''}">${navIcon(ico, 15)}<span>${label}</span></a>`).join('')}
         </nav>
         <div class="lan-right">
+          <button type="button" class="sfx-btn${muted ? ' muted' : ''}" data-sfx-toggle title="${muted ? 'Sound FX muted' : 'Sound FX on'}">${muted ? '🔇' : '🔊'}</button>
           <div class="scene-picker" title="Switch your personal page scene">
             ${SCENES.map(([k, ico, lbl]) => `<button type="button" data-sc="${k}" class="${curScene === k ? 'on' : ''}" title="${lbl} scene"><span class="emo">${ico}</span><span class="sc-lbl"> ${lbl}</span></button>`).join('')}
           </div>
@@ -133,7 +135,45 @@ window.LAN = (() => {
       const b = e.target.closest('button[data-sc]');
       if (b) applyScene(b.dataset.sc);
     };
+    const sfxBtn = nav.querySelector('[data-sfx-toggle]');
+    if (sfxBtn && window.LANSfx) sfxBtn.onclick = () => LANSfx.toggle();
+
+    /* Mobile thumb-friendly bottom navigation bar */
+    if (!document.getElementById('lan-mob-nav')) {
+      const mob = document.createElement('nav');
+      mob.id = 'lan-mob-nav';
+      mob.className = 'mob-nav';
+      mob.setAttribute('aria-label', 'Mobile navigation');
+      const mobItems = [
+        ['/', 'hub', 'Hub'],
+        ['/farm', 'farm', 'Farm'],
+        ['/td', 'td', 'TD'],
+        ['/studio', 'studio', 'Studio'],
+        ['/board', 'tv', 'Board'],
+      ];
+      mob.innerHTML = mobItems.map(([href, ico, lbl]) =>
+        `<a href="${href}" class="${activePath === href ? 'active' : ''}">${navIcon(ico, 18)}<span>${lbl}</span></a>`
+      ).join('');
+      document.body.appendChild(mob);
+    }
     renderNavUser();
+  }
+
+  function connectBoardWs(onUpdate) {
+    let ws = null;
+    function open() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${proto}//${location.host}/ws/board`);
+      ws.onmessage = (ev) => {
+        try {
+          const m = JSON.parse(ev.data || '{}');
+          if (m.t === 'reload') { location.reload(); return; }
+        } catch (_) {}
+        if (onUpdate) onUpdate();
+      };
+      ws.onclose = () => setTimeout(open, 3500);
+    }
+    open();
   }
 
   function renderNavUser() {
@@ -335,5 +375,5 @@ window.LAN = (() => {
     `;
   }
 
-  return { esc, fmt, api, toast, refreshMe, onAuth, mountNav, openAuthModal, renderNightRuleBanner, get me() { return me; } };
+  return { esc, fmt, api, toast, refreshMe, onAuth, mountNav, connectBoardWs, openAuthModal, renderNightRuleBanner, get me() { return me; } };
 })();

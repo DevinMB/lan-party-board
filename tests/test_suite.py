@@ -119,6 +119,15 @@ def test_board_economy_and_voting(client: TestClient):
     res = client.post("/api/action", json={"type": "playWinner"}).json()
     assert res["nowPlaying"]["gameId"] == gid
     assert res["votes"] == {}
+    assert res["ready"] == {}
+
+    r_on = client.post("/api/action", json={"type": "toggleReady"}).json()
+    assert len(r_on["ready"]) == 1
+    r_off = client.post("/api/action", json={"type": "toggleReady"}).json()
+    assert len(r_off["ready"]) == 0
+    client.post("/api/action", json={"type": "toggleReady"})
+    r_clr = client.post("/api/action", json={"type": "clearReady"}).json()
+    assert r_clr["ready"] == {}
 
     note_res = client.post("/api/action", json={"type": "addNote", "text": "Pizza at 9pm", "x": 500, "y": 400}).json()
     assert len(note_res["notes"]) == 1

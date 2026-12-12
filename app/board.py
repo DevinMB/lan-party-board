@@ -292,6 +292,7 @@ def do_board_action(action: dict[str, Any], actor: dict[str, Any]) -> dict[str, 
                     if bs["nowPlaying"]["gameId"] == g["id"]:
                         _log_run(bs)
                         bs["nowPlaying"] = {"gameId": None, "timerStartedAt": None}
+                        bs["ready"] = {}
                     bs["games"].remove(g)
                     bs["votes"] = {k: v for k, v in bs["votes"].items() if v != g["id"]}
 
@@ -301,7 +302,22 @@ def do_board_action(action: dict[str, Any], actor: dict[str, Any]) -> dict[str, 
                     if gid != bs["nowPlaying"]["gameId"]:
                         _log_run(bs)
                         bs["nowPlaying"] = {"gameId": gid, "timerStartedAt": None}
+                        bs["ready"] = {}
                     event = f"Now playing: {g['emoji']} {g['name']}" if g else None
+
+                elif t == "toggleReady":
+                    ready = bs.setdefault("ready", {})
+                    uid = actor["id"]
+                    if ready.get(uid):
+                        ready.pop(uid, None)
+                        event = f"⏸ {actor['tag']} stepped out of ready-up"
+                    else:
+                        ready[uid] = {"tag": actor["tag"], "emoji": actor["emoji"], "at": now}
+                        event = f"✅ {actor['emoji']} {actor['tag']} is READY!"
+
+                elif t == "clearReady":
+                    bs["ready"] = {}
+                    event = f"🔄 {actor['tag']} reset the Ready-Up check"
 
                 elif t == "vote":
                     gid = action.get("gameId")
@@ -324,6 +340,7 @@ def do_board_action(action: dict[str, Any], actor: dict[str, Any]) -> dict[str, 
                     _log_run(bs)
                     bs["nowPlaying"] = {"gameId": g["id"], "timerStartedAt": now}
                     bs["votes"] = {}
+                    bs["ready"] = {}
                     how = f"{top} vote{'s' if top > 1 else ''}" + (f", {len(tied)}-way tiebreak" if len(tied) > 1 else "")
                     event = f"🗳 Vote winner: {g['emoji']} {g['name']} ({how})!"
 
@@ -554,6 +571,7 @@ def snapshot() -> dict[str, Any]:
         players = [user_public(r) for r in rows]
 
     snap = copy.deepcopy(bs)
+    snap.setdefault("ready", {})
     snap["players"] = players
     snap["server"] = {
         "ip": lan_ip(),
