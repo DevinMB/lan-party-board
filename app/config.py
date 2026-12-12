@@ -81,7 +81,7 @@ class Settings:
 
     @property
     def admin_only_tag(self) -> str:
-        # Optional: set to your exact gamer tag (e.g. rangerBUTTS) to lock /admin strictly to one account
+        # Optional: set to your exact gamer tag (e.g. PlayerOne) to lock /admin strictly to one account
         return os.environ.get("ADMIN_ONLY_TAG", "").strip()
 
     @property

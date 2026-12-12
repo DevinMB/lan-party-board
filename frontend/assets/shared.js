@@ -253,7 +253,7 @@ window.LAN = (() => {
           <form id="am-form">
             <div style="margin-bottom:10px">
               <label class="lbl">Gamer Tag</label>
-              <input class="inp" id="am-tag" maxlength="22" placeholder="e.g. rangerBUTTS" required>
+              <input class="inp" id="am-tag" maxlength="22" placeholder="e.g. PlayerOne" required>
             </div>
             <div style="margin-bottom:12px">
               <label class="lbl">4+ Character PIN / Password</label>

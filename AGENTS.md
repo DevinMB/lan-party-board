@@ -25,8 +25,8 @@ Self-hosted LAN party gaming hub, unified points economy, LLM Wallboard Oracle (
 
 - **Run locally:** `uv run uvicorn app.main:app --host 0.0.0.0 --port 8080`
 - **Run tests:** `uv run pytest -v`
-- **Production host:** `http://192.168.10.36:8080/` (`devin@192.168.10.36`, hostname `lan-wallboard`, managed via Argus companion + `DevinMB/homelab-stacks`).
-- **GitHub repo:** `DevinMB/lan-party-board` (private; container image target `ghcr.io/devinmb/lan-party-board`).
+- **Deployment:** Docker container (`Dockerfile` / `docker-compose.yml`), image target `ghcr.io/devinmb/lan-party-board`.
+- **GitHub repo:** `DevinMB/lan-party-board` (public).
 
 ## Done Criteria Before Pushing
 
