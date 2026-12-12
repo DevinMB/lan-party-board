@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pet Battle Arena · OMACON LAN</title>
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/shared.css?v=5">
+<style>
+.species-card {
+  padding: 14px; border-radius: 6px; border: 1px solid var(--border); background: rgba(255,255,255,.03);
+  cursor: pointer; text-align: left; transition: .12s; color: var(--fg);
+}
+.species-card.on { border-color: var(--accent); background: rgba(0,216,255,.14); box-shadow: 0 0 18px rgba(0,216,255,.25); }
+
+.battle-stage {
+  padding: 14px; border-radius: var(--radius); border: 1px solid var(--accent2);
+  background: linear-gradient(180deg, rgba(20,12,34,.92), rgba(8,10,18,.96));
+  margin-bottom: 16px; box-shadow: var(--card-shadow);
+}
+.fighter { flex: 1; text-align: center; padding: 10px; border-radius: 6px; background: rgba(255,255,255,.03); transition: transform .15s; }
+.fighter.hit { transform: translateX(8px); background: rgba(255,46,99,.22); }
+
+.pet3 { display: grid; grid-template-columns: 265px minmax(0, 1fr) 355px; gap: 16px; align-items: start; }
+.rail-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+
+.hat-btn {
+  width: 100%; display: flex; align-items: center; gap: 9px; padding: 8px 9px;
+  border-radius: 7px; border: 1px solid var(--border); background: rgba(255,255,255,.03);
+  margin-bottom: 7px; cursor: pointer; text-align: left; color: var(--fg);
+  transition: border-color .15s, background .15s;
+}
+.hat-btn:last-child { margin-bottom: 0; }
+.hat-btn:hover { border-color: var(--accent2); background: rgba(255,176,32,.08); }
+.hat-btn.on { border-color: var(--accent2); background: rgba(255,176,32,.18); }
+
+.tama-card {
+  border: 2px solid var(--border);
+  background: var(--card-bg);
+}
+.tama-card.radiant { border-color: rgba(255, 212, 71, 0.6); }
+.tama-card.gremlin { border-color: rgba(255, 46, 99, 0.65); }
+
+.tama-screen {
+  position: relative; width: 100%; height: 235px; border-radius: 10px; overflow: hidden;
+  border: 2px solid var(--accent); background: radial-gradient(circle at 50% 58%, #182b3c, #060a12 75%);
+  display: flex; align-items: center; justify-content: center; margin: 10px 0 12px;
+}
+.tama-screen.radiant { border-color: #ffb020; box-shadow: inset 0 0 38px rgba(255, 176, 32, 0.22); }
+.tama-screen.gremlin { border-color: #ff2e63; box-shadow: inset 0 0 38px rgba(255, 46, 99, 0.25); }
+
+.stat-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin: 10px 0 12px; }
+.sb {
+  padding: 7px 6px; border-radius: 6px; text-align: center;
+  background: rgba(255,255,255,.04); border: 1px solid var(--border);
+}
+.sb .k { font-size: 10px; color: var(--muted); }
+.sb .v { font-size: 15px; font-weight: 700; color: var(--fg); margin-top: 1px; }
+
+.m-row { margin-bottom: 8px; }
+.m-row:last-of-type { margin-bottom: 0; }
+.ml { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+.mt { height: 6px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
+.mf { height: 100%; border-radius: 99px; transition: width .25s ease; }
+
+.care4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+
+.opp {
+  display: flex; align-items: center; gap: 9px; padding: 9px 10px;
+  border-radius: 7px; border: 1px solid var(--border); background: rgba(255,255,255,.03);
+  margin-bottom: 8px;
+}
+.opp:last-child { margin-bottom: 0; }
+.opp.pvp { border-color: rgba(255,43,214,.55); background: rgba(255,43,214,.1); }
+
+@media (max-width: 1080px) {
+  .pet3 { grid-template-columns: minmax(0, 1fr) 340px; }
+  .rail-left { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+}
+@media (max-width: 760px) {
+  .pet3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div id="auth-gate" class="card" hidden>
+    <h2>🥚 Tamagotchi Pet Battle Arena</h2>
+    <p class="muted">Sign in to adopt your pixel companion, train &amp; evolve through 4 forms, and duel other LAN pets for Wallboard Points!</p>
+    <button class="btn hot" onclick="LAN.openAuthModal('login')">🔑 Sign In / Register</button>
+  </div>
+
+  <!-- Adoption Screen -->
+  <section id="adopt-view" class="card" hidden>
+    <h2>🥚 Choose Your Starter Egg</h2>
+    <p class="small muted">Raise your pet through 4 evolution stages. Care quality shapes whether it glows Radiant or turns into a chaotic Feral Gremlin!</p>
+    <div class="grid-3" id="species-grid" style="margin-bottom:14px"></div>
+    <div class="row">
+      <input class="inp" id="pet-name-in" maxlength="20" placeholder="Name your companion (e.g. Sir Chomp)" style="flex:1">
+      <button class="btn hot" id="btn-adopt">✨ Hatch Egg!</button>
+    </div>
+  </section>
+
+  <!-- Main Pet App -->
+  <div id="pet-app" hidden>
+    <div id="nr-banner" class="nr-banner" hidden></div>
+    <!-- Live Animated Battle Stage (shown after a duel) -->
+    <section id="battle-stage" class="battle-stage" hidden>
+      <div class="row" style="margin-bottom:10px">
+        <h2 style="margin:0;color:var(--accent2)">⚔️ BATTLE ARENA REPLAY</h2>
+        <span class="spacer"></span>
+        <button class="btn ghost sm" onclick="document.getElementById('battle-stage').hidden=true">Close</button>
+      </div>
+      <div class="row" style="gap:16px;margin-bottom:12px">
+        <div class="fighter" id="bf-a">
+          <div style="font-size:42px" class="emo" id="bf-a-ico">🔥</div>
+          <b id="bf-a-nm">You</b>
+          <div class="bar-wrap" style="margin-top:6px"><div class="bar-fill" id="bf-a-hp" style="width:100%;background:#5ad25a"></div></div>
+          <div class="small muted" id="bf-a-hptxt"></div>
+        </div>
+        <div style="font-size:22px;font-weight:700;color:var(--accent2)">VS</div>
+        <div class="fighter" id="bf-b">
+          <div style="font-size:42px" class="emo" id="bf-b-ico">💧</div>
+          <b id="bf-b-nm">Foe</b>
+          <div class="bar-wrap" style="margin-top:6px"><div class="bar-fill" id="bf-b-hp" style="width:100%;background:#ff2e63"></div></div>
+          <div class="small muted" id="bf-b-hptxt"></div>
+        </div>
+      </div>
+      <div id="bf-banner" style="text-align:center;font-weight:700;font-size:17px;margin-bottom:8px;color:var(--accent2)"></div>
+      <div id="bf-log" class="small" style="max-height:130px;overflow-y:auto;background:rgba(0,0,0,.35);padding:8px;border-radius:4px"></div>
+    </section>
+
+    <div class="pet3">
+      <!-- Left Loadout & Training Rail -->
+      <aside class="rail-col rail-left">
+        <section class="card">
+          <div class="row" style="margin-bottom:10px">
+            <h2 style="margin:0;font-size:13px">🎩 Hat Loadout</h2>
+            <span class="spacer"></span>
+            <span class="badge gold">🪙 <span id="p-coins">0</span></span>
+          </div>
+          <div id="hats-box"></div>
+        </section>
+
+        <section class="card">
+          <h2 style="margin:0 0 10px;font-size:13px">🏋️ Stat Training</h2>
+          <button class="btn gold sm" style="width:100%;margin-bottom:7px" onclick="care('train_atk')">🏋️ Train ATK</button>
+          <button class="btn gold sm" style="width:100%;margin-bottom:7px" onclick="care('train_def')">🛡 Train DEF</button>
+          <button class="btn gold sm" style="width:100%" onclick="care('train_spd')">⚡ Train SPD</button>
+        </section>
+      </aside>
+
+      <!-- Center Elevated Pet Profile & Care Card -->
+      <section class="card tama-card" id="tama-card">
+        <div class="row">
+          <h2 style="margin:0;font-size:15px" id="p-title">Pet</h2>
+          <span class="spacer"></span>
+          <span class="badge purple" id="p-stage">STAGE 1</span>
+          <span class="badge gold" id="p-variant">RADIANT</span>
+        </div>
+        <div class="row" style="margin-top:6px;font-size:12px">
+          <span><b>LV <span id="p-lv">1</span></b> · XP <span id="p-xp">0/65</span></span>
+          <span class="spacer"></span>
+          <span class="muted">Record: <span id="p-wl">0W-0L</span></span>
+        </div>
+        <div class="mt" style="margin-top:5px">
+          <div class="mf" id="b-xp" style="width:0%;background:linear-gradient(90deg,#25e8ff,#ff2bd6)"></div>
+        </div>
+
+        <div class="tama-screen" id="tama-screen">
+          <canvas id="pet-cv" width="380" height="225"></canvas>
+        </div>
+
+        <div class="stat-strip">
+          <div class="sb"><div class="k">⚔️ ATK</div><div class="v" id="p-atk">0</div></div>
+          <div class="sb"><div class="k">🛡 DEF</div><div class="v" id="p-def">0</div></div>
+          <div class="sb"><div class="k">⚡ SPD</div><div class="v" id="p-spd">0</div></div>
+          <div class="sb"><div class="k">❤️ HP</div><div class="v" id="p-hp">0</div></div>
+        </div>
+
+        <div class="m-row"><div class="ml"><span>🍖 Hunger</span><b id="m-hun">0%</b></div><div class="mt"><div class="mf" id="b-hun"></div></div></div>
+        <div class="m-row"><div class="ml"><span>🎾 Happiness</span><b id="m-hap">0%</b></div><div class="mt"><div class="mf" id="b-hap"></div></div></div>
+        <div class="m-row"><div class="ml"><span>💤 Energy</span><b id="m-ene">0%</b></div><div class="mt"><div class="mf" id="b-ene"></div></div></div>
+        <div class="m-row"><div class="ml"><span>🫧 Hygiene</span><b id="m-hyg">0%</b></div><div class="mt"><div class="mf" id="b-hyg"></div></div></div>
+
+        <div class="care4">
+          <button class="btn hot sm" onclick="care('feed')">🍖 Feed</button>
+          <button class="btn sm" onclick="care('play')">🎾 Play (+Coins)</button>
+          <button class="btn sm" onclick="care('clean')">🫧 Clean</button>
+          <button class="btn ghost sm" id="btn-sleep" onclick="care('sleep')">💤 Sleep</button>
+        </div>
+      </section>
+
+      <!-- Right Battle Arena Column -->
+      <aside class="rail-col">
+        <section class="card" style="border-color:rgba(255,43,214,.45)">
+          <div class="row" style="margin-bottom:10px">
+            <h2 style="margin:0;font-size:13px">⚔️ LAN PvP (+12 PTS)</h2>
+            <span class="spacer"></span>
+            <span class="small muted" id="pvp-cnt">0 online</span>
+          </div>
+          <div id="pvp-list"></div>
+        </section>
+
+        <section class="card">
+          <div class="row" style="margin-bottom:10px">
+            <h2 style="margin:0;font-size:13px">🏟 Arena Gauntlet</h2>
+            <span class="spacer"></span>
+            <span class="small muted">15⚡ / match</span>
+          </div>
+          <div id="pve-list"></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<script src="/assets/shared.js?v=5"></script>
+<script>
+LAN.mountNav('/pets');
+
+let P = null;
+let pickedSpecies = 'emberling';
+let animT = 0;
+
+/* Procedural pixel-art Tamagotchi renderer on Canvas */
+const cv = document.getElementById('pet-cv');
+const ctx = cv ? cv.getContext('2d') : null;
+
+function drawPetLoop() {
+  animT += 0.05;
+  if (ctx && P && P.pet) {
+    const pet = P.pet;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const cx = cv.width / 2, cy = 142;
+    const bounce = pet.sleeping ? 0 : Math.abs(Math.sin(animT * 1.4)) * -14;
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.beginPath(); ctx.ellipse(cx, cy + 44, 46 - bounce * 0.4, 12, 0, 0, Math.PI * 2); ctx.fill();
+
+    if (pet.variant === 'radiant' || pet.variant === 'gremlin') {
+      ctx.strokeStyle = pet.variant === 'radiant' ? 'rgba(255,196,60,0.48)' : 'rgba(255,46,99,0.5)';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy + bounce, 54 + Math.sin(animT * 2) * 5, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    const sz = 28 + pet.stage * 7;
+    ctx.fillStyle = pet.color || '#00d8ff';
+    ctx.beginPath();
+    if (pet.stage === 1) {
+      ctx.ellipse(cx, cy + bounce, sz * 0.9, sz * 1.05, 0, 0, Math.PI * 2);
+    } else {
+      ctx.roundRect(cx - sz, cy + bounce - sz * 0.85, sz * 2, sz * 1.75, 18);
+    }
+    ctx.fill();
+
+    if (pet.stage >= 2) {
+      ctx.fillStyle = pet.color;
+      ctx.beginPath(); ctx.moveTo(cx - sz * 0.8, cy + bounce - sz * 0.6); ctx.lineTo(cx - sz * 1.15, cy + bounce - sz * 1.3); ctx.lineTo(cx - sz * 0.25, cy + bounce - sz * 0.8); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx + sz * 0.8, cy + bounce - sz * 0.6); ctx.lineTo(cx + sz * 1.15, cy + bounce - sz * 1.3); ctx.lineTo(cx + sz * 0.25, cy + bounce - sz * 0.8); ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.beginPath(); ctx.ellipse(cx, cy + bounce + sz * 0.25, sz * 0.55, sz * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+
+    const blink = Math.sin(animT * 0.7) > 0.96 || pet.sleeping;
+    ctx.fillStyle = '#071018';
+    if (blink) {
+      ctx.fillRect(cx - 18, cy + bounce - 6, 12, 3);
+      ctx.fillRect(cx + 6, cy + bounce - 6, 12, 3);
+    } else {
+      ctx.beginPath(); ctx.arc(cx - 13, cy + bounce - 6, 6, 0, Math.PI * 2); ctx.arc(cx + 13, cy + bounce - 6, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(cx - 15, cy + bounce - 8, 2.2, 0, Math.PI * 2); ctx.arc(cx + 11, cy + bounce - 8, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.strokeStyle = '#071018'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    if (pet.variant === 'gremlin') {
+      ctx.moveTo(cx - 10, cy + bounce + 8); ctx.lineTo(cx - 4, cy + bounce + 12); ctx.lineTo(cx + 4, cy + bounce + 8); ctx.lineTo(cx + 10, cy + bounce + 12);
+    } else {
+      ctx.arc(cx, cy + bounce + 6, 7, 0.15 * Math.PI, 0.85 * Math.PI);
+    }
+    ctx.stroke();
+
+    if (pet.hat && P.hats[pet.hat]) {
+      ctx.font = '32px "Noto Color Emoji", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(P.hats[pet.hat].icon, cx, cy + bounce - sz * 0.9);
+    }
+    if (pet.sleeping) {
+      ctx.fillStyle = '#9ef4ff'; ctx.font = '700 18px "Chakra Petch", sans-serif';
+      ctx.fillText('Z z z', cx + 48, cy - 32 - ((animT * 10) % 24));
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = '700 13px "Chakra Petch", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(`${pet.stageName.toUpperCase()} · ${pet.element.toUpperCase()}`, cx, 22);
+  }
+  requestAnimationFrame(drawPetLoop);
+}
+requestAnimationFrame(drawPetLoop);
+
+async function loadPets() {
+  if (!LAN.me) {
+    document.getElementById('auth-gate').hidden = false;
+    document.getElementById('adopt-view').hidden = true;
+    document.getElementById('pet-app').hidden = true;
+    return;
+  }
+  document.getElementById('auth-gate').hidden = true;
+  try {
+    P = await LAN.api('/api/pets/state');
+    render();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+}
+
+function setMeter(id, val) {
+  document.getElementById('m-' + id).textContent = Math.round(val) + '%';
+  const b = document.getElementById('b-' + id);
+  b.style.width = Math.round(val) + '%';
+  b.style.background = val >= 60 ? '#5ad25a' : val >= 30 ? '#ffb020' : '#ff2e63';
+}
+
+function render() {
+  if (!P) return;
+  if (!P.pet) {
+    document.getElementById('adopt-view').hidden = false;
+    document.getElementById('pet-app').hidden = true;
+    document.getElementById('species-grid').innerHTML = Object.entries(P.species).map(([k, s]) => `
+      <button type="button" class="species-card ${pickedSpecies === k ? 'on' : ''}" onclick="pickSp('${k}')">
+        <div class="row"><span class="emo" style="font-size:32px">${s.icon}</span><div><b>${LAN.esc(s.name)}</b><div class="small muted">${s.element.toUpperCase()} · ${LAN.esc(s.special)}</div></div></div>
+        <div class="small muted" style="margin-top:6px">HP ${s.hp} · ATK ${s.atk} · DEF ${s.def} · SPD ${s.spd}</div>
+      </button>
+    `).join('');
+    return;
+  }
+
+  document.getElementById('adopt-view').hidden = true;
+  document.getElementById('pet-app').hidden = false;
+  LAN.renderNightRuleBanner(document.getElementById('nr-banner'), P.nightRules, 'pets');
+  const pet = P.pet, ef = pet.effective;
+  document.getElementById('p-title').innerHTML = `<span class="emo">${pet.icon}</span> ${LAN.esc(pet.name)}`;
+  document.getElementById('p-stage').textContent = `STAGE ${pet.stage}`;
+  const vb = document.getElementById('p-variant');
+  vb.textContent = pet.variant.toUpperCase();
+  vb.className = 'badge ' + (pet.variant === 'radiant' ? 'gold' : pet.variant === 'gremlin' ? 'red' : '');
+  document.getElementById('tama-card').className = 'card tama-card ' + pet.variant;
+  document.getElementById('tama-screen').className = 'tama-screen ' + pet.variant;
+  document.getElementById('p-coins').textContent = pet.coins;
+  document.getElementById('p-lv').textContent = pet.level;
+  document.getElementById('p-xp').textContent = `${pet.xp}/${pet.nextXp}`;
+  document.getElementById('b-xp').style.width = Math.max(0, Math.min(100, Math.round((pet.xp / Math.max(1, pet.nextXp)) * 100))) + '%';
+  document.getElementById('p-atk').textContent = ef.atk;
+  document.getElementById('p-def').textContent = ef.def;
+  document.getElementById('p-spd').textContent = ef.spd;
+  document.getElementById('p-hp').textContent = ef.hp;
+  document.getElementById('p-wl').textContent = `${pet.wins}W-${pet.losses}L`;
+  document.getElementById('btn-sleep').textContent = pet.sleeping ? '☀️ Wake Up' : '💤 Sleep';
+
+  setMeter('hun', pet.hunger);
+  setMeter('hap', pet.happiness);
+  setMeter('ene', pet.energy);
+  setMeter('hyg', pet.hygiene);
+
+  // PvP
+  const rivals = P.rivals || [];
+  document.getElementById('pvp-cnt').textContent = `${rivals.length} online`;
+  document.getElementById('pvp-list').innerHTML = rivals.length ? rivals.map(r => `
+    <div class="opp pvp">
+      <span class="emo" style="font-size:24px">${r.icon}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${LAN.esc(r.name)}</div>
+        <div class="small muted">${LAN.esc(r.ownerTag)} · LV ${r.level} ${r.element.toUpperCase()}</div>
+      </div>
+      <button class="btn hot sm" ${pet.energy < 15 ? 'disabled' : ''} onclick="duel('${r.userId}')">Duel</button>
+    </div>
+  `).join('') : '<div class="small muted">Other LAN players\' pets will appear here once adopted!</div>';
+
+  // PvE
+  document.getElementById('pve-list').innerHTML = P.pve.map(e => `
+    <div class="opp">
+      <span class="emo" style="font-size:22px">${P.species[e.species].icon}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;font-size:13px">${LAN.esc(e.name)} <span class="badge">LV ${e.level}</span></div>
+        <div class="small muted">+${e.coins}c · +${e.xp} XP · +${e.pts} PTS</div>
+      </div>
+      <button class="btn gold sm" ${pet.energy < 15 ? 'disabled' : ''} onclick="duel('${e.id}')">Battle</button>
+    </div>
+  `).join('');
+
+  // Hats
+  document.getElementById('hats-box').innerHTML = Object.entries(P.hats).map(([k, h]) => {
+    const owned = pet.ownedHats.includes(k);
+    const equipped = pet.hat === k;
+    return `<button type="button" class="hat-btn ${equipped ? 'on' : ''}" onclick="useHat('${equipped ? '' : k}')">
+      <span class="emo" style="font-size:20px">${h.icon}</span>
+      <div style="flex:1;min-width:0">
+        <b style="font-size:12.5px">${LAN.esc(h.name)}</b>
+        <div class="small muted">${LAN.esc(h.bonus)} · ${equipped ? 'Equipped' : owned ? 'Equip' : h.cost + 'c'}</div>
+      </div>
+    </button>`;
+  }).join('');
+}
+
+window.pickSp = k => { pickedSpecies = k; render(); };
+
+document.getElementById('btn-adopt').onclick = async () => {
+  const name = document.getElementById('pet-name-in').value.trim();
+  try { P = await LAN.api('/api/pets/adopt', { name, species: pickedSpecies }); render(); LAN.toast('🥚 Hatched your new companion!', 'gold'); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.care = async action => {
+  try {
+    const res = await LAN.api('/api/pets/care', { action });
+    P = res; render();
+    LAN.toast(res.message + (res.evolved ? ' ✨ EVOLVED! (+20 PTS)' : ''), res.evolved ? 'gold' : '');
+    if (res.evolved) await LAN.refreshMe();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.useHat = async hat => {
+  try { P = await LAN.api('/api/pets/hat', { hat }); render(); LAN.toast(hat ? '🎩 Hat equipped!' : 'Hat removed'); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.duel = async opponentId => {
+  try {
+    const res = await LAN.api('/api/pets/battle', { opponentId });
+    P = res; render();
+    playBattle(res.battle);
+    await LAN.refreshMe();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+function playBattle(b) {
+  const st = document.getElementById('battle-stage');
+  st.hidden = false;
+  st.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  document.getElementById('bf-a-ico').textContent = P.pet.icon;
+  document.getElementById('bf-a-nm').textContent = P.pet.name;
+  document.getElementById('bf-b-ico').textContent = b.opponentIcon;
+  document.getElementById('bf-b-nm').textContent = b.opponentName;
+  document.getElementById('bf-banner').textContent = '⚔️ FIGHT IN PROGRESS…';
+  const logEl = document.getElementById('bf-log');
+  logEl.innerHTML = '';
+
+  let idx = 0;
+  function step() {
+    if (idx >= b.log.length) {
+      document.getElementById('bf-banner').textContent = b.won
+        ? `🏆 VICTORY! +${b.points} Wallboard PTS, +${b.coins} Coins, +${b.xp} XP!` + (b.evolved ? ' ✨ EVOLVED!' : '')
+        : `💀 DEFEAT! +${b.coins} Coins & +${b.xp} XP for fighting bravely!`;
+      LAN.toast(b.won ? `🏆 ${P.pet.name} won! +${b.points} PTS!` : `${P.pet.name} lost the duel`, b.won ? 'gold' : 'err');
+      return;
+    }
+    const f = b.log[idx++];
+    document.getElementById('bf-a-hp').style.width = Math.round(f.hpA / f.maxA * 100) + '%';
+    document.getElementById('bf-b-hp').style.width = Math.round(f.hpB / f.maxB * 100) + '%';
+    document.getElementById('bf-a-hptxt').textContent = `${f.hpA}/${f.maxA} HP`;
+    document.getElementById('bf-b-hptxt').textContent = `${f.hpB}/${f.maxB} HP`;
+    const hitEl = document.getElementById(f.actor === 'a' ? 'bf-b' : 'bf-a');
+    hitEl.classList.add('hit'); setTimeout(() => hitEl.classList.remove('hit'), 180);
+    const line = document.createElement('div');
+    line.textContent = `T${f.turn}: ${f.text}`;
+    line.style.color = f.actor === 'a' ? '#7dff7d' : '#ff8aa5';
+    logEl.appendChild(line);
+    logEl.scrollTop = logEl.scrollHeight;
+    setTimeout(step, 340);
+  }
+  step();
+}
+
+LAN.onAuth(loadPets);
+LAN.refreshMe().then(loadPets);
+</script>
+</body>
+</html>

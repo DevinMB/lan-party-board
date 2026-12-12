@@ -1,0 +1,847 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Reshape the Night · OMACON LAN</title>
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/shared.css?v=5">
+<style>
+.status-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; margin-bottom: 14px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--hero-bg); box-shadow: var(--card-shadow);
+}
+
+/* Target Selector Strip (TV + 5 Games) */
+.target-bar {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
+  padding: 8px; border-radius: var(--radius);
+  background: rgba(8, 3, 20, .65); border: 1.5px solid var(--border);
+}
+.target-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 13px; border-radius: calc(var(--radius) * 0.65);
+  border: 1.5px solid transparent; background: rgba(255,255,255,.04);
+  color: var(--muted); font-weight: 700; font-size: 13px; cursor: pointer;
+  transition: .14s;
+}
+.target-pill:hover { color: var(--text); border-color: var(--border); }
+.target-pill.on {
+  background: rgba(255, 227, 110, .14); color: #fff;
+  border-color: var(--accent2); box-shadow: 0 0 14px rgba(255, 227, 110, .2);
+}
+.target-pill .cnt {
+  padding: 1px 6px; border-radius: 999px; font-size: 10.5px;
+  background: rgba(255, 227, 110, .24); color: var(--accent2);
+}
+
+.wb-grid { display: grid; grid-template-columns: 1.48fr 1fr; gap: 16px; align-items: start; }
+.wb-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.composer-card { border-color: rgba(255, 212, 71, 0.5); }
+.composer-ta { min-height: 98px; font-size: 14px; line-height: 1.45; }
+.cta-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.shop-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.quick-vibes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.vibe-chip {
+  padding: 9px 10px; border-radius: 6px; border: 1px solid var(--border);
+  background: rgba(255,255,255,.03); text-align: left; color: var(--text);
+  cursor: pointer; transition: border-color .15s, background .15s;
+}
+.vibe-chip:hover { border-color: var(--accent2); background: rgba(255,176,32,.09); }
+.vibe-chip .vt { font-weight: 700; font-size: 12.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vibe-chip .vm { font-size: 10.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Game Mutator Stack Cards */
+.example-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px; }
+.ex-chip {
+  padding: 4px 9px; border-radius: 999px; font-size: 11.5px;
+  border: 1px solid var(--border); background: rgba(255,255,255,.04);
+  color: var(--muted); cursor: pointer;
+}
+.ex-chip:hover { color: var(--text); border-color: var(--accent); }
+
+.eff-strip {
+  display: flex; gap: 7px; flex-wrap: wrap; align-items: center;
+  padding: 9px 11px; margin-bottom: 12px; border-radius: 7px;
+  background: rgba(37, 232, 255, .07); border: 1px solid rgba(37, 232, 255, .28);
+}
+.layer-card {
+  padding: 11px 12px; margin-bottom: 9px; border-radius: 8px;
+  border: 1px solid var(--border); border-left: 4px solid var(--accent2);
+  background: rgba(255,255,255,.035);
+}
+.layer-card:last-child { margin-bottom: 0; }
+.layer-deltas { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.delta-pill {
+  font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+  background: rgba(255, 227, 110, .12); color: var(--accent2); border: 1px solid rgba(255, 227, 110, .3);
+}
+
+.inspector-tabs {
+  display: flex; gap: 4px; padding: 4px; margin-bottom: 12px;
+  background: rgba(5,2,14,.65); border: 1px solid var(--border); border-radius: 8px;
+}
+.inspector-tab {
+  flex: 1; padding: 7px 6px; text-align: center; border-radius: 6px;
+  font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--muted);
+  background: transparent; border: 1px solid transparent; cursor: pointer;
+}
+.inspector-tab:hover { color: var(--text); }
+.inspector-tab.on { background: rgba(37,232,255,.16); color: #fff; border-color: rgba(37,232,255,.45); }
+.insp-pane[hidden] { display: none; }
+
+.clause-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; margin-bottom: 8px; border-radius: 7px;
+  background: rgba(255,255,255,.035); border: 1px solid var(--border);
+}
+.clause-row .ct { font-weight: 700; font-size: 12.5px; color: var(--text); }
+.clause-row .cd { font-size: 11px; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+
+.code-mini {
+  margin: 0; padding: 10px; border-radius: 7px; max-height: 200px; overflow: auto;
+  background: rgba(5,2,14,.88); border: 1px solid var(--border);
+  font-size: 11.5px; line-height: 1.42; color: #9ef4ff; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.law-card {
+  padding: 9px 11px; border-left: 3px solid var(--accent2);
+  background: rgba(255,176,32,.06); border-radius: 0 6px 6px 0; margin-bottom: 8px;
+}
+.law-card:last-child { margin-bottom: 0; }
+.law-card.prop { border-left-color: var(--purple); background: rgba(176,107,255,.08); }
+.law-card .lt { font-weight: 700; font-size: 12.5px; color: var(--accent2); }
+.law-card .lb { font-size: 12px; color: var(--text); margin-top: 3px; line-height: 1.38; }
+
+.hist-row { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 13px; }
+.hist-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.hist-empty {
+  padding: 14px; border-radius: 7px; border: 1px dashed var(--border);
+  background: rgba(255,255,255,.02); font-size: 12.5px; color: var(--muted);
+}
+
+@media (max-width: 980px) {
+  .wb-grid { grid-template-columns: 1fr; }
+  .quick-vibes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .cta-pair { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="status-bar">
+    <span class="badge gold" id="oracle-provider">Oracle: …</span>
+    <span class="badge" id="oracle-active">Default TV Theme</span>
+    <span class="badge green" id="bend-status">Checking Bend…</span>
+    <button class="btn danger sm" id="revert-btn" hidden>↩ Revert TV</button>
+    <span class="spacer"></span>
+    <span class="small muted" id="lawmakers-lbl"></span>
+  </div>
+
+  <!-- Target Picker: Reshape the TV OR any of the 5 LAN Games -->
+  <div class="target-bar" id="target-bar" role="tablist" aria-label="Reshape the Night target">
+    <button type="button" class="target-pill on" data-target="tv">📺 TV Wallboard</button>
+    <button type="button" class="target-pill" data-target="blob">🫧 Blob Arena <span class="cnt" id="cnt-blob" hidden>0</span></button>
+    <button type="button" class="target-pill" data-target="td">🗼 Tower Defense <span class="cnt" id="cnt-td" hidden>0</span></button>
+    <button type="button" class="target-pill" data-target="farm">🌾 Night Farm <span class="cnt" id="cnt-farm" hidden>0</span></button>
+    <button type="button" class="target-pill" data-target="vampire">🧛 Vampire Wars <span class="cnt" id="cnt-vampire" hidden>0</span></button>
+    <button type="button" class="target-pill" data-target="pets">🥚 Pet Battle <span class="cnt" id="cnt-pets" hidden>0</span></button>
+  </div>
+
+  <div class="wb-grid">
+    <!-- Left Workbench Column -->
+    <div class="wb-col">
+      <!-- MODE A: TV WALLBOARD -->
+      <div id="mode-tv">
+        <section class="card composer-card" style="margin-bottom:16px">
+          <div class="row" style="margin-bottom:8px">
+            <h2 style="margin:0">🔮 Reshape the Night · TV Wallboard</h2>
+            <span class="spacer"></span>
+            <span class="small muted">Checked by Bend before hitting TV</span>
+          </div>
+          <p class="small muted" style="margin:0 0 10px">
+            Spend LAN Points to remix live TV colors, canvas FX, marquee banner, and spotlight in real time. Vetoed prompts refund automatically.
+          </p>
+          <label class="lbl" for="prompt-in">Your Wallboard Prompt</label>
+          <textarea class="ta composer-ta" id="prompt-in" maxlength="300" placeholder='e.g. "Make the TV look like a haunted purple VHS tape with banner BOW TO THE LAN CHAMP"'></textarea>
+          <div class="cta-pair">
+            <button class="btn gold" id="send-std">🔮 Standard Remix (75 PTS · 15m)</button>
+            <button class="btn hot" id="send-maj">⚡ Major Overhaul (150 PTS · 30m)</button>
+          </div>
+          <div id="prompt-res" style="margin-top:12px"></div>
+        </section>
+
+        <section class="card" style="margin-bottom:16px">
+          <div class="row" style="margin-bottom:10px">
+            <h2 style="margin:0">🛍 Instant Point Shop</h2>
+            <span class="spacer"></span>
+            <span class="small muted">No LLM wait · triggers on TV now</span>
+          </div>
+          <div class="shop-bar">
+            <input class="inp" id="shop-txt" maxlength="100" placeholder="Shoutout / Spotlight message (e.g. PIZZA JUST ARRIVED!)" style="flex:1;min-width:190px">
+            <button class="btn gold sm" id="buy-confetti">🎉 Confetti (25 PTS)</button>
+            <button class="btn hot sm" id="buy-spotlight">📢 Spotlight 5m (40 PTS)</button>
+          </div>
+          <label class="lbl">Preset TV Vibes (35 PTS · 15m)</label>
+          <div class="quick-vibes" id="preset-grid"></div>
+        </section>
+
+        <section class="card">
+          <div class="row" style="margin-bottom:10px">
+            <h2 style="margin:0">🕰 Recent TV Oracle History</h2>
+            <span class="spacer"></span>
+            <span class="small muted">Live verdicts &amp; costs</span>
+          </div>
+          <div id="mut-history"></div>
+        </section>
+      </div>
+
+      <!-- MODE B: STACKING GAME NIGHT RULES + PAID ROLLBACK -->
+      <div id="mode-game" hidden>
+        <section class="card composer-card" style="margin-bottom:16px">
+          <div class="row" style="margin-bottom:6px">
+            <h2 style="margin:0" id="gm-head">⚡ Reshape the Night · Game</h2>
+            <span class="spacer"></span>
+            <a class="btn ghost sm" id="gm-open-link" href="/game">Open Game →</a>
+          </div>
+          <p class="small muted" id="gm-tagline" style="margin:0 0 10px"></p>
+
+          <label class="lbl" for="gm-prompt-in">Stack a New Night Rule (Builds on Active Layers!)</label>
+          <textarea class="ta composer-ta" id="gm-prompt-in" maxlength="260" placeholder="Describe how you want to twist this game…"></textarea>
+          <div class="example-chips" id="gm-examples"></div>
+
+          <div class="row" style="margin-top:12px">
+            <button class="btn gold" id="gm-send-btn" style="flex:1">⚡ Stack Night Rule (100 PTS · Persists Until Purged)</button>
+          </div>
+          <div id="gm-prompt-res" style="margin-top:12px"></div>
+        </section>
+
+        <section class="card" style="margin-bottom:16px">
+          <div class="row" style="margin-bottom:10px">
+            <h2 style="margin:0" id="gm-stack-title">📚 Active Rule Stack (0/6)</h2>
+            <span class="spacer"></span>
+            <button class="btn danger sm" id="gm-reset-btn" hidden>↩ Reset to Vanilla (125 PTS)</button>
+          </div>
+          <div class="eff-strip" id="gm-eff-strip" hidden></div>
+          <div id="gm-stack-list"></div>
+        </section>
+
+        <section class="card">
+          <div class="row" style="margin-bottom:10px">
+            <h2 style="margin:0">🕰 Recent Game Rule &amp; Purge Chronicle</h2>
+            <span class="spacer"></span>
+            <span class="small muted">Stacks, Bend vetoes &amp; paid rollbacks</span>
+          </div>
+          <div id="gm-history"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Right Inspector Rail: Bend Judge / Proposals / Propose + Active Constitution -->
+    <div class="wb-col" id="laws">
+      <section class="card" style="border-color:rgba(37,232,255,.5)">
+        <div class="row" style="margin-bottom:10px">
+          <h2 style="margin:0" id="insp-title">⚖️ Constitution &amp; Judge</h2>
+          <span class="spacer"></span>
+          <span class="badge green">HVM2</span>
+        </div>
+
+        <div class="inspector-tabs" role="tablist">
+          <button type="button" class="inspector-tab on" data-tab="bend">⚡ Bend Laws</button>
+          <button type="button" class="inspector-tab" data-tab="proposals">🗳 Proposals (<span id="prop-cnt">0</span>)</button>
+          <button type="button" class="inspector-tab" data-tab="propose">✍️ Propose</button>
+          <button type="button" class="inspector-tab" data-tab="oracle" id="tab-btn-oracle" hidden>⚙ Oracle</button>
+        </div>
+
+        <div class="insp-pane" id="pane-bend">
+          <div id="bend-clauses"></div>
+          <div class="row" style="margin-top:10px;margin-bottom:4px">
+            <label class="lbl" id="bend-file-lbl" style="margin:0">laws/wallboard_laws.bend</label>
+            <span class="spacer"></span>
+            <span class="small muted" id="bend-hash" style="font-family:ui-monospace,monospace;font-size:10.5px"></span>
+          </div>
+          <pre class="code-mini" id="bend-source"></pre>
+        </div>
+
+        <div class="insp-pane" id="pane-proposals" hidden>
+          <p class="small muted" style="margin:0 0 10px">Vote on player-submitted Laws. Majority approval adds a proposal to the Active Constitution.</p>
+          <div id="proposed-laws"></div>
+        </div>
+
+        <div class="insp-pane" id="pane-propose" hidden>
+          <p class="small muted" style="margin:0 0 10px">
+            Any player can spend <b>500 PTS</b> to propose a Law for a LAN vote; the Host or Lawmakers can decree immediately.
+          </p>
+          <div style="margin-bottom:8px">
+            <label class="lbl" for="law-title">Law Title</label>
+            <input class="inp" id="law-title" maxlength="60" placeholder="e.g. No Comic Sans Allowed">
+          </div>
+          <div style="margin-bottom:10px">
+            <label class="lbl" for="law-body">Law Text (read by the LLM Oracle!)</label>
+            <textarea class="ta" id="law-body" maxlength="260" style="min-height:84px" placeholder="e.g. Every prompt must include at least one dinosaur emoji or compliment the host."></textarea>
+          </div>
+          <div class="row">
+            <button class="btn hot" id="propose-law-btn" style="flex:1">📜 Propose for Vote (500 PTS)</button>
+            <button class="btn gold" id="decree-law-btn" hidden>⚖️ Decree (Host)</button>
+          </div>
+
+          <div id="role-admin-box" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border)" hidden>
+            <h3 style="margin:0 0 8px">👑 Assign Keeper of Laws</h3>
+            <div class="row">
+              <select class="sel" id="role-user" style="flex:1"></select>
+              <select class="sel" id="role-val" style="width:120px">
+                <option value="lawmaker">Lawmaker</option>
+                <option value="admin">Admin</option>
+                <option value="player">Player</option>
+              </select>
+              <button class="btn sm gold" id="role-save">Assign</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="insp-pane" id="pane-oracle" hidden>
+          <p class="small muted" style="margin:0 0 10px">
+            Point the Oracle at any Ollama box on the LAN. Leave Model blank to auto-pick the first available model.
+          </p>
+          <div style="margin-bottom:8px">
+            <label class="lbl" for="cfg-provider">Oracle Provider</label>
+            <select class="sel" id="cfg-provider" style="width:100%">
+              <option value="ollama">Ollama (LAN Instance)</option>
+              <option value="builtin">Built-in Offline Vibe Engine</option>
+            </select>
+          </div>
+          <div style="margin-bottom:8px">
+            <label class="lbl" for="cfg-ollama-host">Ollama IP or URL (port 11434 default)</label>
+            <div class="row">
+              <input class="inp" id="cfg-ollama-host" placeholder="e.g. 192.168.1.187" style="flex:1">
+              <button type="button" class="btn ghost sm" id="cfg-test-btn">🔍 Test</button>
+            </div>
+          </div>
+          <div style="margin-bottom:10px">
+            <label class="lbl" for="cfg-model">Model Name (optional · blank = first available)</label>
+            <input class="inp" id="cfg-model" list="ollama-models-dl" placeholder="Auto (first available on Ollama)" style="width:100%">
+            <datalist id="ollama-models-dl"></datalist>
+          </div>
+          <div id="cfg-test-res" class="small muted" style="margin-bottom:10px"></div>
+          <button type="button" class="btn gold" id="cfg-save-btn" style="width:100%">💾 Save Oracle Settings</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row" style="margin-bottom:10px;flex-wrap:nowrap">
+          <h2 style="margin:0">📜 Active Laws</h2>
+          <span class="spacer"></span>
+          <button type="button" class="btn hot sm" id="jump-propose">✍️ Propose (500 PTS)</button>
+        </div>
+        <div id="active-laws"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script src="/assets/shared.js?v=5"></script>
+<script>
+LAN.mountNav('/studio');
+
+let studio = null;
+const VALID_TARGETS = ['tv', 'blob', 'td', 'farm', 'vampire', 'pets'];
+const urlTarget = new URLSearchParams(location.search).get('target');
+let activeTarget = VALID_TARGETS.includes(urlTarget) ? urlTarget : 'tv';
+
+function setTarget(t) {
+  if (!VALID_TARGETS.includes(t)) return;
+  activeTarget = t;
+  document.querySelectorAll('.target-pill').forEach(b => b.classList.toggle('on', b.dataset.target === t));
+  document.getElementById('mode-tv').hidden = (t !== 'tv');
+  document.getElementById('mode-game').hidden = (t === 'tv');
+  document.getElementById('gm-prompt-res').innerHTML = '';
+  renderBendPanel();
+  if (t !== 'tv') renderGameTarget();
+}
+
+document.querySelectorAll('.target-pill').forEach(btn => {
+  btn.onclick = () => setTarget(btn.dataset.target);
+});
+
+function setInspectorTab(name) {
+  document.querySelectorAll('.inspector-tab').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  ['bend', 'proposals', 'propose', 'oracle'].forEach(k => {
+    document.getElementById('pane-' + k).hidden = k !== name;
+  });
+}
+document.querySelectorAll('.inspector-tab').forEach(btn => {
+  btn.onclick = () => setInspectorTab(btn.dataset.tab);
+});
+document.getElementById('jump-propose').onclick = () => {
+  setInspectorTab('propose');
+  document.getElementById('law-title').focus();
+};
+
+async function loadStudio() {
+  try {
+    studio = await LAN.api('/api/studio/state');
+    const st = await LAN.api('/api/state');
+    renderStudio(st.players || []);
+  } catch (e) { LAN.toast(e.message, 'err'); }
+}
+
+function renderBendPanel() {
+  if (!studio || !studio.bend) return;
+  const bend = studio.bend;
+  const isGame = activeTarget !== 'tv';
+  const lawPack = (isGame && bend.gameLaws) ? bend.gameLaws : bend;
+
+  const bs = document.getElementById('bend-status');
+  bs.textContent = bend.available ? `🔒 BEND HVM2 IMMUTABLE · ${bend.version}` : '✕ BEND REQUIRED (OFFLINE)';
+  bs.className = 'badge ' + (bend.available ? 'green' : 'red');
+
+  document.getElementById('insp-title').textContent = isGame ? '⚖️ Game Constitution' : '⚖️ TV Constitution';
+  document.getElementById('bend-file-lbl').textContent = lawPack.file || 'laws/wallboard_laws.bend';
+  document.getElementById('bend-source').textContent = lawPack.source || '';
+  const bh = document.getElementById('bend-hash');
+  if (bh && lawPack.sha256) bh.textContent = `sha256:${lawPack.sha256.slice(0, 14)}…`;
+
+  document.getElementById('bend-clauses').innerHTML = Object.entries(lawPack.clauseMeta || {}).map(([k, meta]) => `
+    <div class="clause-row">
+      <div style="flex:1;min-width:0">
+        <div class="ct">${LAN.esc(meta.label)}</div>
+        <div class="cd">${LAN.esc(meta.desc)}</div>
+      </div>
+      <span class="badge green">🔒 IMMUTABLE</span>
+    </div>
+  `).join('');
+}
+
+function renderGameTarget() {
+  if (!studio || activeTarget === 'tv') return;
+  const gs = (studio.gameMutators || {})[activeTarget];
+  if (!gs) return;
+  const meta = gs.meta || {};
+  const costs = studio.costs || {};
+  const isHost = !!(LAN.me && LAN.me.isHostAdmin);
+
+  document.getElementById('gm-head').textContent = `${meta.icon || '⚡'} Reshape ${meta.name || activeTarget}`;
+  document.getElementById('gm-tagline').textContent = (meta.tagline || '') + ' Prompts build upon each other — or spend points to purge a layer!';
+  const link = document.getElementById('gm-open-link');
+  link.href = meta.path || '/';
+  link.textContent = `Open ${meta.name || 'Game'} →`;
+
+  document.getElementById('gm-send-btn').textContent = `⚡ Stack Night Rule (${costs.game_prompt || 100} PTS · Persists Until Purged)`;
+  document.getElementById('gm-examples').innerHTML = (meta.examples || []).map(ex =>
+    `<button type="button" class="ex-chip" onclick="fillGamePrompt(${JSON.stringify(ex).replace(/"/g, '&quot;')})">✨ ${LAN.esc(ex)}</button>`
+  ).join('');
+
+  const stack = gs.stack || [];
+  document.getElementById('gm-stack-title').textContent = `📚 Active Rule Stack (${stack.length}/${gs.maxDepth || 6})`;
+
+  const rstBtn = document.getElementById('gm-reset-btn');
+  rstBtn.hidden = stack.length === 0;
+  rstBtn.textContent = isHost
+    ? '↩ Reset to Vanilla (Free · Host)'
+    : `↩ Reset to Vanilla (${costs.game_reset || 125} PTS)`;
+
+  const effStrip = document.getElementById('gm-eff-strip');
+  const badges = gs.badges || [];
+  if (badges.length) {
+    effStrip.hidden = false;
+    effStrip.innerHTML = `<span class="small" style="font-weight:700;color:var(--accent)">COMBINED LIVE EFFECT:</span>` +
+      badges.map(b => `<span class="badge gold">${LAN.esc(b)}</span>`).join('');
+  } else {
+    effStrip.hidden = true;
+    effStrip.innerHTML = '';
+  }
+
+  const purgeLabel = isHost ? '🧹 Purge (Free · Host)' : `🧹 Purge (-${costs.game_purge || 60} PTS)`;
+  document.getElementById('gm-stack-list').innerHTML = stack.length ? stack.map((layer, idx) => {
+    const deltaPills = Object.entries(layer.deltas || {}).map(([k, v]) =>
+      `<span class="delta-pill">${LAN.esc(k)}: ${LAN.esc(String(v))}</span>`
+    ).join('');
+    return `
+      <div class="layer-card" style="border-left-color:${LAN.esc(layer.accent || meta.accent || '#ffe36e')}">
+        <div class="row">
+          <span class="badge gold">LAYER ${idx + 1}</span>
+          <b>${LAN.esc(layer.title || 'NIGHT RULE')}</b>
+          <span class="small muted">by ${LAN.esc(layer.userTag || 'Player')}</span>
+          <span class="spacer"></span>
+          <button type="button" class="btn danger sm" onclick="purgeLayer('${LAN.esc(activeTarget)}', '${LAN.esc(layer.id)}')">${purgeLabel}</button>
+        </div>
+        <div class="small" style="margin-top:6px">"${LAN.esc(layer.prompt || '')}"</div>
+        <div class="small muted" style="margin-top:3px">${LAN.esc(layer.summary || '')}</div>
+        ${deltaPills ? `<div class="layer-deltas">${deltaPills}</div>` : ''}
+      </div>
+    `;
+  }).join('') : `<div class="hist-empty">Vanilla rules active — stack the first Night Rule above to start twisting ${LAN.esc(meta.name || 'this game')}!</div>`;
+
+  // Game history filtered or global
+  const allHist = studio.gameHistory || [];
+  const filtered = allHist.filter(h => h.game === activeTarget);
+  const shown = filtered.length ? filtered : allHist.slice(0, 12);
+  document.getElementById('gm-history').innerHTML = shown.map(h => {
+    const tone = h.action === 'stacked' ? 'green' : h.action === 'vetoed' ? 'red' : 'gold';
+    return `
+      <div class="hist-row">
+        <div class="row">
+          <b>${LAN.esc(h.userTag || '')}</b>
+          <span class="badge ${tone}">${LAN.esc(h.action || '')}</span>
+          <span class="small muted">${LAN.esc(h.gameName || h.game || '')} · ${h.cost || 0} pts</span>
+        </div>
+        <div style="margin-top:4px"><b>${LAN.esc(h.title || '')}</b> — ${LAN.esc(h.prompt || '')}</div>
+        <div class="small muted" style="margin-top:2px">⚖️ ${LAN.esc(h.verdict || '')}</div>
+      </div>
+    `;
+  }).join('') || '<div class="hist-empty">No game Night Rules stacked yet.</div>';
+}
+
+window.fillGamePrompt = function(txt) {
+  const el = document.getElementById('gm-prompt-in');
+  el.value = txt;
+  el.focus();
+};
+
+function renderStudio(players) {
+  if (!studio) return;
+  const ocfg = studio.oracleConfig || {};
+  const hostHint = ocfg.provider === 'ollama' && ocfg.ollamaHost ? ` @ ${ocfg.ollamaHost}` : '';
+  document.getElementById('oracle-provider').textContent = `Oracle: ${studio.provider}${hostHint} (${studio.model})`;
+
+  // Update target pill stack counters
+  const gm = studio.gameMutators || {};
+  ['blob', 'td', 'farm', 'vampire', 'pets'].forEach(k => {
+    const cnt = (gm[k] && gm[k].stackDepth) || 0;
+    const el = document.getElementById('cnt-' + k);
+    if (el) {
+      el.hidden = cnt === 0;
+      el.textContent = String(cnt);
+    }
+  });
+
+  const act = studio.active;
+  const ab = document.getElementById('oracle-active');
+  const rb = document.getElementById('revert-btn');
+  const costs = studio.costs || {};
+  if (act) {
+    ab.textContent = `TV: ${act.payload.mood} by ${act.userTag}`;
+    ab.className = 'badge green';
+    if (!LAN.me) {
+      rb.hidden = true;
+    } else {
+      rb.hidden = false;
+      const isFree = !!(LAN.me.isHostAdmin || LAN.me.id === act.userId);
+      rb.textContent = isFree ? '↩ Revert TV (Free)' : `🧹 Dispel TV (-${costs.game_purge || 60} PTS)`;
+    }
+  } else {
+    ab.textContent = 'Default TV Theme';
+    ab.className = 'badge';
+    rb.hidden = true;
+  }
+
+  // Presets
+  document.getElementById('preset-grid').innerHTML = Object.entries(studio.presets || {}).map(([k, p]) => `
+    <button type="button" class="vibe-chip" onclick="buyPreset('${k}')">
+      <div class="vt">${LAN.esc(p.name)}</div>
+      <div class="vm">35 PTS · ${LAN.esc(p.mood)}</div>
+    </button>
+  `).join('');
+
+  // Laws & roles
+  const activeLaws = (studio.laws && studio.laws.active) || [];
+  const proposedLaws = (studio.laws && studio.laws.proposed) || [];
+  const lm = (studio.laws && studio.laws.lawmakers) || [];
+  const keeperText = lm.length ? 'Keepers of Law: ' + lm.map(x => `${x.emoji} ${x.tag}`).join(', ') : 'Keepers of Law: Host';
+  document.getElementById('lawmakers-lbl').textContent = `${keeperText} · ${activeLaws.length} Active Laws`;
+  document.getElementById('prop-cnt').textContent = String(proposedLaws.length);
+
+  const isHostAdmin = !!(LAN.me && LAN.me.isHostAdmin);
+  const isKeeper = LAN.me && (LAN.me.role === 'admin' || LAN.me.role === 'lawmaker');
+  document.getElementById('decree-law-btn').hidden = !isKeeper;
+  document.getElementById('role-admin-box').hidden = !isHostAdmin;
+  document.getElementById('tab-btn-oracle').hidden = !isHostAdmin;
+
+  if (isHostAdmin) {
+    document.getElementById('role-user').innerHTML = players.map(p => `<option value="${LAN.esc(p.id)}">${LAN.esc(p.tag)} (${p.role})</option>`).join('');
+    const oc = studio.oracleConfig || {};
+    if (!document.activeElement || !['cfg-provider', 'cfg-ollama-host', 'cfg-model'].includes(document.activeElement.id)) {
+      document.getElementById('cfg-provider').value = oc.provider === 'ollama' ? 'ollama' : 'builtin';
+      document.getElementById('cfg-ollama-host').value = oc.ollamaHost || '';
+      document.getElementById('cfg-model').value = oc.model || '';
+    }
+  }
+
+  document.getElementById('active-laws').innerHTML = activeLaws.map(l => `
+    <div class="law-card">
+      <div class="row">
+        <span class="lt">LAW #${l.number}: ${LAN.esc(l.title)}</span>
+        <span class="spacer"></span>
+        <span class="small muted">by ${LAN.esc(l.authorTag)}</span>
+        ${isKeeper ? `<button class="btn danger sm" onclick="repealLaw('${l.id}')">Repeal</button>` : ''}
+      </div>
+      <div class="lb">${LAN.esc(l.body)}</div>
+    </div>
+  `).join('') || '<div class="small muted">No active laws.</div>';
+
+  document.getElementById('proposed-laws').innerHTML = proposedLaws.map(l => `
+    <div class="law-card prop">
+      <div class="row">
+        <b style="font-size:13px">PROPOSAL: ${LAN.esc(l.title)}</b>
+        <span class="spacer"></span>
+        <span class="badge green">👍 ${l.votesFor.length}</span>
+        <span class="badge red">👎 ${l.votesAgainst.length}</span>
+      </div>
+      <div class="lb" style="margin:6px 0">${LAN.esc(l.body)}</div>
+      <div class="row">
+        <button class="btn sm hot" onclick="voteLaw('${l.id}', true)">👍 Vote YES</button>
+        <button class="btn sm danger" onclick="voteLaw('${l.id}', false)">👎 Vote NO</button>
+      </div>
+    </div>
+  `).join('') || '<div class="small muted">No open law proposals right now.</div>';
+
+  renderBendPanel();
+  if (activeTarget !== 'tv') renderGameTarget();
+
+  // TV History
+  document.getElementById('mut-history').innerHTML = (studio.history || []).map(h => `
+    <div class="hist-row">
+      <div class="row">
+        <b>${LAN.esc(h.userTag)}</b>
+        <span class="badge ${h.status==='active'?'green':h.status==='rejected'?'red':''}">${LAN.esc(h.status)}</span>
+        <span class="small muted">${LAN.esc(h.provider)} · ${h.cost} pts</span>
+      </div>
+      <div style="margin-top:4px">"${LAN.esc(h.prompt)}"</div>
+      <div class="small muted" style="margin-top:2px">⚖️ ${LAN.esc(h.lawVerdict)}</div>
+    </div>
+  `).join('') || '<div class="hist-empty">No TV prompts submitted yet. Submit a remix above to see its Bend HVM2 verdict and TV diff here.</div>';
+}
+
+// ---- TV Prompt & Shop Actions ----
+async function runPrompt(tier) {
+  if (!LAN.me) { LAN.openAuthModal('login'); return; }
+  const prompt = document.getElementById('prompt-in').value.trim();
+  if (!prompt) { LAN.toast('Write a prompt first!', 'err'); return; }
+  const btn = document.getElementById(tier === 'overhaul' ? 'send-maj' : 'send-std');
+  btn.disabled = true;
+  document.getElementById('prompt-res').innerHTML = '<div class="small muted">🔮 Consulting the Oracle + Bend HVM2…</div>';
+  try {
+    const res = await LAN.api('/api/studio/prompt', { prompt, tier });
+    if (res.status === 'rejected') {
+      document.getElementById('prompt-res').innerHTML = `<div class="law-card" style="border-left-color:var(--danger)"><b>⚖️ VETOED (Points Refunded!)</b><div class="lb">${LAN.esc(res.lawVerdict)}</div></div>`;
+      LAN.toast('Vetoed by Laws of the Wallboard. Points refunded!', 'err');
+    } else {
+      document.getElementById('prompt-res').innerHTML = `<div class="law-card" style="border-left-color:var(--ok)"><b>✨ APPLIED TO TV: ${LAN.esc(res.payload.mood)}</b><div class="lb">${LAN.esc(res.payload.summary)}</div></div>`;
+      document.getElementById('prompt-in').value = '';
+      LAN.toast('TV Wallboard updated live!', 'gold');
+    }
+    await LAN.refreshMe();
+    await loadStudio();
+  } catch (e) {
+    document.getElementById('prompt-res').innerHTML = '';
+    LAN.toast(e.message, 'err');
+  } finally { btn.disabled = false; }
+}
+
+document.getElementById('send-std').onclick = () => runPrompt('standard');
+document.getElementById('send-maj').onclick = () => runPrompt('overhaul');
+
+// ---- Stacking Game Rule & Paid Rollback Actions ----
+document.getElementById('gm-send-btn').onclick = async () => {
+  if (!LAN.me) { LAN.openAuthModal('login'); return; }
+  if (activeTarget === 'tv') return;
+  const prompt = document.getElementById('gm-prompt-in').value.trim();
+  if (!prompt) { LAN.toast('Write a game rule prompt first!', 'err'); return; }
+  const btn = document.getElementById('gm-send-btn');
+  btn.disabled = true;
+  document.getElementById('gm-prompt-res').innerHTML = '<div class="small muted">🔮 Consulting Oracle &amp; Bend HVM2 Game Constitution…</div>';
+  try {
+    const res = await LAN.api('/api/studio/game-mutators/prompt', { game: activeTarget, prompt });
+    if (res.status === 'rejected') {
+      document.getElementById('gm-prompt-res').innerHTML = `<div class="law-card" style="border-left-color:var(--danger)"><b>⚖️ VETOED BY BEND (100 PTS Refunded!)</b><div class="lb">${LAN.esc(res.lawVerdict)}</div></div>`;
+      LAN.toast('Vetoed by Bend Game Laws — points refunded!', 'err');
+    } else {
+      const lyr = res.layer || {};
+      document.getElementById('gm-prompt-res').innerHTML = `<div class="law-card" style="border-left-color:var(--ok)"><b>⚡ STACKED LAYER ${res.state.stackDepth}: ${LAN.esc(lyr.title || 'NIGHT RULE')}</b><div class="lb">${LAN.esc(lyr.summary || '')}</div></div>`;
+      document.getElementById('gm-prompt-in').value = '';
+      LAN.toast(`Stacked "${lyr.title}" live!`, 'gold');
+    }
+    await LAN.refreshMe();
+    await loadStudio();
+  } catch (e) {
+    document.getElementById('gm-prompt-res').innerHTML = '';
+    LAN.toast(e.message, 'err');
+  } finally { btn.disabled = false; }
+};
+
+window.purgeLayer = async function(game, layerId) {
+  if (!LAN.me) { LAN.openAuthModal('login'); return; }
+  const isHost = !!LAN.me.isHostAdmin;
+  const cost = (studio && studio.costs && studio.costs.game_purge) || 60;
+  const msg = isHost
+    ? 'Purge this stacked rule layer for FREE (Host moderation)?'
+    : `Pay ${cost} PTS to roll back & purge this rule layer from the game?`;
+  if (!confirm(msg)) return;
+  try {
+    const res = await LAN.api(`/api/studio/game-mutators/${game}/purge`, { layerId });
+    LAN.toast(`Purged "${res.purgedTitle}"` + (res.cost ? ` (-${res.cost} PTS)` : ' (Host free)'), 'gold');
+    await LAN.refreshMe();
+    await loadStudio();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+document.getElementById('gm-reset-btn').onclick = async () => {
+  if (!LAN.me) { LAN.openAuthModal('login'); return; }
+  if (activeTarget === 'tv') return;
+  const isHost = !!LAN.me.isHostAdmin;
+  const cost = (studio && studio.costs && studio.costs.game_reset) || 125;
+  const msg = isHost
+    ? 'Reset this game back to Vanilla for FREE (Host moderation)?'
+    : `Pay ${cost} PTS to wipe ALL stacked rules in this game back to Vanilla?`;
+  if (!confirm(msg)) return;
+  try {
+    const res = await LAN.api(`/api/studio/game-mutators/${activeTarget}/reset`, {});
+    LAN.toast(`Reset to Vanilla (${res.cleared} cleared` + (res.cost ? ` · -${res.cost} PTS)` : ' · Host free)'), 'gold');
+    await LAN.refreshMe();
+    await loadStudio();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+document.getElementById('buy-confetti').onclick = async () => {
+  if (!LAN.me) return LAN.openAuthModal('login');
+  try {
+    await LAN.api('/api/studio/shop', { item: 'confetti', text: document.getElementById('shop-txt').value.trim() });
+    LAN.toast('🎉 Confetti launched on the TV!', 'gold');
+    await LAN.refreshMe(); await loadStudio();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+document.getElementById('buy-spotlight').onclick = async () => {
+  if (!LAN.me) return LAN.openAuthModal('login');
+  try {
+    await LAN.api('/api/studio/shop', { item: 'spotlight', text: document.getElementById('shop-txt').value.trim() });
+    LAN.toast('📢 Spotlight live on the TV!', 'gold');
+    document.getElementById('shop-txt').value = '';
+    await LAN.refreshMe(); await loadStudio();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.buyPreset = async function(preset) {
+  if (!LAN.me) return LAN.openAuthModal('login');
+  try {
+    await LAN.api('/api/studio/shop', { item: 'preset', preset });
+    LAN.toast('✨ Preset TV theme activated!', 'gold');
+    await LAN.refreshMe(); await loadStudio();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+document.getElementById('revert-btn').onclick = async () => {
+  if (!LAN.me) return LAN.openAuthModal('login');
+  const act = studio && studio.active;
+  const isFree = !!(LAN.me.isHostAdmin || (act && LAN.me.id === act.userId));
+  const cost = (studio && studio.costs && studio.costs.game_purge) || 60;
+  if (!isFree && !confirm(`Pay ${cost} PTS to dispel & roll back ${act ? act.userTag + "'s" : 'the'} active TV theme?`)) return;
+  try {
+    const res = await LAN.api('/api/studio/revert', {});
+    LAN.toast('TV restored to default theme' + (res.cost ? ` (-${res.cost} PTS)` : ''), 'gold');
+    await LAN.refreshMe();
+    await loadStudio();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+document.getElementById('propose-law-btn').onclick = async () => {
+  if (!LAN.me) return LAN.openAuthModal('login');
+  try {
+    await LAN.api('/api/laws/propose', {
+      title: document.getElementById('law-title').value.trim(),
+      body: document.getElementById('law-body').value.trim(),
+    });
+    document.getElementById('law-title').value = '';
+    document.getElementById('law-body').value = '';
+    LAN.toast('📜 Law proposed! Players can now vote.', 'gold');
+    setInspectorTab('proposals');
+    await LAN.refreshMe(); await loadStudio();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+document.getElementById('decree-law-btn').onclick = async () => {
+  if (!LAN.me) return LAN.openAuthModal('login');
+  try {
+    await LAN.api('/api/laws/decree', {
+      title: document.getElementById('law-title').value.trim(),
+      body: document.getElementById('law-body').value.trim(),
+    });
+    document.getElementById('law-title').value = '';
+    document.getElementById('law-body').value = '';
+    LAN.toast('⚖️ New Law decreed into effect!', 'gold');
+    await loadStudio();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.voteLaw = async function(lawId, support) {
+  if (!LAN.me) return LAN.openAuthModal('login');
+  try {
+    await LAN.api('/api/laws/vote', { lawId, support });
+    LAN.toast(support ? '👍 Voted YES!' : '👎 Voted NO!');
+    await loadStudio();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.repealLaw = async function(lawId) {
+  if (!confirm('Repeal this Law of the Wallboard?')) return;
+  try {
+    await LAN.api('/api/laws/repeal', { lawId });
+    LAN.toast('Law repealed');
+    await loadStudio();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+document.getElementById('role-save').onclick = async () => {
+  try {
+    await LAN.api('/api/auth/role', {
+      userId: document.getElementById('role-user').value,
+      role: document.getElementById('role-val').value,
+    });
+    LAN.toast('Role updated!', 'gold');
+    await loadStudio();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+document.getElementById('cfg-test-btn').onclick = async () => {
+  const host = document.getElementById('cfg-ollama-host').value.trim();
+  const out = document.getElementById('cfg-test-res');
+  out.textContent = 'Testing connection to Ollama…';
+  try {
+    const res = await LAN.api('/api/studio/oracle/test', { ollamaHost: host });
+    const dl = document.getElementById('ollama-models-dl');
+    dl.innerHTML = (res.models || []).map(m => `<option value="${LAN.esc(m)}"></option>`).join('');
+    if (res.ok) {
+      out.innerHTML = `<span style="color:var(--ok)">✓ Connected to ${LAN.esc(res.baseUrl)} · ${res.models.length} model(s): <b>${LAN.esc((res.models || []).slice(0, 5).join(', ') || 'none pulled')}</b></span>`;
+      if (!document.getElementById('cfg-model').value && res.defaultModel) {
+        document.getElementById('cfg-model').placeholder = `Auto (${res.defaultModel})`;
+      }
+    } else {
+      out.innerHTML = `<span style="color:var(--danger)">✕ Could not reach ${LAN.esc(res.baseUrl)}: ${LAN.esc(res.error || 'connection failed')}</span>`;
+    }
+  } catch (e) {
+    out.innerHTML = `<span style="color:var(--danger)">✕ ${LAN.esc(e.message)}</span>`;
+  }
+};
+
+document.getElementById('cfg-save-btn').onclick = async () => {
+  try {
+    await LAN.api('/api/studio/oracle/config', {
+      provider: document.getElementById('cfg-provider').value,
+      ollamaHost: document.getElementById('cfg-ollama-host').value.trim(),
+      model: document.getElementById('cfg-model').value.trim(),
+    });
+    LAN.toast('Oracle settings saved!', 'gold');
+    await loadStudio();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+setTarget(activeTarget);
+LAN.onAuth(() => loadStudio());
+LAN.refreshMe().then(loadStudio);
+</script>
+</body>
+</html>

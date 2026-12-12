@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Night Farm · OMACON LAN</title>
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/shared.css?v=5">
+<style>
+.weather-bar {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 12px 16px; border-radius: 6px; margin-bottom: 14px;
+  background: linear-gradient(90deg, rgba(90,210,90,.16), rgba(0,216,255,.1));
+  border: 1px solid rgba(90,210,90,.45);
+}
+.farm-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+}
+@media (min-width: 720px) { .farm-grid.big { grid-template-columns: repeat(6, 1fr); } }
+.plot {
+  position: relative; aspect-ratio: 1; border-radius: 6px; padding: 8px;
+  border: 1px solid rgba(120,200,255,.22); background: rgba(24, 18, 12, .82);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  cursor: pointer; user-select: none; transition: .12s;
+}
+.plot:hover { border-color: var(--accent); transform: scale(1.02); }
+.plot.watered { background: rgba(15, 28, 32, .88); border-color: rgba(0,216,255,.45); }
+.plot.ripe { border-color: #7dff7d; background: rgba(22, 48, 22, .9); box-shadow: 0 0 18px rgba(90,210,90,.35); }
+.plot.mutant { border-color: #ffb020; background: rgba(56, 38, 8, .92); box-shadow: 0 0 22px rgba(255,176,32,.55); }
+.plot .ico { font-size: 32px; line-height: 1; }
+.plot .nm { font-size: 11px; font-weight: 700; text-align: center; }
+.plot .pct { font-size: 11px; color: var(--muted); }
+.plot .drop { position: absolute; top: 5px; right: 6px; font-size: 13px; }
+.plot .bar-wrap { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 5px; }
+.seed-btn {
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 5px;
+  border: 1px solid var(--border); background: rgba(255,255,255,.03); cursor: pointer; text-align: left; width: 100%;
+}
+.seed-btn.on { border-color: #7dff7d; background: rgba(90,210,90,.16); }
+.seed-btn:disabled { opacity: .4; cursor: not-allowed; }
+.seed-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 8px; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div id="auth-gate" class="card" hidden>
+    <h2>🌾 Night Farm (Persistent Overnight Sim)</h2>
+    <p class="muted">Sign in with your LAN session to grow your persistent farm overnight and earn Wallboard Points!</p>
+    <button class="btn hot" onclick="LAN.openAuthModal('login')">🔑 Sign In / Register</button>
+  </div>
+
+  <div id="farm-app" hidden>
+    <div id="nr-banner" class="nr-banner" hidden></div>
+    <div class="weather-bar">
+      <span class="emo" style="font-size:34px" id="w-ico">☀️</span>
+      <div style="flex:1">
+        <div style="font-weight:700;font-size:17px" id="w-name">Weather</div>
+        <div class="small muted" id="w-desc"></div>
+      </div>
+      <div class="row">
+        <span class="badge gold">💰 <span id="f-gold">0</span> GOLD</span>
+        <span class="badge green">⭐ LV <span id="f-lv">1</span> (<span id="f-xp">0/100</span>)</span>
+        <span class="badge">🌾 <span id="f-harv">0</span> Harvested</span>
+      </div>
+    </div>
+
+    <div class="grid-2" style="align-items:start;margin-bottom:16px">
+      <!-- Plot Grid -->
+      <section class="card">
+        <div class="row" style="margin-bottom:10px">
+          <h2 style="margin:0">🌱 Your Acreage</h2>
+          <span class="spacer"></span>
+          <label class="small" style="display:flex;align-items:center;gap:6px;cursor:pointer">
+            <input type="checkbox" id="sell-mode" checked> Auto-Sell (uncheck to store in Barn for Orders)
+          </label>
+        </div>
+        <div class="row" style="margin-bottom:12px">
+          <button class="btn hot sm" id="btn-plant-all">🌱 Plant All Empty</button>
+          <button class="btn sm" id="btn-water-all">💧 Water All</button>
+          <button class="btn gold sm" id="btn-harvest-all">🌾 Harvest Ready</button>
+        </div>
+        <div class="farm-grid" id="farm-grid"></div>
+        <div class="small muted" style="margin-top:10px">
+          Tip: Crops keep growing in real time even when your browser is closed overnight! Tap an empty plot to plant, a growing plot to water (+25% speed), or a glowing plot to harvest.
+        </div>
+      </section>
+
+      <!-- Seed Shop & Night Market -->
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <section class="card">
+          <h2>🌰 Seed Catalog (Active + Overnight)</h2>
+          <div class="seed-list" id="seed-list"></div>
+        </section>
+
+        <section class="card">
+          <h2>📦 Night Market Orders (Big Wallboard PTS!)</h2>
+          <div class="small muted" style="margin-bottom:8px">Uncheck "Auto-Sell" to harvest into your Barn, then deliver orders below!</div>
+          <div id="barn-box" class="row" style="margin-bottom:10px"></div>
+          <div id="orders-box"></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>🚜 Farm Upgrades</h2>
+        <div id="upgrades-box"></div>
+      </section>
+      <section class="card">
+        <h2>🤝 Neighbor Farms (+4 PTS for watering!)</h2>
+        <div id="neighbors-box"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script src="/assets/shared.js?v=5"></script>
+<script>
+LAN.mountNav('/farm');
+
+let F = null;
+let selectedCrop = 'radish';
+let lastFetchAt = Date.now();
+
+function fmtGrow(s) {
+  if (s >= 3600) return (s / 3600) + 'h';
+  if (s >= 60) return Math.round(s / 60) + 'm';
+  return s + 's';
+}
+
+async function loadFarm() {
+  if (!LAN.me) {
+    document.getElementById('auth-gate').hidden = false;
+    document.getElementById('farm-app').hidden = true;
+    return;
+  }
+  document.getElementById('auth-gate').hidden = true;
+  document.getElementById('farm-app').hidden = false;
+  try {
+    F = await LAN.api('/api/farm/state');
+    lastFetchAt = Date.now();
+    render();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+}
+
+function render() {
+  if (!F) return;
+  const { farm, weather, crops, upgrades, orders, neighbors, nightRules } = F;
+  LAN.renderNightRuleBanner(document.getElementById('nr-banner'), nightRules, 'farm');
+  document.getElementById('w-ico').textContent = weather.icon;
+  document.getElementById('w-name').textContent = `${weather.name}${weather.forcedByRule ? ' ⚡' : ''} (Night Farm)`;
+  document.getElementById('w-desc').textContent = weather.desc;
+  document.getElementById('f-gold').textContent = LAN.fmt(farm.gold);
+  document.getElementById('f-lv').textContent = farm.level;
+  document.getElementById('f-xp').textContent = `${farm.xp}/${farm.nextXp}`;
+  document.getElementById('f-harv').textContent = farm.stats.harvested || 0;
+
+  // Grid
+  const grid = document.getElementById('farm-grid');
+  grid.classList.toggle('big', farm.plots.length > 16);
+  const dt = (Date.now() - lastFetchAt) / 1000;
+  const nrGrowth = (nightRules && nightRules.effective && nightRules.effective.growthSpeedMult) || 1;
+  const ghMult = (1 + 0.15 * (farm.upgrades.greenhouse || 0)) * nrGrowth;
+  const wMult = weather.speed || 1;
+
+  grid.innerHTML = farm.plots.map(p => {
+    if (!p.crop) {
+      return `<div class="plot" onclick="clickPlot(${p.i})"><span class="ico muted" style="font-size:22px">➕</span><span class="pct">Empty</span></div>`;
+    }
+    const c = crops[p.crop];
+    const wBoost = p.watered ? 1.25 : 1;
+    const prog = Math.min(1, p.progress + (p.progress < 1 ? (dt * ghMult * wMult * wBoost) / c.growSecs : 0));
+    const ripe = prog >= 1;
+    const cls = ripe ? (p.mutant ? 'ripe mutant' : 'ripe') : (p.watered ? 'watered' : '');
+    const remSecs = Math.max(0, Math.round((1 - prog) * c.growSecs / (ghMult * wMult * wBoost)));
+    const label = ripe ? (p.mutant ? '✨ MUTANT!' : 'HARVEST!') : `${Math.round(prog*100)}% (${fmtGrow(remSecs)})`;
+    return `<div class="plot ${cls}" onclick="clickPlot(${p.i})">
+      ${p.watered && !ripe ? '<span class="drop">💧</span>' : ''}
+      <span class="ico emo">${c.icon}</span>
+      <span class="nm">${LAN.esc(c.name)}</span>
+      <span class="pct">${label}</span>
+      <div class="bar-wrap"><div class="bar-fill" style="width:${Math.round(prog*100)}%;background:${ripe?'#7dff7d':'var(--accent)'}"></div></div>
+    </div>`;
+  }).join('');
+
+  // Seeds
+  document.getElementById('seed-list').innerHTML = Object.entries(crops).map(([k, c]) => {
+    const locked = farm.level < c.unlockLv;
+    return `<button class="seed-btn ${selectedCrop === k ? 'on' : ''}" ${locked ? 'disabled' : ''} onclick="pickSeed('${k}')">
+      <span class="emo" style="font-size:24px">${c.icon}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;font-size:13px">${LAN.esc(c.name)}</div>
+        <div class="small muted">${locked ? `🔒 Lv ${c.unlockLv}` : `${c.seedCost}g → ${c.sellGold}g · ${fmtGrow(c.growSecs)} · +${c.pts}pts`}</div>
+      </div>
+    </button>`;
+  }).join('');
+
+  // Barn
+  const barnItems = Object.entries(farm.inventory || {}).filter(([, v]) => v > 0);
+  document.getElementById('barn-box').innerHTML = barnItems.length
+    ? barnItems.map(([k, v]) => `<span class="badge">${crops[k]?.icon || '🌾'} ${crops[k]?.name || k}: ${v}</span>`).join('')
+    : '<span class="small muted">Barn is empty.</span>';
+
+  // Orders
+  document.getElementById('orders-box').innerHTML = orders.map(o => {
+    const done = o.claimedBy.includes(LAN.me.id);
+    const have = (farm.inventory || {})[o.cropKey] || 0;
+    return `<div class="row" style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)">
+      <span class="emo" style="font-size:22px">${o.cropIcon}</span>
+      <div style="flex:1">
+        <b>${o.qty}× ${LAN.esc(o.cropName)}</b> <span class="small muted">(have ${have})</span>
+        <div class="small" style="color:var(--accent2)">Reward: +${o.rewardGold}g &amp; +${o.rewardPoints} Wallboard PTS</div>
+      </div>
+      <button class="btn gold sm" ${done || have < o.qty ? 'disabled' : ''} onclick="fillOrder('${o.id}')">${done ? '✓ Done' : 'Deliver'}</button>
+    </div>`;
+  }).join('');
+
+  // Upgrades
+  document.getElementById('upgrades-box').innerHTML = Object.entries(upgrades).map(([k, u]) => {
+    const lv = farm.upgrades[k] || 0;
+    const maxed = lv >= u.maxLv;
+    const cost = Math.round(u.baseCost * Math.pow(1.7, lv));
+    return `<div class="row" style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)">
+      <span class="emo" style="font-size:24px">${u.icon}</span>
+      <div style="flex:1">
+        <b>${LAN.esc(u.name)}</b> <span class="badge">LV ${lv}/${u.maxLv}</span>
+        <div class="small muted">${LAN.esc(u.desc)}</div>
+      </div>
+      <button class="btn sm ${maxed ? 'ghost' : 'hot'}" ${maxed || farm.gold < cost ? 'disabled' : ''} onclick="buyUp('${k}')">${maxed ? 'MAX' : cost + 'g'}</button>
+    </div>`;
+  }).join('');
+
+  // Neighbors
+  document.getElementById('neighbors-box').innerHTML = neighbors.length ? neighbors.map(n => `
+    <div class="row" style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)">
+      <span class="emo" style="font-size:22px">${LAN.esc(n.emoji)}</span>
+      <div style="flex:1"><b>${LAN.esc(n.tag)}</b> <span class="small muted">Lv ${n.level} · Score ${LAN.fmt(n.farmScore)}</span></div>
+      <button class="btn sm" onclick="helpNeighbor('${n.id}')">💧 Water (+4 PTS)</button>
+    </div>
+  `).join('') : '<div class="small muted">Other LAN players will appear here once they start farming!</div>';
+}
+
+window.pickSeed = k => { selectedCrop = k; render(); };
+
+window.clickPlot = async function(idx) {
+  const p = F.farm.plots[idx];
+  const sell = document.getElementById('sell-mode').checked;
+  try {
+    if (!p.crop) {
+      F = await LAN.api('/api/farm/plant', { plots: [idx], crop: selectedCrop });
+    } else if (p.progress >= 1) {
+      const res = await LAN.api('/api/farm/harvest', { plots: [idx], sell });
+      F = res;
+      LAN.toast(`Harvested! +${res.pointsEarned} PTS` + (res.goldEarned ? `, +${res.goldEarned}g` : ' (stored in Barn)'), 'gold');
+      await LAN.refreshMe();
+    } else if (!p.watered) {
+      F = await LAN.api('/api/farm/water', { plots: [idx] });
+      LAN.toast('💧 Plot watered (+25% speed)');
+    }
+    lastFetchAt = Date.now();
+    render();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+document.getElementById('btn-plant-all').onclick = async () => {
+  const empty = F.farm.plots.filter(p => !p.crop).map(p => p.i);
+  if (!empty.length) return LAN.toast('No empty plots');
+  try { F = await LAN.api('/api/farm/plant', { plots: empty, crop: selectedCrop }); lastFetchAt = Date.now(); render(); LAN.toast(`Planted ${F.planted} plot(s)!`); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+document.getElementById('btn-water-all').onclick = async () => {
+  try { F = await LAN.api('/api/farm/water', {}); lastFetchAt = Date.now(); render(); LAN.toast(`💧 Watered ${F.watered} plot(s)!`); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+document.getElementById('btn-harvest-all').onclick = async () => {
+  const sell = document.getElementById('sell-mode').checked;
+  try {
+    const res = await LAN.api('/api/farm/harvest', { sell });
+    F = res; lastFetchAt = Date.now(); render();
+    LAN.toast(`🌾 Harvested ${res.harvested}! +${res.pointsEarned} Wallboard PTS!`, 'gold');
+    await LAN.refreshMe();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+window.fillOrder = async id => {
+  try { F = await LAN.api('/api/farm/order', { orderId: id }); lastFetchAt = Date.now(); render(); LAN.toast('📦 Order delivered! Points awarded!', 'gold'); await LAN.refreshMe(); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+window.buyUp = async k => {
+  try { F = await LAN.api('/api/farm/upgrade', { upgrade: k }); lastFetchAt = Date.now(); render(); LAN.toast('🚜 Upgrade installed!'); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+window.helpNeighbor = async id => {
+  try { F = await LAN.api('/api/farm/water-neighbor', { targetId: id }); lastFetchAt = Date.now(); render(); LAN.toast('💧 Watered friend\'s farm! +4 PTS & +20g!', 'gold'); await LAN.refreshMe(); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+LAN.onAuth(loadFarm);
+LAN.refreshMe().then(loadFarm);
+setInterval(() => { if (F) render(); }, 1000);
+setInterval(() => { if (LAN.me) loadFarm(); }, 25000);
+</script>
+</body>
+</html>

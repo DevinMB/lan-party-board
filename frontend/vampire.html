@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Vampire Wars · OMACON LAN</title>
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/shared.css?v=5">
+<style>
+.hub3 { display: grid; grid-template-columns: 210px minmax(0, 1fr) 295px; gap: 16px; align-items: start; }
+.nav-rail {
+  padding: 12px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--card-bg); box-shadow: var(--card-shadow);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.nav-title { font-family: var(--head-font); font-size: 11px; color: #ff6b8b; padding: 4px 8px 8px; letter-spacing: .06em; }
+.v-tab {
+  display: flex; align-items: center; justify-content: space-between; width: 100%;
+  padding: 9px 10px; border-radius: 7px; font-size: 13px; font-weight: 700; color: var(--fg);
+  background: transparent; border: 1px solid transparent; cursor: pointer; text-align: left;
+  transition: background .15s, border-color .15s;
+}
+.v-tab:hover { background: rgba(255,46,99,.1); }
+.v-tab.on { background: rgba(255,46,99,.22); border-color: rgba(255,46,99,.6); color: #fff; }
+.v-tab .n-sub { font-size: 11px; color: var(--muted); font-weight: 600; }
+.v-tab.on .n-sub { color: #ffd4e0; }
+.vault-foot {
+  margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--border);
+  font-size: 12px; display: flex; flex-direction: column; gap: 6px;
+}
+
+.vitals-strip {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px;
+}
+.v-chip {
+  padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--card-bg); box-shadow: var(--card-shadow);
+}
+.v-chip .vk { font-size: 10px; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+.v-chip .vv { font-size: 16px; font-weight: 700; margin-top: 2px; }
+.v-chip .bar { height: 4px; border-radius: 99px; background: rgba(255,255,255,.1); margin-top: 5px; overflow: hidden; }
+.v-chip .bar > div { height: 100%; border-radius: 99px; transition: width .25s ease; }
+
+.v-row {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 11px 12px; border-radius: 8px; border: 1px solid var(--border);
+  background: rgba(255,255,255,.03); margin-bottom: 9px;
+}
+.v-row:last-child { margin-bottom: 0; }
+.v-row.locked { opacity: .62; }
+
+.right-rail { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.xp-track { height: 7px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; margin-bottom: 12px; }
+.xp-fill { height: 100%; background: linear-gradient(90deg, #ff2bd6, #ffb020); transition: width .25s ease; }
+.sp-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 9px; border-radius: 6px; background: rgba(255,255,255,.035);
+  border: 1px solid var(--border); margin-bottom: 6px; font-size: 12px;
+}
+.sp-row:last-child { margin-bottom: 0; }
+.rival-row {
+  display: flex; align-items: center; gap: 9px; padding: 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+.rival-row:last-child { border-bottom: 0; padding-bottom: 0; }
+
+@media (max-width: 1060px) {
+  .hub3 { grid-template-columns: 195px minmax(0, 1fr); }
+  .right-rail { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+}
+@media (max-width: 720px) {
+  .hub3 { grid-template-columns: 1fr; }
+  .vitals-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div id="auth-gate" class="card" hidden>
+    <h2>🧛 Vampire Wars (Mafia Wars LAN RPG)</h2>
+    <p class="muted">Sign in to build your Blood empire, recruit a Coven, ambush LAN rivals, and collect Hitlist bounties!</p>
+    <button class="btn hot" onclick="LAN.openAuthModal('login')">🔑 Sign In / Register</button>
+  </div>
+
+  <div id="vamp-app" hidden>
+    <div id="nr-banner" class="nr-banner" hidden></div>
+    <div class="hub3">
+      <!-- Left Vertical Navigation & Empire Summary -->
+      <aside class="nav-rail">
+        <div class="nav-title">🧛 VAMPIRE WARS</div>
+        <button type="button" class="v-tab on" data-tab="missions"><span>🦇 Missions</span><span class="n-sub" id="cnt-missions">0 open</span></button>
+        <button type="button" class="v-tab" data-tab="fight"><span>⚔️ Fight &amp; Coven</span><span class="n-sub" id="cnt-rivals">0</span></button>
+        <button type="button" class="v-tab" data-tab="minions"><span>🏙 Minions</span><span class="n-sub" id="cnt-inc">0/hr</span></button>
+        <button type="button" class="v-tab" data-tab="abilities"><span>🩸 Abilities</span><span class="n-sub" id="cnt-ab">0</span></button>
+        <button type="button" class="v-tab" data-tab="vault"><span>🏦 Vault &amp; Hitlist</span><span class="n-sub" id="cnt-hit">0</span></button>
+
+        <div class="vault-foot">
+          <div class="row"><span class="muted">🩸 Blood</span><span class="spacer"></span><b style="color:#ff5a7a" id="f-blood">0</b></div>
+          <div class="row"><span class="muted">🏦 Vault</span><span class="spacer"></span><b id="f-vault">0</b></div>
+          <div class="row"><span class="muted">⚔️ Power</span><span class="spacer"></span><b id="s-pow">0 / 0</b></div>
+          <div class="row"><span class="muted">👥 Coven</span><span class="spacer"></span><span><b id="s-cov">1</b> · <span id="s-wl">0W-0L</span></span></div>
+        </div>
+      </aside>
+
+      <!-- Center Vitals Strip + Active Tab Content -->
+      <div style="min-width:0">
+        <div class="vitals-strip">
+          <div class="v-chip">
+            <div class="vk">⚡ Energy (+1/60s)</div>
+            <div class="vv" style="color:#00d8ff" id="s-en">0 / 0</div>
+            <div class="bar"><div id="b-en" style="width:0%;background:#00d8ff"></div></div>
+          </div>
+          <div class="v-chip">
+            <div class="vk">🔥 Rage (+1/2m)</div>
+            <div class="vv" style="color:#ffb020" id="s-rage">0 / 0</div>
+            <div class="bar"><div id="b-rage" style="width:0%;background:#ffb020"></div></div>
+          </div>
+          <div class="v-chip">
+            <div class="vk">❤️ Health</div>
+            <div class="vv" style="color:#7dff7d" id="s-hp">0 / 0</div>
+            <div class="bar"><div id="b-hp" style="width:0%;background:#5ad25a"></div></div>
+          </div>
+          <div class="v-chip">
+            <div class="vk">🩸 Unbanked</div>
+            <div class="vv" style="color:#ff5a7a" id="s-blood">0</div>
+            <div class="small muted">Vault: <b id="s-vault">0</b></div>
+          </div>
+        </div>
+
+        <section id="tab-missions" class="card">
+          <div class="row" style="margin-bottom:12px">
+            <h2 style="margin:0">🦇 Night Missions</h2>
+            <span class="spacer"></span>
+            <span class="badge gold">Earn Blood + XP + Wallboard PTS</span>
+          </div>
+          <div id="missions-list"></div>
+        </section>
+
+        <section id="tab-fight" class="card" hidden>
+          <div class="row" style="margin-bottom:10px">
+            <h2 style="margin:0">⚔️ LAN Rival Vampires</h2>
+            <span class="spacer"></span>
+            <span class="small muted">1 Rage to Attack &amp; Loot Unbanked Blood</span>
+          </div>
+          <div id="rivals-list"></div>
+          <h3 style="margin-top:16px">👹 NPC Elder Rivals</h3>
+          <div id="npc-list"></div>
+          <h3 style="margin-top:16px">📜 Recent Combat Log</h3>
+          <div id="logs-list" class="small"></div>
+        </section>
+
+        <section id="tab-minions" class="card" hidden>
+          <div class="row" style="margin-bottom:10px">
+            <h2 style="margin:0">🏙 Passive Blood Minions</h2>
+            <span class="spacer"></span>
+            <span class="badge gold">Bulk x10 saves 10%</span>
+          </div>
+          <div id="minions-list"></div>
+        </section>
+
+        <section id="tab-abilities" class="card" hidden>
+          <div class="row" style="margin-bottom:10px">
+            <h2 style="margin:0">🩸 Vampire Abilities</h2>
+            <span class="spacer"></span>
+            <span class="small muted">Auto-equipped in combat · Tier III max</span>
+          </div>
+          <div id="abilities-list"></div>
+        </section>
+
+        <section id="tab-vault" class="card" hidden>
+          <div class="grid-2">
+            <div>
+              <h2>🏦 Blood Vault</h2>
+              <p class="small muted" style="margin-top:0">10% deposit fee. Vault Blood is protected from PvP loot.</p>
+              <div class="row" style="margin-bottom:10px">
+                <input class="inp" id="vault-amt" type="number" min="1" placeholder="Amount of Blood" style="flex:1">
+                <button class="btn hot sm" onclick="vaultDo('deposit')">Deposit</button>
+                <button class="btn ghost sm" onclick="vaultDo('withdraw')">Withdraw</button>
+              </div>
+            </div>
+            <div>
+              <h2>🎯 Hitlist Bounties</h2>
+              <p class="small muted" style="margin-top:0">Blood loot + 10 Wallboard PTS to whoever eliminates the target.</p>
+              <div class="row" style="margin-bottom:10px">
+                <select class="sel" id="bounty-target" style="flex:1"></select>
+                <input class="inp" id="bounty-amt" type="number" min="200" value="250" style="width:100px">
+                <button class="btn danger sm" id="btn-bounty">Post</button>
+              </div>
+              <div id="hitlist-box"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Progression, Skills, Empire Actions & Active Rivals -->
+      <aside class="right-rail">
+        <section class="card" id="prog-card" style="border-color:rgba(255,212,71,.45)">
+          <div class="row" style="margin-bottom:8px">
+            <b style="color:#fff" id="v-lv-badge">LV 1 · XP 0/100</b>
+            <span class="spacer"></span>
+            <span class="badge gold" id="v-sp-badge">⭐ 0 SP</span>
+          </div>
+          <div class="xp-track"><div class="xp-fill" id="b-xp" style="width:0%"></div></div>
+
+          <div id="sp-card">
+            <div class="sp-row"><span>Attack Power (+3)</span><button class="btn sm gold" onclick="spendSp('atk')">1 SP</button></div>
+            <div class="sp-row"><span>Defense Power (+3)</span><button class="btn sm gold" onclick="spendSp('defense')">1 SP</button></div>
+            <div class="sp-row"><span>Max Energy (+5)</span><button class="btn sm gold" onclick="spendSp('energy')">1 SP</button></div>
+            <div class="sp-row"><span>Max Health (+20)</span><button class="btn sm gold" onclick="spendSp('hp')">1 SP</button></div>
+            <div class="sp-row"><span>Max Rage (+1)</span><button class="btn sm hot" onclick="spendSp('rage')">2 SP</button></div>
+          </div>
+          <div id="sp-empty" class="small muted" hidden>Level up from missions &amp; duels to earn Skill Points.</div>
+        </section>
+
+        <section class="card">
+          <h2 style="margin:0 0 10px;font-size:13px">🩸 Empire Actions</h2>
+          <button class="btn gold sm" id="btn-collect" style="width:100%;margin-bottom:8px">🩸 Collect Income (+0)</button>
+          <button class="btn danger sm" id="btn-heal" style="width:100%">💉 Heal Clinic</button>
+        </section>
+
+        <section class="card">
+          <div class="row" style="margin-bottom:8px">
+            <h2 style="margin:0;font-size:13px">⚔️ Active Rivals</h2>
+            <span class="spacer"></span>
+            <span class="small muted" id="rivals-sub">0 online</span>
+          </div>
+          <div id="quick-rivals"></div>
+        </section>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<script src="/assets/shared.js?v=5"></script>
+<script>
+LAN.mountNav('/vampire');
+
+let V = null;
+let curTab = 'missions';
+
+function switchTab(tab) {
+  curTab = tab;
+  document.querySelectorAll('.v-tab').forEach(x => x.classList.toggle('on', x.dataset.tab === tab));
+  ['missions','fight','minions','abilities','vault'].forEach(t => {
+    document.getElementById('tab-' + t).hidden = t !== curTab;
+  });
+}
+
+document.querySelectorAll('.v-tab').forEach(b => {
+  b.onclick = () => switchTab(b.dataset.tab);
+});
+
+async function loadVamp() {
+  if (!LAN.me) {
+    document.getElementById('auth-gate').hidden = false;
+    document.getElementById('vamp-app').hidden = true;
+    return;
+  }
+  document.getElementById('auth-gate').hidden = true;
+  document.getElementById('vamp-app').hidden = false;
+  try { V = await LAN.api('/api/vampire/state'); render(); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+}
+
+function pct(a, b) { return Math.max(0, Math.min(100, b > 0 ? Math.round(a / b * 100) : 0)); }
+
+function render() {
+  if (!V) return;
+  LAN.renderNightRuleBanner(document.getElementById('nr-banner'), V.nightRules, 'vampire');
+  const v = V.vampire;
+  document.getElementById('v-lv-badge').textContent = `LV ${v.level} · XP ${v.xp}/${v.nextXp}`;
+  document.getElementById('b-xp').style.width = pct(v.xp, v.nextXp) + '%';
+
+  const spb = document.getElementById('v-sp-badge');
+  spb.textContent = `⭐ ${v.skillPoints} SP`;
+  spb.className = 'badge ' + (v.skillPoints > 0 ? 'gold' : '');
+  document.getElementById('sp-card').hidden = v.skillPoints <= 0;
+  document.getElementById('sp-empty').hidden = v.skillPoints > 0;
+  document.querySelectorAll('#sp-card button').forEach(btn => {
+    const need = btn.textContent.includes('2') ? 2 : 1;
+    btn.disabled = v.skillPoints < need;
+  });
+
+  document.getElementById('s-blood').textContent = LAN.fmt(v.blood);
+  document.getElementById('f-blood').textContent = LAN.fmt(v.blood);
+  document.getElementById('s-vault').textContent = LAN.fmt(v.vaultBlood);
+  document.getElementById('f-vault').textContent = LAN.fmt(v.vaultBlood);
+  document.getElementById('s-en').textContent = `${v.energy} / ${v.maxEnergy}`;
+  document.getElementById('b-en').style.width = pct(v.energy, v.maxEnergy) + '%';
+  document.getElementById('s-rage').textContent = `${v.rage} / ${v.maxRage}`;
+  document.getElementById('b-rage').style.width = pct(v.rage, v.maxRage) + '%';
+  document.getElementById('s-hp').textContent = `${v.hp} / ${v.maxHp}`;
+  document.getElementById('b-hp').style.width = pct(v.hp, v.maxHp) + '%';
+  document.getElementById('s-pow').textContent = `${v.effectiveAtk} / ${v.effectiveDef}`;
+  document.getElementById('s-cov').textContent = 1 + (v.covenIds || []).length;
+  document.getElementById('s-wl').textContent = `${v.wins}W-${v.losses}L`;
+
+  // Sidebar live counters
+  const openMissions = Object.values(V.missions).filter(m => v.level >= m.minLv).length;
+  document.getElementById('cnt-missions').textContent = `${openMissions} open`;
+  document.getElementById('cnt-rivals').textContent = String((V.rivals || []).length);
+  document.getElementById('cnt-inc').textContent = `${LAN.fmt(v.incomeHr)}/hr`;
+  const ownedAb = Object.values(v.abilities || {}).filter(t => t > 0).length;
+  document.getElementById('cnt-ab').textContent = `${ownedAb}/${Object.keys(V.abilities || {}).length}`;
+  document.getElementById('cnt-hit').textContent = String((V.hitlist || []).length);
+
+  const cb = document.getElementById('btn-collect');
+  cb.textContent = `🩸 Collect Income (+${LAN.fmt(v.pendingIncome)})`;
+  cb.disabled = v.pendingIncome <= 0;
+  const hb = document.getElementById('btn-heal');
+  hb.textContent = v.hp >= v.maxHp ? '💉 Heal Clinic (Full HP)' : '💉 Heal Clinic';
+  hb.disabled = v.hp >= v.maxHp;
+
+  // Missions
+  document.getElementById('missions-list').innerHTML = Object.entries(V.missions).map(([k, m]) => {
+    const locked = v.level < m.minLv;
+    return `<div class="v-row ${locked ? 'locked' : ''}">
+      <span class="emo" style="font-size:28px">${m.icon}</span>
+      <div style="flex:1;min-width:180px">
+        <b style="color:#fff">${LAN.esc(m.name)}</b> <span class="badge">⚡ ${m.energy} Energy</span>
+        <div class="small muted" style="margin-top:3px">Loot: ${m.bloodMin}-${m.bloodMax} Blood · +${m.xp} XP · <b style="color:var(--accent2)">+${m.pts} Wallboard PTS</b></div>
+      </div>
+      <button class="btn ${locked ? 'ghost' : 'hot'} sm" ${locked || v.energy < m.energy ? 'disabled' : ''} onclick="runMission('${k}')">${locked ? '🔒 Lv ' + m.minLv : 'Execute'}</button>
+    </div>`;
+  }).join('');
+
+  // Quick rivals sidebar
+  const rivals = V.rivals || [];
+  document.getElementById('rivals-sub').textContent = `${rivals.length} online`;
+  document.getElementById('quick-rivals').innerHTML = rivals.length ? rivals.slice(0, 4).map(r => `
+    <div class="rival-row">
+      <span class="emo" style="font-size:22px">${LAN.esc(r.emoji)}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${LAN.esc(r.tag)} <span class="badge red">LV ${r.level}</span></div>
+        <div class="small muted">${LAN.fmt(r.unbankedBlood)} Blood unbanked</div>
+      </div>
+      <button class="btn danger sm" ${v.rage < 1 ? 'disabled' : ''} onclick="attack('${r.id}')">Duel</button>
+    </div>
+  `).join('') : '<div class="small muted">Other LAN vampires appear here once they join!</div>';
+
+  // Full Rivals tab
+  document.getElementById('rivals-list').innerHTML = rivals.length ? rivals.map(r => `
+    <div class="v-row">
+      <span class="emo" style="font-size:26px">${LAN.esc(r.emoji)}</span>
+      <div style="flex:1;min-width:160px">
+        <b>${LAN.esc(r.tag)}</b> <span class="badge red">LV ${r.level}</span> ${r.inCoven ? '<span class="badge purple">COVEN ALLY</span>' : ''}
+        <div class="small muted">Unbanked: ${LAN.fmt(r.unbankedBlood)} Blood · ${r.wins}W-${r.losses}L</div>
+      </div>
+      ${!r.inCoven ? `<button class="btn ghost sm" onclick="recruit('${r.id}')">🤝 Recruit</button>` : ''}
+      <button class="btn danger sm" ${v.rage < 1 ? 'disabled' : ''} onclick="attack('${r.id}')">⚔️ Attack (1🔥)</button>
+    </div>
+  `).join('') : '<div class="small muted">Other LAN players will show up here once they open Vampire Wars!</div>';
+
+  // NPCs
+  document.getElementById('npc-list').innerHTML = V.npcs.map(n => `
+    <div class="v-row">
+      <span class="emo" style="font-size:26px">${n.emoji}</span>
+      <div style="flex:1;min-width:160px">
+        <b>${LAN.esc(n.tag)}</b> <span class="badge">Power ${n.power}</span>
+        <div class="small muted">Reward: ${LAN.fmt(n.rewardBlood)} Blood · +${n.xp} XP · +10 PTS</div>
+      </div>
+      <button class="btn danger sm" ${v.rage < 1 ? 'disabled' : ''} onclick="attack('${n.id}')">⚔️ Duel (1🔥)</button>
+    </div>
+  `).join('');
+
+  // Minions
+  document.getElementById('minions-list').innerHTML = Object.entries(V.minions).map(([k, m]) => {
+    const locked = v.level < m.minLv;
+    return `<div class="v-row ${locked ? 'locked' : ''}">
+      <span class="emo" style="font-size:28px">${m.icon}</span>
+      <div style="flex:1;min-width:160px">
+        <b>${LAN.esc(m.name)}</b> <span class="badge gold">Owned: ${m.owned}</span>
+        <div class="small muted">+${LAN.fmt(m.incomeHr)} Blood/hr each ${locked ? `· 🔒 Lv ${m.minLv}` : ''}</div>
+      </div>
+      <div class="row">
+        <button class="btn sm hot" ${locked || v.blood < m.cost1 ? 'disabled' : ''} onclick="buyMinion('${k}',1)">+1 (${LAN.fmt(m.cost1)})</button>
+        <button class="btn sm" ${locked || v.blood < m.cost5 ? 'disabled' : ''} onclick="buyMinion('${k}',5)">+5 (${LAN.fmt(m.cost5)})</button>
+        <button class="btn sm gold" ${locked || v.blood < m.cost10 ? 'disabled' : ''} onclick="buyMinion('${k}',10)">+10 (${LAN.fmt(m.cost10)})</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Abilities
+  document.getElementById('abilities-list').innerHTML = Object.entries(V.abilities).map(([k, a]) => {
+    const tier = v.abilities[k] || 0;
+    const maxed = tier >= 3;
+    const cost = Math.round(a.cost * Math.pow(2.2, tier));
+    const locked = v.level < a.minLv;
+    const catName = {off:'Offensive',def:'Defensive',mov:'Movement'}[a.cat];
+    return `<div class="v-row ${locked ? 'locked' : ''}">
+      <span class="emo" style="font-size:28px">${a.icon}</span>
+      <div style="flex:1;min-width:160px">
+        <b>${LAN.esc(a.name)}</b> <span class="badge">${catName}</span> <span class="badge purple">Tier ${tier}/3</span>
+        <div class="small muted">+${a.atk} ATK · +${a.defense} DEF ${locked ? `· 🔒 Lv ${a.minLv}` : ''}</div>
+      </div>
+      <button class="btn sm ${maxed ? 'ghost' : 'hot'}" ${locked || maxed || v.blood < cost ? 'disabled' : ''} onclick="buyAb('${k}')">${maxed ? 'MASTERED' : LAN.fmt(cost) + ' 🩸'}</button>
+    </div>`;
+  }).join('');
+
+  // Hitlist
+  document.getElementById('bounty-target').innerHTML = rivals.map(r => `<option value="${LAN.esc(r.id)}">${LAN.esc(r.tag)} (Lv ${r.level})</option>`).join('');
+  document.getElementById('hitlist-box').innerHTML = V.hitlist.length ? V.hitlist.map(h => `
+    <div class="v-row">
+      <div style="flex:1">
+        <b>🎯 ${LAN.esc(h.target_tag)}</b> <span class="small muted">posted by ${LAN.esc(h.placer_tag)}</span>
+        <div class="small" style="color:var(--accent2)">Bounty: ${LAN.fmt(h.bounty_blood)} Blood + ${h.bounty_points} PTS</div>
+      </div>
+      ${h.target_id !== LAN.me.id ? `<button class="btn danger sm" onclick="attack('${h.target_id}')">Hunt</button>` : '<span class="badge red">YOU!</span>'}
+    </div>
+  `).join('') : '<div class="small muted">No open bounties on the Hitlist.</div>';
+
+  // Logs
+  document.getElementById('logs-list').innerHTML = V.logs.length ? V.logs.map(l => `
+    <div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06)">${LAN.esc(l.summary)}</div>
+  `).join('') : '<div class="muted">No fights logged yet.</div>';
+}
+
+window.runMission = async k => {
+  try {
+    const res = await LAN.api('/api/vampire/mission', { key: k });
+    V = res; render();
+    LAN.toast(`🦇 +${res.result.blood} Blood, +${res.result.points} PTS!` + (res.result.leveled ? ' LEVEL UP!' : ''), 'gold');
+    await LAN.refreshMe();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+document.getElementById('btn-collect').onclick = async () => {
+  try { const res = await LAN.api('/api/vampire/collect', {}); V = res; render(); LAN.toast(`🩸 Collected ${LAN.fmt(res.collected)} Blood!`, 'gold'); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+document.getElementById('btn-heal').onclick = async () => {
+  try { V = await LAN.api('/api/vampire/heal', {}); render(); LAN.toast('❤️ Restored to full HP!'); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+window.buyMinion = async (k, qty) => {
+  try { V = await LAN.api('/api/vampire/minion', { key: k, qty }); render(); LAN.toast(`Recruited ${qty}x minion!`); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+window.buyAb = async k => {
+  try { V = await LAN.api('/api/vampire/ability', { key: k }); render(); LAN.toast('🩸 Ability upgraded!'); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+window.spendSp = async stat => {
+  try { V = await LAN.api('/api/vampire/skill', { stat }); render(); LAN.toast('Skill upgraded!'); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+window.recruit = async id => {
+  try { V = await LAN.api('/api/vampire/coven', { targetId: id }); render(); LAN.toast('🤝 Joined Covens! Combat power boosted!', 'gold'); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+window.attack = async id => {
+  try {
+    const res = await LAN.api('/api/vampire/fight', { targetId: id });
+    V = res; render();
+    LAN.toast(res.outcome.summary, res.outcome.won ? 'gold' : 'err');
+    await LAN.refreshMe();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+window.vaultDo = async action => {
+  const amt = Number(document.getElementById('vault-amt').value);
+  try { V = await LAN.api('/api/vampire/vault', { action, amount: amt }); document.getElementById('vault-amt').value = ''; render(); LAN.toast(`Vault ${action} complete!`); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+document.getElementById('btn-bounty').onclick = async () => {
+  const targetId = document.getElementById('bounty-target').value;
+  const amount = Number(document.getElementById('bounty-amt').value);
+  if (!targetId) return LAN.toast('No rival players yet!', 'err');
+  try { V = await LAN.api('/api/vampire/bounty', { targetId, amount }); render(); LAN.toast('🎯 Bounty posted to the TV!', 'gold'); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+LAN.onAuth(loadVamp);
+LAN.refreshMe().then(loadVamp);
+setInterval(() => { if (LAN.me) loadVamp(); }, 20000);
+</script>
+</body>
+</html>

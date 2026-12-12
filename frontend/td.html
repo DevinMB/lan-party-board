@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05070b">
+<title>Tower Defense</title>
+<link rel="stylesheet" href="/assets/fonts.css">
+<style>
+:root{--bg:#0a0503;--text:#f5e9e1;--muted:#a08a7d;--accent:#ff7a1a;--gold:#ffb020;--line:rgba(255,140,60,.25);
+  --font:'Chakra Petch','DejaVu Sans',sans-serif;--emoji:'Noto Color Emoji','Apple Color Emoji','Segoe UI Emoji',sans-serif;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:var(--font);overflow:hidden;overscroll-behavior:none}
+body{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button,input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.emo{font-family:var(--emoji)}
+.btn{height:48px;padding:0 18px;border-radius:4px;border:1px solid var(--accent);background:rgba(0,0,0,.5);font-weight:700;font-size:16px;letter-spacing:.08em;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+.btn:active{transform:scale(.96)}
+.btn.hot{background:var(--accent);color:#001218}
+.btn.ghost{border-color:rgba(230,237,245,.25)}
+.btn:disabled{opacity:.35}
+
+/* join screen (same look as Blob Arena) */
+#join{position:fixed;inset:0;overflow-y:auto;display:flex;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 16px 24px;
+  background:linear-gradient(rgba(94,170,255,.05) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(94,170,255,.05) 1px,transparent 1px) 0 0/48px 48px,
+  radial-gradient(ellipse 120% 55% at 50% 110%,rgba(255,80,0,.45),transparent 70%),radial-gradient(ellipse 90% 60% at 50% 0%,#2a0d05,transparent 70%),var(--bg)}
+#join::before{content:'';position:fixed;left:0;right:0;bottom:0;height:42vh;pointer-events:none;z-index:-1;
+  background:radial-gradient(ellipse 18% 70% at 12% 100%,#ff5a00 0,transparent 70%),radial-gradient(ellipse 14% 80% at 34% 100%,#ffb020 0,transparent 70%),
+  radial-gradient(ellipse 20% 65% at 58% 100%,#ff3d00 0,transparent 70%),radial-gradient(ellipse 15% 85% at 80% 100%,#ff9a1a 0,transparent 70%),
+  radial-gradient(ellipse 18% 60% at 98% 100%,#ff4400 0,transparent 70%);filter:blur(18px);opacity:.55;animation:flick 1.6s ease-in-out infinite alternate}
+@keyframes flick{0%{transform:scaleY(1) translateY(0);opacity:.5}35%{transform:scaleY(1.12) translateY(-2%);opacity:.65}70%{transform:scaleY(.94);opacity:.48}100%{transform:scaleY(1.08) translateY(-1%);opacity:.6}}
+.card{width:100%;max-width:440px;display:flex;flex-direction:column;gap:18px;user-select:text}
+.top{display:flex;justify-content:space-between;align-items:center}
+.top a{color:var(--muted);text-decoration:none;font-size:16px;letter-spacing:.1em}
+h1{margin:6px 0 0;font-size:36px;letter-spacing:.18em;font-weight:700;line-height:1.1;
+  background:linear-gradient(90deg,#fff3c4,#ffb020 40%,#ff5a00 75%,#ff2e2e);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 14px rgba(255,90,0,.55))}
+.sub{color:var(--muted);font-size:16px;line-height:1.4}
+#status{font-size:15px;color:var(--gold);letter-spacing:.06em;min-height:1.2em}
+label{font-size:13px;letter-spacing:.25em;color:var(--muted);font-weight:700}
+.inp{width:100%;height:56px;padding:0 14px;border-radius:4px;border:1px solid rgba(230,237,245,.3);background:rgba(0,0,0,.55);font-size:22px;font-weight:700;margin-top:8px}
+.inp:focus{outline:none;border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{height:38px;padding:0 12px;border-radius:19px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:16px;cursor:pointer}
+.chip.on{border-color:var(--accent);background:rgba(0,216,255,.16);box-shadow:0 0 0 1px var(--accent);font-weight:700}
+.chips .none{color:var(--muted);font-size:15px;line-height:1.5}
+.chips .none a{color:var(--accent)}
+.chip .emo{margin-right:4px}
+.sw{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:10px}
+.sw button{aspect-ratio:1;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
+.sw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--bg),0 0 16px currentColor}
+#play{height:64px;font-size:22px;letter-spacing:.2em}
+.how{font-size:15px;color:var(--muted);line-height:1.6;border-top:1px solid var(--line);padding-top:14px}
+.how b{color:var(--text)}
+#err{color:#ff6b6b;font-weight:700;min-height:1.2em}
+
+/* game */
+#game{position:fixed;inset:0;display:flex;flex-direction:column}
+.hud{display:flex;align-items:center;gap:8px;padding:max(8px,env(safe-area-inset-top)) 10px 8px;background:rgba(9,13,19,.95);border-bottom:1px solid var(--line)}
+.hud .s{display:flex;flex-direction:column;min-width:0}
+.hud .k{font-size:10px;letter-spacing:.2em;color:var(--muted)}
+.hud .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+#gold{color:var(--gold)} #lives{color:#ff5a7a}
+.hud .grow{flex:1}
+#quit{width:40px;height:40px;padding:0;font-size:16px}
+#nextbtn{height:40px;padding:0 10px;font-size:13px}
+#stage{flex:1;position:relative;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.bar{padding:8px 8px max(8px,env(safe-area-inset-bottom));background:rgba(9,13,19,.95);border-top:1px solid var(--line)}
+#palette{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tw{height:62px;border-radius:4px;border:1px solid var(--line);background:rgba(255,255,255,.04);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;touch-action:manipulation;padding:0}
+.tw .emo{font-size:22px;line-height:1}
+.tw .n{font-size:11px;letter-spacing:.1em;font-weight:700}
+.tw .c{font-size:12px;color:var(--gold);font-weight:700}
+.tw.on{border-color:var(--accent);background:rgba(0,216,255,.16);box-shadow:0 0 0 1px var(--accent)}
+.tw.poor .c{color:#ff6b6b}
+#sel{display:flex;align-items:center;gap:8px}
+#sel .info{flex:1;min-width:0;font-size:14px;line-height:1.3}
+#sel .info b{font-size:16px}
+#sel .btn{height:52px;padding:0 12px;font-size:14px}
+.hint{font-size:12px;color:var(--muted);text-align:center;margin-top:6px;letter-spacing:.06em}
+.ov{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,7,11,.6);pointer-events:none}
+.box{pointer-events:auto;width:100%;max-width:360px;background:rgba(9,13,19,.95);border:1px solid var(--gold);border-radius:4px;padding:22px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.6)}
+.box h2{margin:0 0 6px;font-size:24px;letter-spacing:.16em}
+.box p{margin:0 0 14px;color:var(--muted);font-size:16px}
+#res{margin:12px 0;text-align:left;font-size:17px}
+.lr{display:flex;align-items:center;gap:8px;height:28px;white-space:nowrap}
+.lr .d{width:10px;height:10px;border-radius:50%;flex:none}
+.lr .n{flex:1;overflow:hidden;text-overflow:ellipsis}
+.lr .m{color:var(--gold);font-variant-numeric:tabular-nums}
+.banner{position:fixed;left:50%;top:max(80px,calc(env(safe-area-inset-top) + 70px));transform:translateX(-50%);pointer-events:none;z-index:10;
+  padding:10px 18px;border-radius:4px;background:rgba(9,13,19,.95);border:1px solid var(--gold);color:var(--gold);font-weight:700;font-size:16px;
+  letter-spacing:.06em;white-space:nowrap;box-shadow:0 0 30px rgba(255,176,32,.35);animation:ban 3.2s ease forwards}
+.banner.warn{border-color:#ff6b6b;color:#ff6b6b;box-shadow:none}
+/* season 2 */
+.s2{display:inline-block;margin-top:8px;padding:3px 10px;border-radius:3px;font-size:14px;letter-spacing:.2em;font-weight:700;color:#1a0500;
+  background:linear-gradient(90deg,#ffe14d,#ff7a00,#ff2e2e);box-shadow:0 0 18px rgba(255,90,0,.6);animation:flick 1.2s ease-in-out infinite alternate}
+/* desktop: palette in a sidebar so the big maps get the whole height */
+@media (min-width:900px){
+  #game{display:grid;grid-template:"hud hud" auto "meta meta" auto "stage bar" 1fr / 1fr 300px}
+  .hud{grid-area:hud} #meta{grid-area:meta} #stage{grid-area:stage}
+  .bar{grid-area:bar;border-top:0;border-left:1px solid var(--line);overflow-y:auto;padding:12px}
+  #palette{grid-template-columns:1fr 1fr!important;gap:8px}
+  .tw{height:84px;position:relative} .tw .emo{font-size:28px} .tw .n{font-size:12px;letter-spacing:.1em} .tw .c{font-size:14px}
+  .tw .k{position:absolute;left:6px;top:4px;font-size:11px;color:var(--muted)}
+  #sel{flex-direction:column;align-items:stretch} #sel .btn{width:100%}
+  .hint{margin-top:12px;font-size:13px;line-height:1.5}
+}
+.tw .k{display:none} @media (min-width:900px){ .tw .k{display:block} }
+.new{font-size:15px;line-height:1.55;border:1px solid rgba(255,176,32,.45);border-radius:4px;padding:10px 12px;background:rgba(255,176,32,.06)}
+.new b{color:var(--gold)}
+.new ul{margin:4px 0 0;padding-left:18px}
+#palette{grid-template-columns:repeat(8,1fr)}
+.tw .n{font-size:9px;letter-spacing:.04em}
+#meta{display:flex;gap:8px;align-items:center;padding:4px 10px;font-size:12px;color:var(--muted);letter-spacing:.06em;background:rgba(9,13,19,.95);border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden}
+#meta .emo{font-size:14px}
+#meta .rel{margin-left:auto;font-size:15px;overflow:hidden;text-overflow:ellipsis}
+#meta .rel b{font-family:var(--font);font-size:10px;color:var(--gold)}
+#relic{position:fixed;left:50%;bottom:max(130px,calc(env(safe-area-inset-bottom) + 120px));transform:translateX(-50%);width:min(560px,calc(100vw - 20px));z-index:5;
+  background:rgba(9,13,19,.95);border:1px solid var(--gold);border-radius:6px;padding:10px;box-shadow:0 0 40px rgba(255,176,32,.3);animation:pickin .3s ease}
+@keyframes pickin{from{opacity:0;transform:translate(-50%,20px)}}
+#relic h3{margin:0 0 8px;font-size:14px;letter-spacing:.22em;color:var(--gold);text-align:center}
+#relic .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#relic button{min-height:112px;border-radius:5px;border:1px solid var(--line);background:rgba(255,255,255,.05);padding:8px 6px;cursor:pointer;touch-action:manipulation;
+  display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+#relic button:active{background:rgba(255,176,32,.25);border-color:var(--gold)}
+#relic .i{font-size:30px;line-height:1.1}
+#relic .n{font-weight:700;font-size:14px}
+#relic .d{font-size:12px;color:var(--muted);line-height:1.25}
+#relic .lv{font-size:11px;color:var(--gold);letter-spacing:.12em}
+#relic .bar{height:3px;margin-top:8px;background:var(--gold);transform-origin:left}
+.banner.cash{white-space:normal;max-width:92vw;text-align:center;border-color:var(--gold);color:var(--gold);font-size:17px;box-shadow:0 0 36px rgba(255,176,32,.55)}
+#gold.flash{animation:goldflash 1.2s ease}
+@keyframes goldflash{0%,40%{color:#fff;text-shadow:0 0 14px var(--gold);transform:scale(1.25)}100%{transform:scale(1)}}
+.banner.good{border-color:#b06bff;color:#d6b8ff;box-shadow:0 0 30px rgba(176,107,255,.4)}
+@keyframes ban{0%{opacity:0;transform:translate(-50%,-12px)}10%,85%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
+</style>
+</head>
+<body>
+<div id="join">
+  <form class="card" id="f" autocomplete="off">
+    <div class="top"><a href="/">← LAN HUB</a><span id="status"></span></div>
+    <div><h1>TOWER DEFENSE</h1><span class="s2">🔥 SEASON 3 · FIRE</span><div class="sub" style="margin-top:8px">Everyone defends the same base together. Build towers along the paths and don't let anything through. Lives are shared.</div></div>
+    <div class="new"><b>🔥 NEW IN SEASON 3: FIRE</b><ul>
+      <li><b>Huge maps, more lanes:</b> 🌋 Inferno (19×30, 4 entrances), 🏔️ Caldera (17×26, 3 entrances) and 🔥 Ashlands (23×23, 4 lanes spiralling in to a base in the middle).</li>
+      <li><b>🔥 Flamer:</b> a cheap short-range tower that sets enemies on fire. Burns ignore armor.</li>
+      <li><b>Phoenix:</b> a new enemy that comes back once at half health. Finish it twice.</li>
+      <li><b>🔥 Napalm relic:</b> your Flamers burn 50% hotter and longer.</li>
+      <li><b>🪚 Buzzsaw:</b> saw blades orbit the tower and shred everything they pass through. Every cut strips armor for good, and each upgrade adds a blade. The 🪚 Serrated Edge relic adds another.</li>
+      <li><b>+10% cash</b> from kills and wave bonuses.</li>
+      <li><b>Keyboard:</b> 1–8 pick a tower, U upgrades, S sells, Esc cancels. You also get 25 seconds to build before wave 1, and more lives on the big maps.</li>
+    </ul></div>
+    <div><label>PICK YOUR GAMER TAG</label><input type="hidden" id="name">
+      <div class="chips" id="chips"></div></div>
+    <div><label>COLOR</label><div class="sw" id="sw"></div></div>
+    <div id="err"></div>
+    <div id="nr-join" hidden style="padding:8px 10px;border-radius:6px;border:1px solid rgba(255,227,110,.5);background:rgba(255,227,110,.09);font-size:13px"></div>
+    <button class="btn hot" id="play">DEFEND</button>
+    <div class="how">Pick a tower at the bottom, then <b>tap an empty square</b> to build it. <b>Tap your tower</b> to upgrade or sell it.
+      Kills earn you gold, and every cleared wave pays everyone. You get <b>1 leaderboard point per 100 damage</b> your towers deal.</div>
+  </form>
+</div>
+
+<div id="game" hidden>
+  <div class="hud">
+    <button class="btn ghost" id="quit" title="Leave">✕</button>
+    <div class="s"><span class="k">WAVE</span><span class="v" id="wave">0</span></div>
+    <div class="s"><span class="k">LIVES</span><span class="v" id="lives">20</span></div>
+    <div class="s"><span class="k">GOLD</span><span class="v" id="gold">0</span></div>
+    <div class="s"><span class="k">POINTS</span><span class="v" id="pts">0</span></div>
+    <span class="grow"></span>
+    <button class="btn" id="nextbtn" hidden>▶ <span id="nextin"></span></button>
+  </div>
+  <div id="meta"><span id="mapname"></span><span id="muts"></span><span id="nr-meta" style="color:#ffe36e;font-weight:700"></span><span class="rel" id="rels"></span></div>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div id="relic" hidden><h3>RELIC · PICK ONE</h3><div class="opts" id="ropts"></div><div class="bar" id="rbar"></div></div>
+  <div class="bar">
+    <div id="palette"></div>
+    <div id="sel" hidden></div>
+    <div class="hint" id="hint">Pick a tower, then tap an empty square</div>
+  </div>
+  <div class="ov" id="over" hidden><div class="box"><h2>BASE OVERRUN</h2><p id="over-wave"></p><div id="res"></div><p id="over-map" style="color:var(--accent);font-weight:700"></p><p id="over-next"></p></div></div>
+  <div class="ov" id="conn" hidden><div class="box"><h2>CONNECTING…</h2><p id="conn-msg">Hang tight</p><button class="btn ghost" id="leave2">LEAVE</button></div></div>
+</div>
+
+<script>
+"use strict";
+const COLORS = ['#00d8ff','#ff2e63','#ffb020','#7dff6a','#b06bff','#ff7ad9','#25e8b0','#ff7a00','#5b8cff','#ffe14d','#ff4d4d','#9cff2e']; // keep in sync with game.py
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }};
+
+/* ---------- join screen ---------- */
+let color = +(store.get('blob.color') ?? Math.floor(Math.random() * COLORS.length)) % COLORS.length;
+$('sw').innerHTML = COLORS.map((c, i) => `<button type="button" data-i="${i}" style="background:${c};color:${c}"></button>`).join('');
+const paintSwatches = () => $('sw').querySelectorAll('button').forEach(b => b.classList.toggle('on', +b.dataset.i === color));
+$('sw').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ color = +b.dataset.i; paintSwatches(); } });
+paintSwatches();
+const paintChips = () => $('chips').querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.tag === $('name').value));
+$('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b){ $('name').value = b.dataset.tag; $('err').textContent = ''; paintChips(); } });
+function renderTags(players){   // only gamer tags that exist on the board can play
+  if (!players.length){ $('chips').innerHTML = '<div class="none">No gamer tags on the board yet. <a href="/">Add yours on the board</a>, then come back.</div>'; return; }
+  if (!players.some(p => p.tag === $('name').value)){
+    const saved = players.find(p => p.tag.toLowerCase() === (store.get('blob.name') || '').toLowerCase());
+    $('name').value = saved ? saved.tag : '';
+  }
+  $('chips').innerHTML = players.map(p => `<button type="button" class="chip" data-tag="${esc(p.tag)}"><span class="emo">${esc(p.emoji)}</span>${esc(p.tag)}</button>`).join('');
+  paintChips();
+}
+let authMe = null;
+async function lobbyInfo(){
+  if (!$('join').hidden) try{
+    const [s, am] = await Promise.all([
+      (await fetch('/api/state', {cache:'no-store'})).json(),
+      (await fetch('/api/auth/me', {cache:'no-store'})).json().catch(() => ({user:null})),
+    ]);
+    authMe = am.user;
+    if (authMe){
+      $('name').value = authMe.tag;
+      if (typeof authMe.colorIdx === 'number'){ color = authMe.colorIdx % COLORS.length; paintSwatches(); }
+    }
+    renderTags(s.players);
+    const t = s.td;
+    $('status').textContent = t.phase === 'play' ? `● ${t.map || ''} · WAVE ${t.wave} · ${t.players.length} DEFENDING` : t.phase === 'over' ? '● NEW GAME SOON' : 'NOBODY DEFENDING';
+    const tnr = s.gameMutators && s.gameMutators.td;
+    const nj = $('nr-join');
+    if (tnr && tnr.stackDepth > 0){
+      nj.hidden = false;
+      nj.innerHTML = `<b style="color:#ffe36e">⚡ ${tnr.stackDepth} ACTIVE NIGHT RULE${tnr.stackDepth>1?'S':''}:</b> ${esc((tnr.badges || []).join(' · ') || tnr.stack.map(x=>x.title).join(', '))} · <a href="/studio?target=td" style="color:#00d8ff">Stack / Purge →</a>`;
+    } else { nj.hidden = true; }
+  }catch(e){}
+  setTimeout(lobbyInfo, 3000);
+}
+lobbyInfo();
+$('f').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('name').value.trim();
+  if (!name){ $('err').textContent = 'Pick your gamer tag first'; return; }
+  store.set('blob.name', name); store.set('blob.color', color);
+  start(name);
+});
+
+/* ---------- connection ---------- */
+let ws = null, me = null, playing = false, myName = '', retry = null, cfg = null, S = null, pl = {};
+function start(name){
+  myName = name; playing = true; $('err').textContent = '';
+  $('join').hidden = true; $('game').hidden = false;
+  resize(); connect();
+}
+function stop(msg){
+  playing = false; clearTimeout(retry);
+  if (ws){ ws.onclose = null; ws.close(); ws = null; }
+  $('game').hidden = true; $('join').hidden = false; $('err').textContent = msg || '';
+  S = null; enemies.clear(); selTile = null;
+}
+function connect(){
+  $('conn').hidden = false; $('conn-msg').textContent = 'Hang tight';
+  const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${wsProto}//${location.host}/ws/td`);
+  ws.onopen = () => send({t:'join', name: myName, color});
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.t === 'hi'){ me = m.you; cfg = m; setMap(m.map); $('conn').hidden = true; buildPalette(); resize(); }
+    else if (m.t === 'err') stop(m.error);
+    else if (m.t === 'ach') banner('🏅 UNLOCKED ' + m.label);
+    else if (m.t === 'msg') banner(m.text, m.good ? 'good' : 'warn');
+    else if (m.t === 'cash'){ banner(m.text, 'cash'); const g = $('gold'); g.classList.remove('flash'); void g.offsetWidth; g.classList.add('flash');
+      if (navigator.vibrate) navigator.vibrate([40, 60, 40]); }
+    else if (m.t === 's') onState(m);
+  };
+  ws.onclose = () => { ws = null; me = null; if (!playing) return;
+    $('conn').hidden = false; $('conn-msg').textContent = 'Lost the Pi, reconnecting…'; retry = setTimeout(connect, 1500); };
+}
+function send(o){ if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+setInterval(() => send({t:'p'}), 5000);  // keepalive
+for (const id of ['quit', 'leave2']) $(id).addEventListener('click', () => stop());
+function banner(text, kind){
+  const el = document.createElement('div'); el.className = 'banner' + (kind ? ' ' + kind : ''); el.textContent = text;
+  document.querySelectorAll('.banner').forEach(b => b.remove());
+  document.body.appendChild(el); setTimeout(() => el.remove(), 3300);
+}
+
+function setMap(mp){   // the map changes every game (Season 2 rotation)
+  if (cfg.map && cfg.map.key === mp.key && cfg.cols === mp.cols) return;
+  cfg.map = mp; cfg.cols = mp.cols; cfg.rows = mp.rows; cfg.paths = mp.paths;
+  cfg.pathSet = new Set(mp.tiles.map(([x, y]) => x + ',' + y));
+  selTile = null; resize();
+}
+const fmtN = n => (Math.round(n) || 0).toLocaleString('en-US');
+const cost = base => Math.round(base * ((S && S.disc) || 1));   // 🏷️ Bargain
+let maxlv = 3, relics = {}, offerKey = '';
+function renderRelics(m){
+  if (m.maxlv) maxlv = m.maxlv;
+  if (m.relics) relics = m.relics;
+  if (m.map) setMap(m.map);
+  $('mapname').innerHTML = cfg.map ? `<span class="emo">${cfg.map.icon}</span> ${esc(cfg.map.name.toUpperCase())}` : '';
+  if (m.muts) $('muts').innerHTML = m.muts.length ? '· MUTATIONS <span class="emo">' + m.muts.map(k => (cfg.mutations[k] || ['?'])[0]).join('') + '</span>' : '';
+  if (m.nr) $('nr-meta').textContent = m.nr.stackDepth > 0 ? '· ⚡ ' + (m.nr.badges && m.nr.badges.length ? m.nr.badges.join(' · ') : `${m.nr.stackDepth} NIGHT RULES`) : '';
+  $('rels').innerHTML = Object.entries(relics).map(([k, n]) => `<span class="emo" title="${esc(cfg.relics[k][1])}">${cfg.relics[k][0]}</span>${n > 1 ? '<b>' + n + '</b>' : ''}`).join(' ');
+  if (!('offer' in m)) return;
+  const offer = m.ph === 'play' ? m.offer : null, key = offer ? offer.join() : '';
+  if (key === offerKey) return;
+  offerKey = key; $('relic').hidden = !offer;
+  if (!offer) return;
+  if (navigator.vibrate) navigator.vibrate(60);
+  $('ropts').innerHTML = offer.map((k, i) => { const [icon, name, desc, max] = cfg.relics[k], have = relics[k] || 0;
+    return `<button data-i="${i}"><span class="i emo">${icon}</span><span class="n">${esc(name)}</span><span class="d">${esc(desc)}</span>${max > 1 ? `<span class="lv">${'●'.repeat(have + 1)}${'○'.repeat(max - have - 1)}</span>` : ''}</button>`; }).join('');
+  const bar = $('rbar'), left = m.oend || 20;
+  bar.style.transition = 'none'; bar.style.transform = 'scaleX(' + Math.min(1, left / 20) + ')';
+  requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = `transform ${left}s linear`; bar.style.transform = 'scaleX(0)'; }));
+}
+$('ropts').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ send({t:'relic', i:+b.dataset.i}); $('relic').hidden = true; } });
+
+/* ---------- state ---------- */
+const enemies = new Map();   // smoothed between 10 Hz ticks
+let shots = [];
+let lastRes = [];
+function onState(m){
+  if (m.pl) pl = m.pl;
+  if (m.res) lastRes = m.res;   // results only come once a second; keep showing the last ones in between
+  if (S && !('disc' in m)){ m.disc = S.disc; }   // slow-only fields carry over between ticks
+  S = m;
+  renderRelics(m);
+  $('wave').textContent = m.wave; $('lives').textContent = m.lives; $('gold').textContent = fmtN(m.gold); $('pts').textContent = fmtN(m.pts);
+  const between = m.ph === 'play' && m.next !== null;
+  $('nextbtn').hidden = !between;
+  if (between) $('nextin').textContent = (m.wave ? 'WAVE ' + (m.wave + 1) : 'START') + ' · ' + Math.ceil(m.next) + 's';
+  const seen = new Set();
+  for (const [id, kind, x, y, hp, slow, burn] of m.e){
+    seen.add(id);
+    const e = enemies.get(id);
+    if (e){ e.tx = x; e.ty = y; e.hp = hp; e.slow = slow; e.burn = burn; }
+    else enemies.set(id, {kind, x, y, tx:x, ty:y, hp, slow, burn});
+  }
+  for (const id of enemies.keys()) if (!seen.has(id)) enemies.delete(id);
+  const t = performance.now();
+  for (const [x, y, ex, ey, kind] of m.sh) shots.push({x: x + .5, y: y + .5, ex, ey, kind, at: t});
+  $('over').hidden = m.ph !== 'over';
+  if (m.ph === 'over'){
+    $('over-wave').textContent = `The base fell on wave ${m.wave}.`;
+    $('res').innerHTML = lastRes.map(([n, c, p], i) => `<div class="lr"><span class="d" style="background:${c}"></span><span class="n">${i + 1}. ${esc(n)}</span><span class="m">${fmtN(p)}</span></div>`).join('');
+    if (m.nextMap) $('over-map').textContent = `NEXT MAP: ${m.nextMap[0]} ${m.nextMap[1]}`;
+    $('over-next').textContent = `New game in ${Math.ceil(m.end || 0)}s`;
+  }
+  renderBar();
+}
+
+/* ---------- building ---------- */
+let pick = null, selTile = null;
+function buildPalette(){
+  $('palette').innerHTML = Object.entries(cfg.towers).map(([k, t], i) =>
+    `<button class="tw" data-k="${k}"><span class="k">${i + 1}</span><span class="emo">${t.icon}</span><span class="n">${t.name.toUpperCase()}</span><span class="c">${cost(t.cost)}g</span></button>`).join('');
+}
+$('palette').addEventListener('click', e => {
+  const b = e.target.closest('.tw'); if (!b) return;
+  pick = pick === b.dataset.k ? null : b.dataset.k; selTile = null; renderBar();
+});
+function towerAt(x, y){ return S && S.tw.find(t => t[0] === x && t[1] === y); }
+function renderBar(){
+  if (!cfg || !S) return;
+  const sel = selTile && towerAt(selTile.x, selTile.y);
+  if (selTile && !sel) selTile = null;
+  $('palette').hidden = !!sel; $('sel').hidden = !sel;
+  $('palette').querySelectorAll('.tw').forEach(b => { const c = cost(cfg.towers[b.dataset.k].cost);
+    b.classList.toggle('on', b.dataset.k === pick); b.classList.toggle('poor', S.gold < c); b.querySelector('.c').textContent = c + 'g'; });
+  $('hint').textContent = sel ? '' : pick ? `Tap an empty square to build a ${cfg.towers[pick].name}` : 'Pick a tower, then tap an empty square';
+  if (!sel) return;
+  const [x, y, kind, level, owner, ownerName] = sel, t = cfg.towers[kind], mine = owner === me;
+  const dmg = Math.round(t.dmg * 1.6 ** (level - 1)), upCost = cost(Math.round(t.cost * .8 * level));
+  const key = [x, y, kind, level, owner, S.gold >= upCost, maxlv].join();
+  if ($('sel').dataset.key === key) return;   // don't rebuild the buttons under a finger every tick
+  $('sel').dataset.key = key;
+  $('sel').innerHTML = `<div class="info"><b><span class="emo">${t.icon}</span> ${t.name} · LV ${level}</b><br>${dmg} dmg · ${mine ? 'yours' : esc(ownerName) + "'s"}</div>` +
+    (mine ? (level < maxlv ? `<button class="btn hot" id="b-up"${S.gold < upCost ? ' disabled' : ''}>UPGRADE ${upCost}g</button>` : '<button class="btn" disabled>MAX</button>') +
+            `<button class="btn ghost" id="b-sell">SELL</button>` : '') + `<button class="btn ghost" id="b-x">✕</button>`;
+  if (mine){
+    if ($('b-up')) $('b-up').onclick = () => send({t:'up', x, y});
+    $('b-sell').onclick = () => { send({t:'sell', x, y}); selTile = null; renderBar(); };
+  }
+  $('b-x').onclick = () => { selTile = null; renderBar(); };
+}
+$('nextbtn').addEventListener('click', () => send({t:'next'}));
+addEventListener('keydown', e => {   // desktop hotkeys: 1-7 pick a tower, U upgrade, S sell, Esc cancel
+  if ($('game').hidden || !cfg || e.target.closest('input')) return;
+  const keys = Object.keys(cfg.towers), n = +e.key;
+  if (n >= 1 && n <= keys.length){ pick = pick === keys[n - 1] ? null : keys[n - 1]; selTile = null; renderBar(); }
+  else if (e.key === 'Escape'){ pick = null; selTile = null; renderBar(); }
+  else if (selTile && (e.key === 'u' || e.key === 'U')) send({t:'up', x:selTile.x, y:selTile.y});
+  else if (selTile && (e.key === 's' || e.key === 'S')){ send({t:'sell', x:selTile.x, y:selTile.y}); selTile = null; renderBar(); }
+});
+
+/* ---------- board geometry + input ---------- */
+const cv = $('cv'), ctx = cv.getContext('2d');
+let dpr = 1, T = 40, ox = 0, oy = 0;
+function resize(){
+  const r = $('stage').getBoundingClientRect();
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.width = r.width * dpr; cv.height = r.height * dpr;
+  if (!cfg) return;
+  T = Math.floor(Math.min(r.width / cfg.cols, r.height / cfg.rows));
+  ox = (r.width - T * cfg.cols) / 2; oy = (r.height - T * cfg.rows) / 2;
+}
+addEventListener('resize', resize);
+let hover = null;
+function tileFrom(e){
+  const r = cv.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left - ox) / T), y = Math.floor((e.clientY - r.top - oy) / T);
+  return cfg && x >= 0 && y >= 0 && x < cfg.cols && y < cfg.rows ? {x, y} : null;
+}
+cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') hover = tileFrom(e); });
+cv.addEventListener('pointerleave', () => hover = null);
+cv.addEventListener('click', e => {
+  const t = tileFrom(e); if (!t || !S) return;
+  if (towerAt(t.x, t.y)){ selTile = t; pick = null; renderBar(); return; }
+  selTile = null;
+  if (pick && !cfg.pathSet.has(t.x + ',' + t.y)) send({t:'build', x:t.x, y:t.y, kind:pick});
+  renderBar();
+});
+
+/* ---------- drawing ---------- */
+const ENEMY_LOOK = {grunt:['#ff5a7a', .26], runner:['#ffe14d', .2], tank:['#b06bff', .36], boss:['#ff2e63', .46],
+  knight:['#9aa7b8', .3], healer:['#3dff8a', .27], splitter:['#ff9a3d', .3], flyer:['#5ef0ff', .24], phoenix:['#ff7a00', .3]};
+const ENEMY_ICON = {boss:'👹', knight:'🛡️', healer:'➕', splitter:'🪲', flyer:'🦇', phoenix:'🪶'};
+const SHOT_COLOR = {blaster:'#5ef0ff', frost:'#bfe9ff', cannon:'#ffb020', laser:'#ff4dd8', tesla:'#c4a8ff', sniper:'#ffffff', flamer:'#ff6a00', reborn:'#ffd34d', saw:'rgba(0,0,0,0)'};
+
+/* ---------- season 3 fire: flame wall + rising embers (screen space) ---------- */
+const embers = [];
+function drawFire(w, h, dt, T){
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#0a0402'); g.addColorStop(.6, '#1c0702'); g.addColorStop(1, '#4a1000');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  for (let layer = 0; layer < 3; layer++){   // three wobbling flame tongues layers, back to front
+    const base = h * (1 - .025 * layer), amp = h * (.11 - .025 * layer), cols = ['rgba(255,40,0,.55)', 'rgba(255,120,0,.5)', 'rgba(255,200,60,.45)'];
+    ctx.fillStyle = cols[layer]; ctx.beginPath(); ctx.moveTo(0, h);
+    for (let x = 0; x <= w + 20; x += 20){
+      const y = base - amp * (.55 + .45 * Math.sin(x * .021 + T * (2.3 + layer) + layer * 2) * Math.sin(x * .007 - T * 1.7 + layer));
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
+  }
+  if (embers.length < 90) for (let i = 0; i < 3; i++)
+    embers.push({x:Math.random() * w, y:h + 10, vy:40 + Math.random() * 90, sway:Math.random() * 6, r:1 + Math.random() * 2.4, life:1});
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = embers.length - 1; i >= 0; i--){
+    const e = embers[i];
+    e.y -= e.vy * dt; e.x += Math.sin(T * 2 + e.sway) * 20 * dt; e.life -= dt * .22;
+    if (e.life <= 0 || e.y < -10){ embers.splice(i, 1); continue; }
+    ctx.fillStyle = `rgba(255,${120 + 100 * e.life | 0},40,${e.life * .8})`; ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, 7); ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+let last = performance.now();
+function draw(t){
+  requestAnimationFrame(draw);
+  const dt = Math.min((t - last) / 1000, .1); last = t;
+  if ($('game').hidden || !cfg || !S) return;
+  const w = cv.width / dpr, h = cv.height / dpr, k = 1 - Math.exp(-dt * 10);
+  for (const e of enemies.values()){ e.x += (e.tx - e.x) * k; e.y += (e.ty - e.y) * k; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawFire(w, h, dt, t / 1000);   // season 3: animated fire behind (and embers over) the board
+  ctx.setTransform(dpr * T, 0, 0, dpr * T, dpr * ox, dpr * oy);   // from here on, 1 unit = 1 tile
+  for (let y = 0; y < cfg.rows; y++) for (let x = 0; x < cfg.cols; x++){
+    const path = cfg.pathSet.has(x + ',' + y);
+    ctx.fillStyle = path ? '#2a120a' : ((x + y) % 2 ? 'rgba(18,9,6,.97)' : 'rgba(23,12,8,.97)');
+    ctx.fillRect(x, y, 1, 1);
+  }
+  const glow = .22 + Math.sin(t / 380) * .07;   // lava running down every lane
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const [lw, col] of [[.62, `rgba(255,70,0,${glow})`], [.22, `rgba(255,170,40,${glow + .15})`]]){
+    ctx.strokeStyle = col; ctx.lineWidth = lw;
+    for (const path of cfg.paths){ ctx.beginPath(); path.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+  }
+  ctx.strokeStyle = 'rgba(255,230,160,.35)'; ctx.lineWidth = .05; ctx.setLineDash([.18, .14]); ctx.lineDashOffset = -t / 600;
+  for (const path of cfg.paths){ ctx.beginPath(); path.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+  ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.lineCap = 'butt';
+  const inGrid = ([x, y]) => [Math.min(cfg.cols - 1, Math.max(0, Math.floor(x))), Math.min(cfg.rows - 1, Math.max(0, Math.floor(y)))];
+  const [bx, by] = inGrid(cfg.paths[0][cfg.paths[0].length - 1]);   // the base, wherever the lanes end
+  ctx.fillStyle = `rgba(255,90,122,${.3 + Math.sin(t / 250) * .1})`; ctx.fillRect(bx, by, 1, 1);
+  ctx.font = `.6px 'Noto Color Emoji',sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🏰', bx + .5, by + .55);
+  for (const path of cfg.paths){   // entrances: a portal on the first tile inside the map
+    const [ex, ey] = inGrid(path[0]);
+    ctx.fillStyle = 'rgba(255,60,0,.35)'; ctx.fillRect(ex, ey, 1, 1);
+    ctx.fillText('🌀', ex + .5, ey + .55);
+  }
+  const showRange = sx => { const tw = towerAt(sx.x, sx.y); if (!tw) return;
+    const r = cfg.towers[tw[2]].range + .3 * (tw[3] - 1);
+    ctx.fillStyle = 'rgba(0,216,255,.08)'; ctx.strokeStyle = 'rgba(0,216,255,.5)'; ctx.lineWidth = .04;
+    ctx.beginPath(); ctx.arc(sx.x + .5, sx.y + .5, r, 0, 7); ctx.fill(); ctx.stroke(); };
+  if (selTile) showRange(selTile);
+  if (hover && pick && !towerAt(hover.x, hover.y) && !cfg.pathSet.has(hover.x + ',' + hover.y)){
+    ctx.strokeStyle = 'rgba(0,216,255,.5)'; ctx.lineWidth = .04;
+    ctx.beginPath(); ctx.arc(hover.x + .5, hover.y + .5, cfg.towers[pick].range, 0, 7); ctx.stroke();
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const [x, y, kind, level, owner, ownerName] of S.tw){
+    const p = pl[owner], col = p ? COLORS[p[1]] : '#56606d';
+    ctx.fillStyle = '#121a24'; ctx.beginPath(); ctx.arc(x + .5, y + .5, .42, 0, 7); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = owner === me ? .09 : .06; ctx.stroke();
+    ctx.font = `.46px 'Noto Color Emoji','Apple Color Emoji',sans-serif`; ctx.fillText(cfg.towers[kind].icon, x + .5, y + .52);
+    for (let i = 0; i < level; i++){ ctx.fillStyle = '#ffb020'; ctx.fillRect(x + .3 + i * .16, y + .84, .1, .08); }
+  }
+  for (const e of enemies.values()){
+    const [col, r] = ENEMY_LOOK[e.kind] || ENEMY_LOOK.grunt;
+    ctx.fillStyle = e.slow ? '#bfe9ff' : col;
+    ctx.beginPath();
+    if (e.kind === 'tank' || e.kind === 'knight') ctx.rect(e.x - r, e.y - r, r * 2, r * 2);
+    else if (e.kind === 'flyer'){ ctx.moveTo(e.x, e.y + r); ctx.lineTo(e.x - r * 1.2, e.y - r * .7); ctx.lineTo(e.x + r * 1.2, e.y - r * .7); ctx.closePath(); }
+    else ctx.arc(e.x, e.y, r, 0, 7);
+    ctx.fill();
+    if (e.burn){   // on fire: flickering flames on top
+      ctx.font = `${.26 + Math.random() * .08}px 'Noto Color Emoji',sans-serif`; ctx.fillText('🔥', e.x + (Math.random() - .5) * .1, e.y - r * .9);
+    }
+    if (ENEMY_ICON[e.kind]){ ctx.font = `${e.kind === 'boss' ? .4 : .3}px 'Noto Color Emoji',sans-serif`; ctx.fillText(ENEMY_ICON[e.kind], e.x, e.y); }
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(e.x - .3, e.y - r - .14, .6, .07);
+    ctx.fillStyle = e.hp > .5 ? '#7dff6a' : e.hp > .25 ? '#ffb020' : '#ff4d4d'; ctx.fillRect(e.x - .3, e.y - r - .14, .6 * e.hp, .07);
+  }
+  for (const [x, y, kind, level, owner] of S.tw) if (kind === 'saw'){   // 🪚 Buzzsaw blades, orbiting over the enemies
+    const spec = cfg.towers.saw, n = spec.blades + level - 1 + (owner === me ? (relics.serrated || 0) : 0);
+    const orbit = spec.range + .3 * (level - 1), cx = x + .5, cy = y + .5, base = Date.now() / 1000 * 3.5;   // SAW_SPIN in td.py
+    ctx.strokeStyle = 'rgba(255,150,60,.18)'; ctx.lineWidth = .03; ctx.setLineDash([.1, .1]);
+    ctx.beginPath(); ctx.arc(cx, cy, orbit, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    for (let k = 0; k < n; k++){
+      const a = base + k * Math.PI * 2 / n, bx = cx + Math.cos(a) * orbit, by = cy + Math.sin(a) * orbit;
+      ctx.strokeStyle = 'rgba(255,120,30,.35)'; ctx.lineWidth = .14; ctx.lineCap = 'round';   // motion trail
+      ctx.beginPath(); ctx.arc(cx, cy, orbit, a - .55, a); ctx.stroke(); ctx.lineCap = 'butt';
+      ctx.save(); ctx.translate(bx, by); ctx.rotate(Date.now() / 1000 * 18);   // the blade spins fast on its own axis
+      const teeth = 12, R = .4, r0 = .31;
+      ctx.beginPath();
+      for (let i = 0; i < teeth * 2; i++){ const ang = i / (teeth * 2) * Math.PI * 2, rr = i % 2 ? r0 : R; ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr); }
+      ctx.closePath();
+      const g = ctx.createRadialGradient(-.06, -.06, .02, 0, 0, R);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(.45, '#c9ced6'); g.addColorStop(1, '#6b7280');
+      ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#2b2f36'; ctx.lineWidth = .025; ctx.stroke();
+      ctx.fillStyle = '#ff7a1a'; ctx.beginPath(); ctx.arc(0, 0, .06, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+  }
+  const now = performance.now();
+  shots = shots.filter(s => now - s.at < 160);
+  for (const s of shots){
+    const a = 1 - (now - s.at) / 160;
+    ctx.globalAlpha = a; ctx.strokeStyle = SHOT_COLOR[s.kind] || '#fff'; ctx.lineWidth = s.kind === 'laser' ? .1 : s.kind === 'sniper' ? .03 : .05;
+    ctx.beginPath(); ctx.moveTo(s.x, s.y);
+    if (s.kind === 'tesla'){   // jagged lightning
+      for (let i = 1; i < 5; i++){ const k = i / 5; ctx.lineTo(s.x + (s.ex - s.x) * k + (Math.random() - .5) * .3, s.y + (s.ey - s.y) * k + (Math.random() - .5) * .3); }
+    }
+    ctx.lineTo(s.ex, s.ey); ctx.stroke();
+    if (s.kind === 'saw'){   // sparks where a blade cuts
+      ctx.strokeStyle = `rgba(255,${180 + Math.random() * 60 | 0},80,${a})`; ctx.lineWidth = .03;
+      for (let i = 0; i < 5; i++){ const ang = Math.random() * 7, l = .15 + Math.random() * .25;
+        ctx.beginPath(); ctx.moveTo(s.ex, s.ey); ctx.lineTo(s.ex + Math.cos(ang) * l, s.ey + Math.sin(ang) * l); ctx.stroke(); }
+    }
+    if (s.kind === 'reborn'){ ctx.strokeStyle = `rgba(255,211,77,${a})`; ctx.lineWidth = .08; ctx.beginPath(); ctx.arc(s.ex, s.ey, .9 - a * .5, 0, 7); ctx.stroke(); }
+    if (s.kind === 'flamer'){ ctx.fillStyle = `rgba(255,110,0,${a * .45})`; ctx.beginPath(); ctx.arc(s.ex, s.ey, .38, 0, 7); ctx.fill(); }
+    if (s.kind === 'cannon'){ ctx.fillStyle = 'rgba(255,176,32,.35)'; ctx.beginPath(); ctx.arc(s.ex, s.ey, cfg.towers.cannon.splash * (1.2 - a * .4), 0, 7); ctx.fill(); }
+    ctx.globalAlpha = 1;
+  }
+}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>

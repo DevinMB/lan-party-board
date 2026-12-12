@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>OMACON LAN Gaming Hub</title>
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/shared.css?v=5">
+<style>
+.profile-hero {
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+  padding: 20px 22px; margin-bottom: 16px;
+  border: 2px solid var(--hero-border);
+  background: var(--hero-bg);
+  border-radius: var(--radius);
+  box-shadow: var(--card-shadow);
+}
+.avatar-ring {
+  width: 66px; height: 66px; border-radius: 50%; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 34px; border: 2px solid var(--accent);
+  background: rgba(37, 232, 255, .12);
+}
+.profile-hero h1 {
+  margin: 0;
+  font-family: var(--head-font);
+  font-size: var(--hero-size);
+  line-height: 1.35;
+  letter-spacing: .06em;
+  background: linear-gradient(90deg, #ffe36e, #ff7a59 40%, #ff2bd6 72%, #25e8ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+[data-scene="vector"] .profile-hero h1 { background: none; color: #fff; }
+[data-scene="terminal"] .profile-hero h1 { background: none; color: #7dff6a; }
+.kpi-strip { display: flex; gap: 18px; margin-top: 8px; flex-wrap: wrap; }
+.kpi-item { font-size: 13px; color: var(--muted); }
+.kpi-item b { color: var(--accent2); font-size: 15px; }
+
+.ws-tabs {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
+}
+.ws-tab {
+  padding: 9px 16px; border-radius: calc(var(--radius) * 0.7);
+  border: 1.5px solid var(--border); background: rgba(16, 4, 38, .65);
+  color: var(--muted); font-weight: 700; font-size: 14px; cursor: pointer; transition: .12s;
+}
+[data-scene="vector"] .ws-tab { background: rgba(12, 18, 28, .85); }
+[data-scene="terminal"] .ws-tab { background: rgba(2, 14, 2, .9); font-size: 17px; }
+.ws-tab:hover { color: #fff; border-color: var(--accent); }
+.ws-tab.on { background: var(--accent); color: var(--btn-hot-fg); border-color: var(--accent); }
+
+.game-card {
+  display: flex; flex-direction: column; gap: 10px; position: relative; overflow: hidden;
+  transition: transform .15s, border-color .15s, box-shadow .15s;
+}
+.game-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+.game-card .g-ico { font-size: 36px; line-height: 1; }
+.game-card .g-title { font-weight: 700; font-size: 18px; letter-spacing: .06em; color: var(--text); }
+.game-card .g-stat { font-size: 13px; color: var(--accent2); min-height: 18px; margin-top: auto; }
+
+.lb-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.lb-table th, .lb-table td { padding: 9px 8px; text-align: left; border-bottom: 1px solid rgba(255, 170, 245, .14); }
+.lb-table th { font-size: 11px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; }
+.lb-table td.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.law-item { padding: 9px 11px; border-left: 3px solid var(--accent2); background: rgba(255, 43, 214, .1); margin-bottom: 8px; border-radius: 0 8px 8px 0; }
+.feed-item { padding: 7px 0; border-bottom: 1px solid rgba(255, 170, 245, .1); font-size: 13px; display: flex; justify-content: space-between; gap: 10px; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <!-- Player Status & KPI Header Card -->
+  <section class="profile-hero" id="hero">
+    <div class="avatar-ring emo" id="hero-avatar">🎮</div>
+    <div style="flex:1;min-width:240px">
+      <div class="row" style="gap:8px;margin-bottom:4px">
+        <h1 id="hero-title">WELCOME TO OMACON LAN</h1>
+        <span class="badge" id="hero-role">GUEST</span>
+        <span class="badge gold" id="active-vibe-badge" hidden>🔮 ACTIVE TV VIBE</span>
+      </div>
+      <div class="kpi-strip" id="hero-kpis">
+        <span class="kpi-item">Starter Bonus: <b>+25 PTS</b></span>
+        <span class="kpi-item">Players: <b id="kpi-players">0</b></span>
+        <span class="kpi-item">Bend Laws: <b id="kpi-laws">4 Active</b></span>
+      </div>
+    </div>
+    <div class="row" id="hero-actions">
+      <button class="btn hot" onclick="LAN.openAuthModal('register')">✨ Join LAN (+25 PTS)</button>
+      <button class="btn ghost" onclick="LAN.openAuthModal('login')">🔑 Sign In</button>
+    </div>
+  </section>
+
+  <!-- Tabbed Workspace Bar -->
+  <div class="ws-tabs" role="tablist">
+    <button type="button" class="ws-tab on" data-ws="games" role="tab" aria-selected="true">🎮 Games &amp; Studio (6)</button>
+    <button type="button" class="ws-tab" data-ws="leaderboard" role="tab" aria-selected="false">🏆 Leaderboard (<span id="tab-lb-cnt">0</span>)</button>
+    <button type="button" class="ws-tab" data-ws="laws" role="tab" aria-selected="false">⚖️ Laws &amp; Live Feed</button>
+    <button type="button" class="ws-tab" data-ws="points" role="tab" aria-selected="false">🪙 Points &amp; Ledger</button>
+    <span class="spacer"></span>
+    <a class="btn sm ghost" href="/tv" target="_blank">📺 TV Display</a>
+    <a class="btn sm ghost" href="/board">🛠 Edit Board</a>
+  </div>
+
+  <!-- Tab 1: Games & Studio (6) -->
+  <section id="pane-games">
+    <div class="grid-3">
+      <div class="card game-card">
+        <div class="row"><span class="g-ico emo">🌾</span><div><div class="g-title">Night Farm</div><span class="badge green">PERSISTENT OVERNIGHT</span></div></div>
+        <div class="small muted">Plant fast or 6-hour overnight crops, ride rainstorms &amp; Blood Moons, fill Night Market orders, and water friends' plots.</div>
+        <div class="g-stat" id="st-farm">Loading weather…</div>
+        <a class="btn hot" href="/farm">Open Night Farm</a>
+      </div>
+
+      <div class="card game-card">
+        <div class="row"><span class="g-ico emo">🧛</span><div><div class="g-title">Vampire Wars</div><span class="badge red">MAFIA WARS RPG</span></div></div>
+        <div class="small muted">Run missions for Blood, build passive Minions, recruit LAN Covens, duel rivals, and claim Hitlist bounties.</div>
+        <div class="g-stat" id="st-vamp">Loading coven intel…</div>
+        <a class="btn hot" href="/vampire">Enter Vampire Wars</a>
+      </div>
+
+      <div class="card game-card">
+        <div class="row"><span class="g-ico emo">🫧</span><div><div class="g-title">Blob Arena</div><span class="badge">SEASON 1 · CLASSIC</span></div></div>
+        <div class="small muted">Pure classic agar.io — no guns, no perks. Eat dots, grow, split, eject, and swallow everyone smaller than you.</div>
+        <div class="g-stat" id="st-blob">Checking arena…</div>
+        <a class="btn hot" href="/game">Enter Blob Arena</a>
+      </div>
+
+      <div class="card game-card">
+        <div class="row"><span class="g-ico emo">🗼</span><div><div class="g-title">Tower Defense</div><span class="badge gold">SEASON 3 · FIRE</span></div></div>
+        <div class="small muted">Co-op multi-lane defense with 8 towers, 16 roguelike relics, Phoenixes, Bosses, and stacking enemy mutations.</div>
+        <div class="g-stat" id="st-td">Checking waves…</div>
+        <a class="btn hot" href="/td">Defend the Base</a>
+      </div>
+
+      <div class="card game-card">
+        <div class="row"><span class="g-ico emo">🥚</span><div><div class="g-title">Pet Battle Arena</div><span class="badge purple">TAMAGOTCHI DUELS</span></div></div>
+        <div class="small muted">Adopt &amp; raise a pixel companion, feed/train/evolve through 4 forms, collect hats, and battle other LAN pets.</div>
+        <div class="g-stat" id="st-pets">Checking arena…</div>
+        <a class="btn hot" href="/pets">Raise &amp; Battle Pets</a>
+      </div>
+
+      <div class="card game-card" style="border-color:rgba(255,227,110,.6)">
+        <div class="row"><span class="g-ico emo">🔮</span><div><div class="g-title">Reshape the Night</div><span class="badge gold">TV + GAMES · SPEND PTS</span></div></div>
+        <div class="small muted">Spend Points to prompt the AI Oracle to restyle the big TV or stack persistent rules onto any LAN game — or pay to purge them!</div>
+        <div class="g-stat" id="st-studio">TV 75 PTS · Game Rule 100 PTS · Purge 60 PTS</div>
+        <a class="btn gold" href="/studio">Reshape the Night</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 2: Unified Leaderboard -->
+  <section id="pane-leaderboard" class="card" hidden>
+    <h2>🏆 Unified LAN Leaderboard</h2>
+    <div style="overflow-x:auto">
+      <table class="lb-table">
+        <thead>
+          <tr><th>#</th><th>Player</th><th style="text-align:right">🪙 PTS</th><th style="text-align:right">🫧 BLOB</th><th style="text-align:right">🗼 TD</th><th style="text-align:right">🍺</th><th style="text-align:right">🍬</th></tr>
+        </thead>
+        <tbody id="lb-body"></tbody>
+      </table>
+    </div>
+    <div id="match-win-box" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)" hidden>
+      <div class="lbl">🏆 Award Main-Game LAN Match Win (+50 PTS)</div>
+      <div class="row">
+        <select class="sel" id="mw-winner" style="flex:1;min-width:160px"></select>
+        <input class="inp" id="mw-game" placeholder="Game (e.g. CS2)" style="flex:1;min-width:140px">
+        <button class="btn gold sm" id="mw-btn">Award +50</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 3: Laws & Live Feed -->
+  <section id="pane-laws" hidden>
+    <div class="grid-2">
+      <div class="card">
+        <h2>⚖️ Laws of the Wallboard</h2>
+        <div id="laws-box"></div>
+        <div class="row" style="margin-top:10px">
+          <a class="btn sm" href="/studio#laws">📜 Read / Propose / Bend Judge</a>
+        </div>
+      </div>
+      <div class="card">
+        <h2>📡 Live LAN Feed</h2>
+        <div id="feed-box"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tab 4: Points & Ledger -->
+  <section id="pane-points" hidden>
+    <div class="grid-2">
+      <div class="card">
+        <h2>🪙 How Points Work</h2>
+        <div id="rules-box" class="small"></div>
+      </div>
+      <div class="card">
+        <h2>🧾 Your Point Ledger</h2>
+        <div id="ledger-box" class="small muted">Sign in to see your transaction history.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="/assets/shared.js?v=5"></script>
+<script>
+LAN.mountNav('/');
+
+let state = null;
+let activeTab = 'games';
+
+document.querySelectorAll('.ws-tab').forEach(btn => {
+  btn.onclick = () => {
+    activeTab = btn.dataset.ws;
+    document.querySelectorAll('.ws-tab').forEach(b => {
+      const on = b === btn;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    ['games', 'leaderboard', 'laws', 'points'].forEach(id => {
+      document.getElementById('pane-' + id).hidden = id !== activeTab;
+    });
+  };
+});
+
+async function loadAll() {
+  try {
+    state = await LAN.api('/api/state');
+    renderState();
+    const rules = await LAN.api('/api/economy/rules');
+    document.getElementById('rules-box').innerHTML = rules.earning.map(r =>
+      `<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07)">
+        <span class="emo">${r.icon}</span> <b>${LAN.esc(r.game)}</b>: <span class="muted">${LAN.esc(r.how)}</span>
+      </div>`
+    ).join('');
+  } catch (e) {
+    LAN.toast(e.message, 'err');
+  }
+}
+
+async function loadLedger() {
+  const box = document.getElementById('ledger-box');
+  if (!LAN.me) { box.innerHTML = 'Sign in to view your point transactions.'; return; }
+  try {
+    const d = await LAN.api('/api/economy/ledger');
+    if (!d.ledger.length) { box.innerHTML = 'No transactions yet — play a game!'; return; }
+    box.innerHTML = d.ledger.slice(0, 12).map(x => `
+      <div class="feed-item">
+        <span>${LAN.esc(x.reason)}</span>
+        <b style="color:${x.delta >= 0 ? '#7dff7d' : '#ff6b8b'}">${x.delta >= 0 ? '+' : ''}${x.delta} pts</b>
+      </div>
+    `).join('');
+  } catch (_) {}
+}
+
+function renderHero(user) {
+  const act = document.getElementById('hero-actions');
+  const mwb = document.getElementById('match-win-box');
+  const pCount = (state && state.players ? state.players.length : 0);
+  const lCount = (state && state.laws && state.laws.active ? state.laws.active.length : 4);
+  if (!user) {
+    document.getElementById('hero-avatar').textContent = '🎮';
+    document.getElementById('hero-title').textContent = 'WELCOME TO OMACON LAN';
+    document.getElementById('hero-role').textContent = 'GUEST';
+    document.getElementById('hero-kpis').innerHTML = `
+      <span class="kpi-item">Starter Bonus: <b>+25 PTS</b></span>
+      <span class="kpi-item">Players: <b id="kpi-players">${pCount}</b></span>
+      <span class="kpi-item">Bend Laws: <b id="kpi-laws">${lCount} Active</b></span>
+    `;
+    act.innerHTML = `
+      <button class="btn hot" onclick="LAN.openAuthModal('register')">✨ Join LAN (+25 PTS)</button>
+      <button class="btn ghost" onclick="LAN.openAuthModal('login')">🔑 Sign In</button>
+    `;
+    mwb.hidden = true;
+  } else {
+    document.getElementById('hero-avatar').textContent = user.emoji || '🦊';
+    document.getElementById('hero-title').textContent = user.tag.toUpperCase();
+    document.getElementById('hero-role').textContent = user.role.toUpperCase();
+    document.getElementById('hero-kpis').innerHTML = `
+      <span class="kpi-item">Wallet: <b>${LAN.fmt(user.points)} PTS</b></span>
+      <span class="kpi-item">Lifetime: <b>${LAN.fmt(user.lifetimePoints)} PTS</b></span>
+      <span class="kpi-item">Players: <b id="kpi-players">${pCount}</b></span>
+      <span class="kpi-item">Bend Laws: <b id="kpi-laws">${lCount} Active</b></span>
+    `;
+    act.innerHTML = `
+      <button class="btn sm ghost" onclick="bumpSelf('beers')">🍺 +1 Beer (${user.beers})</button>
+      <button class="btn sm ghost" onclick="bumpSelf('gummies')">🍬 +1 Gummy (${user.gummies})</button>
+      <a class="btn gold sm" href="/studio">🔮 Reshape the Night</a>
+    `;
+    mwb.hidden = !user.isHostAdmin;
+  }
+}
+
+window.bumpSelf = async function(field) {
+  if (!LAN.me) return;
+  try {
+    await LAN.api('/api/action', { type: 'adjust', playerId: LAN.me.id, field, delta: 1 });
+    LAN.toast(`+1 ${field === 'beers' ? '🍺' : '🍬'} logged!`);
+    await LAN.refreshMe();
+    await loadAll();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+function renderState() {
+  if (!state) return;
+  const players = state.players || [];
+  const lawList = (state.laws && state.laws.active) || [];
+  const kp = document.getElementById('kpi-players');
+  if (kp) kp.textContent = players.length;
+  const kl = document.getElementById('kpi-laws');
+  if (kl) kl.textContent = `${lawList.length} Active`;
+  document.getElementById('tab-lb-cnt').textContent = players.length;
+
+  const gm = state.gameMutators || {};
+  const totalStacked = Object.values(gm).reduce((acc, g) => acc + ((g && g.stackDepth) || 0), 0);
+  const gmNote = (k) => {
+    const d = gm[k] && gm[k].stackDepth;
+    return d ? ` · ⚡ ${d} Night Rule${d > 1 ? 's' : ''}` : '';
+  };
+
+  const vb = document.getElementById('active-vibe-badge');
+  if (state.mutation && state.mutation.payload) {
+    vb.hidden = false;
+    vb.textContent = `🔮 TV: ${state.mutation.payload.mood} (${state.mutation.userTag})` + (totalStacked ? ` · ⚡ ${totalStacked} Game Rules` : '');
+    document.getElementById('st-studio').textContent = `TV: ${state.mutation.payload.mood}` + (totalStacked ? ` · ⚡ ${totalStacked} stacked game rule${totalStacked > 1 ? 's' : ''}` : '');
+  } else if (totalStacked > 0) {
+    vb.hidden = false;
+    vb.textContent = `⚡ ${totalStacked} Active Night Rule${totalStacked > 1 ? 's' : ''} in Games`;
+    document.getElementById('st-studio').textContent = `⚡ ${totalStacked} stacked rule${totalStacked > 1 ? 's' : ''} live · Game 100 pts · Purge 60 pts`;
+  } else {
+    vb.hidden = true;
+    document.getElementById('st-studio').textContent = `Oracle: ${state.server.llmProvider} · TV 75 · Game 100 · Purge 60 pts`;
+  }
+
+  const f = state.farm || {};
+  document.getElementById('st-farm').textContent = (f.weather ? `${f.weather.icon} ${f.weather.name}` + (f.top && f.top[0] ? ` · Top: ${f.top[0][0]}` : '') : 'Plant overnight crops!') + gmNote('farm');
+
+  const v = state.vampire || {};
+  document.getElementById('st-vamp').textContent = ((v.openBounties ? `🎯 ${v.openBounties} open bounty · ` : '') + (v.top && v.top[0] ? `Lord: ${v.top[0][0]} (Lv ${v.top[0][2]})` : 'Start your coven!')) + gmNote('vampire');
+
+  const a = state.arena || {};
+  document.getElementById('st-blob').textContent = (a.phase === 'play' ? `Round ${a.round} · ${a.humans} playing` : 'Arena idle — jump in!') + gmNote('blob');
+
+  const t = state.td || {};
+  document.getElementById('st-td').textContent = (t.phase === 'play' ? `${t.map} · Wave ${t.wave} · ❤️${t.lives}` : 'No wave active — defend!') + gmNote('td');
+
+  const p = state.pets || {};
+  document.getElementById('st-pets').textContent = (p.top && p.top[0] ? `Champ: ${p.top[0][1]} ${p.top[0][0]} (${p.top[0][3]}W)` : 'Adopt your starter egg!') + gmNote('pets');
+
+  document.getElementById('lb-body').innerHTML = players.length ? players.slice(0, 16).map((pl, i) => `
+    <tr>
+      <td>${i === 0 ? '👑' : i + 1}</td>
+      <td><span class="emo">${LAN.esc(pl.emoji)}</span> <b>${LAN.esc(pl.tag)}</b></td>
+      <td class="num" style="color:var(--accent2)">${LAN.fmt(pl.points)}</td>
+      <td class="num">${LAN.fmt(pl.pts)}</td>
+      <td class="num">${LAN.fmt(pl.td)}</td>
+      <td class="num">${pl.beers}</td>
+      <td class="num">${pl.gummies}</td>
+    </tr>
+  `).join('') : `<tr><td colspan="7" class="muted">No players yet — join above!</td></tr>`;
+
+  document.getElementById('mw-winner').innerHTML = players.map(pl => `<option value="${LAN.esc(pl.id)}">${LAN.esc(pl.tag)}</option>`).join('');
+
+  document.getElementById('laws-box').innerHTML = lawList.map(l => `
+    <div class="law-item">
+      <div style="font-weight:700;font-size:13px;color:var(--accent2)">LAW #${l.number}: ${LAN.esc(l.title)}</div>
+      <div class="small muted">${LAN.esc(l.body)}</div>
+    </div>
+  `).join('');
+
+  const feed = (state.feed || []).slice(-10).reverse();
+  document.getElementById('feed-box').innerHTML = feed.length ? feed.map(ev => `
+    <div class="feed-item"><span>${LAN.esc(ev.text)}</span></div>
+  `).join('') : '<div class="small muted">Activity will stream here live.</div>';
+}
+
+document.getElementById('mw-btn').onclick = async () => {
+  const winnerId = document.getElementById('mw-winner').value;
+  const gameName = document.getElementById('mw-game').value.trim() || 'LAN Match';
+  try {
+    await LAN.api('/api/action', { type: 'recordMatchWin', winnerId, gameName });
+    LAN.toast(`Awarded +50 PTS for ${gameName}!`, 'gold');
+    document.getElementById('mw-game').value = '';
+    await LAN.refreshMe();
+    await loadAll();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+LAN.onAuth(u => { renderHero(u); loadLedger(); });
+LAN.refreshMe().then(() => { loadAll(); loadLedger(); });
+setInterval(loadAll, 8000);
+</script>
+</body>
+</html>

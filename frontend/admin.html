@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Host Moderation &amp; Checkpoints · OMACON LAN</title>
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/shared.css?v=5">
+<style>
+.panic-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 14px 16px; margin-bottom: 16px;
+  border: 2px solid rgba(255, 59, 122, 0.65); border-radius: var(--radius);
+  background: linear-gradient(125deg, rgba(72, 10, 40, 0.9), rgba(18, 6, 36, 0.94));
+  box-shadow: var(--card-shadow);
+}
+.panic-title {
+  font-family: var(--head-font); font-size: 13px; color: #ff6b9d; letter-spacing: .08em;
+}
+.mod-tabs {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
+}
+.mod-tab {
+  padding: 9px 15px; border-radius: 8px; font-size: 13px; font-weight: 700;
+  color: var(--muted); background: rgba(255,255,255,.04);
+  border: 1px solid var(--border); cursor: pointer; transition: .15s;
+}
+.mod-tab:hover { color: #fff; border-color: var(--accent); }
+.mod-tab.on { background: var(--btn-hot-bg); color: var(--btn-hot-fg); border-color: transparent; }
+.mod-pane[hidden] { display: none; }
+
+.cp-card {
+  padding: 13px 14px; border-radius: 9px; border: 1px solid var(--border);
+  background: rgba(255,255,255,.035); margin-bottom: 10px;
+}
+.cp-card.pinned { border-color: rgba(255, 227, 110, 0.65); background: rgba(255, 227, 110, 0.06); }
+.cp-meta { font-size: 12px; color: var(--muted); margin-top: 4px; display: flex; gap: 10px; flex-wrap: wrap; }
+.cp-actions { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 10px; }
+
+.diff-box {
+  margin-top: 12px; padding: 12px; border-radius: 8px;
+  border: 1px solid rgba(37, 232, 255, 0.5); background: rgba(6, 3, 18, 0.88);
+  font-size: 12.5px;
+}
+.diff-list { margin: 6px 0 0; padding-left: 18px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; }
+
+.pl-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pl-table th, .pl-table td { padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,.08); text-align: left; vertical-align: middle; }
+.pl-table th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); }
+.pl-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.kpi-card {
+  padding: 11px 13px; border-radius: 8px; border: 1px solid var(--border);
+  background: rgba(16, 6, 34, 0.88);
+}
+.kpi-card .k { font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.kpi-card .v { font-size: 18px; font-weight: 700; margin-top: 3px; color: #fff; }
+.hist-row { padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 13px; }
+.hist-row:last-child { border-bottom: 0; }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <!-- Top Emergency Panic Strip -->
+  <section class="panic-bar">
+    <div>
+      <div class="panic-title">🛡️ HOST MODERATION CONSOLE</div>
+      <div class="small muted" id="host-meta">Checking Host status…</div>
+    </div>
+    <span class="spacer"></span>
+    <button type="button" class="btn danger sm" id="btn-freeze">🔒 Freeze Prompts</button>
+    <button type="button" class="btn ghost sm" id="btn-revert-tv">↩ Revert Active TV</button>
+    <button type="button" class="btn gold sm" id="btn-restore-baseline">⏪ Restore Clean Baseline</button>
+    <button type="button" class="btn hot sm" id="btn-reload-tvs">🔄 Reload All TVs</button>
+  </section>
+
+  <!-- Live System KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi-card"><div class="k">🕰 Checkpoints</div><div class="v" id="kpi-cps">0</div><div class="small muted" id="kpi-cps-sub">Pinned + auto</div></div>
+    <div class="kpi-card"><div class="k">📂 File Drift vs Baseline</div><div class="v" id="kpi-drift">0 files</div><div class="small muted" id="kpi-drift-sub">frontend/ &amp; app/games/</div></div>
+    <div class="kpi-card"><div class="k">🔮 Prompt Gate</div><div class="v" id="kpi-freeze">OPEN</div><div class="small muted" id="kpi-muted">0 muted players</div></div>
+    <div class="kpi-card"><div class="k">⚖️ Bend HVM2</div><div class="v" id="kpi-bend">LOCKED</div><div class="small muted" id="kpi-bend-hash" style="font-family:ui-monospace,monospace"></div></div>
+  </div>
+
+  <!-- Workspace Tabs -->
+  <div class="mod-tabs" role="tablist">
+    <button type="button" class="mod-tab on" data-tab="checkpoints">🕰 Checkpoints &amp; Time Machine</button>
+    <button type="button" class="mod-tab" data-tab="players">👥 Players &amp; Economy</button>
+    <button type="button" class="mod-tab" data-tab="content">🔮 Prompts, Laws &amp; Oracle</button>
+  </div>
+
+  <!-- TAB 1: Checkpoints & Time Machine -->
+  <section class="mod-pane" id="pane-checkpoints">
+    <div class="card" style="margin-bottom:16px">
+      <div class="row" style="margin-bottom:10px">
+        <h2 style="margin:0">📸 Save Manual Checkpoint</h2>
+        <span class="spacer"></span>
+        <span class="small muted">Captures WAL-safe SQLite + state slice + frontend/ &amp; app/games/</span>
+      </div>
+      <div class="row">
+        <input class="inp" id="cp-label" maxlength="80" placeholder='e.g. "Before Halo 2 Finals" or "Peak Synthwave Board"' style="flex:1;min-width:220px">
+        <label class="row" style="gap:6px;font-size:13px;cursor:pointer">
+          <input type="checkbox" id="cp-pin"> Pin (never auto-prune)
+        </label>
+        <button type="button" class="btn hot" id="btn-create-cp">📸 Create Checkpoint</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <h2 style="margin:0">🕰 Checkpoint Timeline</h2>
+        <span class="spacer"></span>
+        <span class="small muted"><b>Safe Restore</b> keeps player PTS/farms/pets · <b>Full Restore</b> rewinds entire DB</span>
+      </div>
+      <div id="cp-list"></div>
+    </div>
+  </section>
+
+  <!-- TAB 2: Players & Economy -->
+  <section class="mod-pane" id="pane-players" hidden>
+    <div class="card" style="margin-bottom:16px">
+      <div class="row" style="margin-bottom:10px">
+        <h2 style="margin:0">🏆 Record Official LAN Match Win</h2>
+        <span class="spacer"></span>
+        <span class="badge gold">+50 PTS Winner · +10 PTS Participants (bypasses hourly cap)</span>
+      </div>
+      <div class="row">
+        <select class="sel" id="win-player" style="min-width:170px"></select>
+        <input class="inp" id="win-game" maxlength="40" placeholder="Game (e.g. Halo 2, CS2)" style="flex:1;min-width:160px">
+        <button type="button" class="btn gold" id="btn-record-win">🏆 Award Match Win</button>
+      </div>
+    </div>
+
+    <div class="card" style="overflow-x:auto">
+      <div class="row" style="margin-bottom:10px">
+        <h2 style="margin:0">👥 Player Roster &amp; Moderation</h2>
+        <span class="spacer"></span>
+        <span class="small muted">Mute prompts, adjust points, change roles, or kick sessions</span>
+      </div>
+      <table class="pl-table">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Role</th>
+            <th>Wallet</th>
+            <th>Hourly Cap</th>
+            <th>Sessions</th>
+            <th>Host Controls</th>
+          </tr>
+        </thead>
+        <tbody id="players-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 3: Prompts, Laws & Oracle -->
+  <section class="mod-pane" id="pane-content" hidden>
+    <div class="card" style="margin-bottom:16px;border-color:rgba(255,227,110,.5)">
+      <div class="row" style="margin-bottom:10px">
+        <h2 style="margin:0">⚡ Active Game Night Rules (Host Free Purge)</h2>
+        <span class="spacer"></span>
+        <span class="small muted">Players pay 60 PTS to purge · Host purges free</span>
+      </div>
+      <div id="mod-game-mutators"></div>
+    </div>
+
+    <div class="grid-2" style="align-items:start">
+      <div class="card">
+        <div class="row" style="margin-bottom:10px">
+          <h2 style="margin:0">🔮 Recent Wallboard Prompts</h2>
+          <span class="spacer"></span>
+          <span class="small muted" id="active-mut-lbl">Default TV</span>
+        </div>
+        <div id="mod-history"></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="card">
+          <div class="row" style="margin-bottom:10px">
+            <h2 style="margin:0">⚖️ Active LAN Laws</h2>
+            <span class="spacer"></span>
+            <span class="small muted">Repeal non-Bend house laws</span>
+          </div>
+          <div id="mod-laws"></div>
+        </div>
+
+        <div class="card" style="border-color:rgba(37,232,255,.45)">
+          <h2 style="margin:0 0 10px">⚙️ Ollama Oracle Quick Config</h2>
+          <div style="margin-bottom:8px">
+            <label class="lbl">Provider</label>
+            <select class="sel" id="m-cfg-prov" style="width:100%">
+              <option value="ollama">Ollama (LAN Instance)</option>
+              <option value="builtin">Built-in Offline Engine</option>
+            </select>
+          </div>
+          <div style="margin-bottom:8px">
+            <label class="lbl">Ollama IP or URL</label>
+            <div class="row">
+              <input class="inp" id="m-cfg-host" placeholder="e.g. 192.168.1.187" style="flex:1">
+              <button type="button" class="btn ghost sm" id="m-cfg-test">🔍 Test</button>
+            </div>
+          </div>
+          <div style="margin-bottom:10px">
+            <label class="lbl">Model (blank = auto first available)</label>
+            <input class="inp" id="m-cfg-model" placeholder="Auto (first available)" style="width:100%">
+          </div>
+          <div id="m-cfg-msg" class="small muted" style="margin-bottom:8px"></div>
+          <button type="button" class="btn gold" id="m-cfg-save" style="width:100%">💾 Save Oracle Config</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="/assets/shared.js?v=5"></script>
+<script>
+LAN.mountNav('/admin');
+
+let D = null;
+let openDiffs = {};
+
+document.querySelectorAll('.mod-tab').forEach(btn => {
+  btn.onclick = () => {
+    const t = btn.dataset.tab;
+    document.querySelectorAll('.mod-tab').forEach(b => b.classList.toggle('on', b === btn));
+    ['checkpoints', 'players', 'content'].forEach(k => {
+      document.getElementById('pane-' + k).hidden = k !== t;
+    });
+  };
+});
+
+function fmtTime(ts) {
+  if (!ts) return '';
+  return new Date(ts * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function fmtKB(bytes) {
+  const kb = Math.max(1, Math.round((bytes || 0) / 1024));
+  return kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
+}
+
+async function loadOverview() {
+  try {
+    D = await LAN.api('/api/admin/overview');
+    render();
+  } catch (e) {
+    LAN.toast(e.message, 'err');
+  }
+}
+
+function render() {
+  if (!D) return;
+  const mod = D.moderation || {};
+  const drift = D.drift || {};
+  const cps = D.checkpoints || [];
+  const players = D.players || [];
+
+  const lockNote = D.adminOnlyTag ? ` · Locked to @${D.adminOnlyTag}` : '';
+  document.getElementById('host-meta').textContent = `Signed in as ${D.host.emoji} ${D.host.tag} (ADMIN)${lockNote}`;
+
+  // Panic freeze button
+  const fb = document.getElementById('btn-freeze');
+  if (mod.promptsFrozen) {
+    fb.textContent = '🔓 Unfreeze Prompts';
+    fb.className = 'btn gold sm';
+  } else {
+    fb.textContent = '🔒 Freeze Prompts';
+    fb.className = 'btn danger sm';
+  }
+
+  document.getElementById('btn-revert-tv').disabled = !D.activeMutation;
+  document.getElementById('btn-restore-baseline').disabled = !drift.hasBaseline;
+
+  // KPIs
+  const pinnedCnt = cps.filter(c => c.pinned).length;
+  document.getElementById('kpi-cps').textContent = String(cps.length);
+  document.getElementById('kpi-cps-sub').textContent = `${pinnedCnt} pinned · ${cps.length - pinnedCnt} auto/manual`;
+
+  const dc = drift.changedFiles || 0;
+  const dv = document.getElementById('kpi-drift');
+  dv.textContent = dc === 0 ? '✓ Clean (0)' : `⚠ ${dc} changed`;
+  dv.style.color = dc === 0 ? 'var(--ok)' : 'var(--accent2)';
+  document.getElementById('kpi-drift-sub').textContent = drift.hasBaseline ? `vs ${drift.baselineLabel}` : 'No baseline yet';
+
+  const kv = document.getElementById('kpi-freeze');
+  kv.textContent = mod.promptsFrozen ? '🔒 FROZEN' : '✓ OPEN';
+  kv.style.color = mod.promptsFrozen ? 'var(--danger)' : 'var(--ok)';
+  document.getElementById('kpi-muted').textContent = `${(mod.mutedUserIds || []).length} muted player(s)`;
+
+  const b = D.bend || {};
+  document.getElementById('kpi-bend').textContent = b.available ? `🔒 ${b.version}` : '✕ OFFLINE';
+  document.getElementById('kpi-bend-hash').textContent = b.sha256 ? `sha256:${b.sha256.slice(0, 14)}…` : '';
+
+  // Checkpoints timeline
+  document.getElementById('cp-list').innerHTML = cps.map(cp => {
+    const trigBadge = cp.trigger === 'boot-baseline' ? '<span class="badge gold">BOOT BASELINE</span>'
+      : cp.trigger === 'auto-pre-mutation' ? '<span class="badge purple">AUTO PRE-MUTATION</span>'
+      : cp.trigger === 'pre-restore' ? '<span class="badge">PRE-RESTORE</span>'
+      : '<span class="badge green">MANUAL</span>';
+    const diffHtml = openDiffs[cp.id] ? renderDiffBox(openDiffs[cp.id]) : '';
+    return `<div class="cp-card ${cp.pinned ? 'pinned' : ''}">
+      <div class="row">
+        <b style="font-size:14.5px;color:#fff">${cp.pinned ? '📌 ' : ''}${LAN.esc(cp.label)}</b>
+        ${trigBadge}
+        <span class="spacer"></span>
+        <span class="small muted">${fmtTime(cp.createdAt)}</span>
+      </div>
+      <div class="cp-meta">
+        <span>By: <b>${LAN.esc(cp.authorTag)}</b></span>
+        <span>Players: <b>${cp.userCount}</b></span>
+        <span>Laws: <b>${cp.lawCount}</b></span>
+        <span>Files: <b>${cp.fileCount}</b> (${fmtKB(cp.filesBytes)})</span>
+        <span>DB: <b>${fmtKB(cp.dbBytes)}</b></span>
+        ${cp.activeMood ? `<span>TV: <b style="color:var(--accent2)">${LAN.esc(cp.activeMood)}</b></span>` : '<span>TV: Default</span>'}
+      </div>
+      <div class="cp-actions">
+        <button type="button" class="btn ghost sm" onclick="inspectDiff('${cp.id}')">🔍 ${openDiffs[cp.id] ? 'Hide Diff' : 'Inspect Diff'}</button>
+        <button type="button" class="btn hot sm" onclick="doRestore('${cp.id}', 'safe', '${LAN.esc(cp.label)}')">⏪ Safe Restore (Board &amp; UI)</button>
+        <button type="button" class="btn danger sm" onclick="doRestore('${cp.id}', 'full', '${LAN.esc(cp.label)}')">☢️ Full Restore (All DB)</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost sm" onclick="togglePin('${cp.id}', ${!cp.pinned})">${cp.pinned ? 'Unpin' : '📌 Pin'}</button>
+        ${!cp.pinned ? `<button type="button" class="btn danger sm" onclick="delCp('${cp.id}')">🗑️</button>` : ''}
+      </div>
+      ${diffHtml}
+    </div>`;
+  }).join('') || '<div class="small muted">No checkpoints yet.</div>';
+
+  // Players table + match win dropdown
+  document.getElementById('win-player').innerHTML = players.map(p =>
+    `<option value="${LAN.esc(p.id)}">${LAN.esc(p.emoji)} ${LAN.esc(p.tag)} (${p.points} PTS)</option>`
+  ).join('');
+
+  document.getElementById('players-tbody').innerHTML = players.map(p => {
+    const isMe = p.id === D.host.id;
+    const cap = p.hourlyCap || { used: 0, cap: 120 };
+    return `<tr>
+      <td>
+        <b><span class="emo">${LAN.esc(p.emoji)}</span> ${LAN.esc(p.tag)}</b>
+        ${p.muted ? ' <span class="badge red">MUTED</span>' : ''}
+      </td>
+      <td>
+        <select class="sel" style="padding:4px 6px;font-size:12px" onchange="setRole('${p.id}', this.value)" ${isMe ? 'disabled' : ''}>
+          <option value="player" ${p.role==='player'?'selected':''}>player</option>
+          <option value="lawmaker" ${p.role==='lawmaker'?'selected':''}>lawmaker</option>
+          <option value="admin" ${p.role==='admin'?'selected':''}>admin</option>
+        </select>
+      </td>
+      <td><b style="color:var(--accent2)">${LAN.fmt(p.points)} PTS</b></td>
+      <td class="small muted">${cap.used} / ${cap.cap}</td>
+      <td class="small muted">${p.sessionCount}</td>
+      <td>
+        <div class="pl-actions">
+          <button type="button" class="btn sm gold" onclick="adjPts('${p.id}', 50, '${LAN.esc(p.tag)}')">+50</button>
+          <button type="button" class="btn sm ghost" onclick="adjPts('${p.id}', -50, '${LAN.esc(p.tag)}')">-50</button>
+          ${!isMe ? `<button type="button" class="btn sm ${p.muted ? 'hot' : 'danger'}" onclick="toggleMute('${p.id}', ${!p.muted})">${p.muted ? '🔊 Unmute' : '🔇 Mute'}</button>` : ''}
+          ${!isMe ? `<button type="button" class="btn sm ghost" onclick="kickPlayer('${p.id}', '${LAN.esc(p.tag)}')">🥾 Kick</button>` : ''}
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+
+  // Prompts & Laws tab
+  // Active Game Night Rules (Host Free Purge / Reset)
+  const gmEntries = Object.values(D.gameMutators || {}).filter(g => (g.stack || []).length > 0);
+  document.getElementById('mod-game-mutators').innerHTML = gmEntries.length ? gmEntries.map(g => {
+    const layersHtml = (g.stack || []).map((l, i) => `
+      <div class="row" style="padding:6px 0;border-top:1px solid rgba(255,255,255,.07)">
+        <span class="badge gold">L${i + 1}</span>
+        <b>${LAN.esc(l.title)}</b>
+        <span class="small muted">by ${LAN.esc(l.userTag)} — "${LAN.esc(l.prompt)}"</span>
+        <span class="spacer"></span>
+        <button type="button" class="btn danger sm" onclick="hostPurgeGameLayer('${LAN.esc(g.game)}', '${LAN.esc(l.id)}')">🧹 Purge (Free)</button>
+      </div>
+    `).join('');
+    return `<div class="hist-row">
+      <div class="row" style="margin-bottom:6px">
+        <b style="font-size:14px">${LAN.esc(g.meta.icon)} ${LAN.esc(g.meta.name)}</b>
+        <span class="badge">${g.stackDepth}/${g.maxDepth} layers</span>
+        ${(g.badges || []).map(b => `<span class="badge green">${LAN.esc(b)}</span>`).join('')}
+        <span class="spacer"></span>
+        <button type="button" class="btn danger sm" onclick="hostResetGame('${LAN.esc(g.game)}')">↩ Reset Vanilla</button>
+      </div>
+      ${layersHtml}
+    </div>`;
+  }).join('') : '<div class="small muted">All 5 LAN games are currently running Vanilla rules.</div>';
+
+  document.getElementById('active-mut-lbl').textContent = D.activeMutation
+    ? `Active: ${D.activeMutation.payload.mood} by ${D.activeMutation.userTag}`
+    : 'Default TV Theme';
+
+  document.getElementById('mod-history').innerHTML = (D.history || []).map(h => `
+    <div class="hist-row">
+      <div class="row">
+        <b>${LAN.esc(h.userTag)}</b>
+        <span class="badge ${h.status==='active'?'green':h.status==='rejected'?'red':''}">${LAN.esc(h.status)}</span>
+        <span class="small muted">${LAN.esc(h.provider)} · ${h.cost} pts</span>
+        <span class="spacer"></span>
+        ${h.status === 'active' ? `<button type="button" class="btn danger sm" onclick="revertTv()">↩ Revert</button>` : ''}
+      </div>
+      <div style="margin-top:4px">"${LAN.esc(h.prompt)}"</div>
+      <div class="small muted" style="margin-top:2px">⚖️ ${LAN.esc(h.lawVerdict)}</div>
+    </div>
+  `).join('') || '<div class="small muted">No prompt history yet.</div>';
+
+  document.getElementById('mod-laws').innerHTML = ((D.laws && D.laws.active) || []).map(l => `
+    <div class="hist-row">
+      <div class="row">
+        <b style="color:var(--accent2)">LAW #${l.number}: ${LAN.esc(l.title)}</b>
+        <span class="spacer"></span>
+        <button type="button" class="btn danger sm" onclick="repealLaw('${l.id}')">Repeal</button>
+      </div>
+      <div class="small" style="margin-top:3px">${LAN.esc(l.body)}</div>
+    </div>
+  `).join('') || '<div class="small muted">No active laws.</div>';
+
+  // Oracle quick config
+  const oc = D.oracleConfig || {};
+  if (!document.activeElement || !['m-cfg-prov', 'm-cfg-host', 'm-cfg-model'].includes(document.activeElement.id)) {
+    document.getElementById('m-cfg-prov').value = oc.provider === 'ollama' ? 'ollama' : 'builtin';
+    document.getElementById('m-cfg-host').value = oc.ollamaHost || '';
+    document.getElementById('m-cfg-model').value = oc.model || '';
+  }
+}
+
+function renderDiffBox(diff) {
+  const f = diff.files || {};
+  const totalF = (f.added || []).length + (f.modified || []).length + (f.removed || []).length;
+  const fLines = [
+    ...(f.modified || []).map(x => `<li style="color:var(--accent2)">~ modified: ${LAN.esc(x)}</li>`),
+    ...(f.added || []).map(x => `<li style="color:var(--danger)">+ extra live file (will remove): ${LAN.esc(x)}</li>`),
+    ...(f.removed || []).map(x => `<li style="color:var(--ok)">- missing live file (will restore): ${LAN.esc(x)}</li>`),
+  ].join('');
+  return `<div class="diff-box">
+    <div class="row" style="margin-bottom:6px">
+      <b>🔍 Diff vs Current Live State</b>
+      <span class="spacer"></span>
+      ${diff.pythonChanged ? '<span class="badge red">Python changed (restart needed after restore)</span>' : ''}
+      ${diff.frontendChanged ? '<span class="badge gold">UI changed (TV will auto-reload)</span>' : ''}
+    </div>
+    <div><b>Tracked Files:</b> ${totalF === 0 ? '<span style="color:var(--ok)">No file drift (identical)</span>' : `${totalF} file(s) differ`}</div>
+    ${fLines ? `<ul class="diff-list">${fLines}</ul>` : ''}
+    <div style="margin-top:6px"><b>Saved TV Prompt:</b> ${LAN.esc(diff.savedActiveMutation || 'None (Default TV)')}</div>
+    <div><b>Live TV Prompt:</b> ${LAN.esc(diff.liveActiveMutation || 'None (Default TV)')}</div>
+    ${(diff.lawsAddedSince || []).length ? `<div><b>Laws added since:</b> ${LAN.esc(diff.lawsAddedSince.join(', '))}</div>` : ''}
+    ${(diff.lawsRemovedSince || []).length ? `<div><b>Laws repealed since:</b> ${LAN.esc(diff.lawsRemovedSince.join(', '))}</div>` : ''}
+  </div>`;
+}
+
+window.inspectDiff = async cpId => {
+  if (openDiffs[cpId]) { delete openDiffs[cpId]; render(); return; }
+  try {
+    openDiffs[cpId] = await LAN.api(`/api/admin/checkpoints/${cpId}/diff`);
+    render();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.doRestore = async (cpId, mode, label) => {
+  const warn = mode === 'full'
+    ? `FULL RESTORE to "${label}"?\n\nThis rewinds the ENTIRE database (including all player points, farms, vampires, and pets) AND UI/game files. A pre-restore backup will be saved first.`
+    : `Safe Restore to "${label}"?\n\nThis reverts the TV wallboard, active Laws, and any modified UI/game files while KEEPING all player points, farms, vampires, and pets. A pre-restore backup will be saved first.`;
+  if (!confirm(warn)) return;
+  try {
+    const res = await LAN.api(`/api/admin/checkpoints/${cpId}/restore`, { mode });
+    let msg = `⏪ Restored "${label}" (${mode} mode)!`;
+    if (res.restartRecommended) msg += ' Python files changed — restart omacon-lan-hub service to reload modules.';
+    LAN.toast(msg, 'gold');
+    openDiffs = {};
+    await LAN.refreshMe();
+    await loadOverview();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.hostPurgeGameLayer = async (game, layerId) => {
+  try {
+    await LAN.api(`/api/studio/game-mutators/${game}/purge`, { layerId });
+    LAN.toast('🧹 Purged rule layer (Host free)', 'gold');
+    await loadOverview();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.hostResetGame = async game => {
+  try {
+    await LAN.api(`/api/studio/game-mutators/${game}/reset`, {});
+    LAN.toast('↩ Game reset to Vanilla (Host free)', 'gold');
+    await loadOverview();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.togglePin = async (cpId, pinned) => {
+  try { await LAN.api(`/api/admin/checkpoints/${cpId}/pin`, { pinned }); LAN.toast(pinned ? '📌 Pinned checkpoint' : 'Unpinned'); await loadOverview(); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.delCp = async cpId => {
+  if (!confirm('Delete this checkpoint permanently?')) return;
+  try { await LAN.api(`/api/admin/checkpoints/${cpId}`, undefined, 'DELETE'); LAN.toast('Checkpoint deleted'); await loadOverview(); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+document.getElementById('btn-create-cp').onclick = async () => {
+  const label = document.getElementById('cp-label').value.trim();
+  const pinned = document.getElementById('cp-pin').checked;
+  if (!label) return LAN.toast('Enter a label for the checkpoint', 'err');
+  try {
+    await LAN.api('/api/admin/checkpoints', { label, pinned });
+    document.getElementById('cp-label').value = '';
+    document.getElementById('cp-pin').checked = false;
+    LAN.toast('📸 Checkpoint saved!', 'gold');
+    await loadOverview();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+document.getElementById('btn-freeze').onclick = async () => {
+  const next = !(D && D.moderation && D.moderation.promptsFrozen);
+  try {
+    await LAN.api('/api/admin/freeze', { frozen: next });
+    LAN.toast(next ? '🔒 Prompts frozen for all players' : '🔓 Prompts unfrozen!', 'gold');
+    await loadOverview();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.revertTv = async () => {
+  try { await LAN.api('/api/studio/revert', {}); LAN.toast('↩ TV reverted to default'); await loadOverview(); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+document.getElementById('btn-revert-tv').onclick = window.revertTv;
+
+document.getElementById('btn-restore-baseline').onclick = () => {
+  if (D && D.drift && D.drift.baselineId) {
+    doRestore(D.drift.baselineId, 'safe', D.drift.baselineLabel || 'Clean Boot Baseline');
+  }
+};
+
+document.getElementById('btn-reload-tvs').onclick = async () => {
+  try { await LAN.api('/api/admin/reload-clients', {}); LAN.toast('🔄 Sent reload signal to all connected TVs!', 'gold'); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+document.getElementById('btn-record-win').onclick = async () => {
+  const winnerId = document.getElementById('win-player').value;
+  const gameName = document.getElementById('win-game').value.trim() || 'LAN Match';
+  const participantIds = (D.players || []).map(p => p.id).filter(id => id !== winnerId);
+  try {
+    await LAN.api('/api/action', { type: 'recordMatchWin', winnerId, gameName, participantIds });
+    document.getElementById('win-game').value = '';
+    LAN.toast('🏆 Official LAN match win recorded!', 'gold');
+    await loadOverview();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.setRole = async (userId, role) => {
+  try { await LAN.api('/api/auth/role', { userId, role }); LAN.toast(`Updated role → ${role}`, 'gold'); await loadOverview(); }
+  catch (e) { LAN.toast(e.message, 'err'); await loadOverview(); }
+};
+
+window.adjPts = async (userId, delta, tag) => {
+  try { await LAN.api('/api/admin/player/points', { userId, delta, reason: `Host quick adjust` }); LAN.toast(`${delta > 0 ? '+' : ''}${delta} PTS for ${tag}`, 'gold'); await loadOverview(); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.toggleMute = async (userId, muted) => {
+  try { await LAN.api('/api/admin/player/mute', { userId, muted }); LAN.toast(muted ? '🔇 Player muted from prompts' : '🔊 Player unmuted'); await loadOverview(); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.kickPlayer = async (userId, tag) => {
+  if (!confirm(`Revoke all active sessions for ${tag}?`)) return;
+  try { await LAN.api('/api/admin/player/kick', { userId }); LAN.toast(`🥾 Signed out ${tag}`); await loadOverview(); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.repealLaw = async lawId => {
+  try { await LAN.api('/api/laws/repeal', { lawId }); LAN.toast('Law repealed'); await loadOverview(); }
+  catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+document.getElementById('m-cfg-test').onclick = async () => {
+  const host = document.getElementById('m-cfg-host').value.trim();
+  const out = document.getElementById('m-cfg-msg');
+  out.textContent = 'Testing Ollama…';
+  try {
+    const res = await LAN.api('/api/studio/oracle/test', { ollamaHost: host });
+    out.textContent = res.reachable ? `✓ Connected (${res.models.length} models · first: ${res.firstModel || 'none'})` : `✕ Unreachable: ${res.error}`;
+  } catch (e) { out.textContent = `✕ ${e.message}`; }
+};
+
+document.getElementById('m-cfg-save').onclick = async () => {
+  try {
+    await LAN.api('/api/studio/oracle/config', {
+      provider: document.getElementById('m-cfg-prov').value,
+      ollamaHost: document.getElementById('m-cfg-host').value.trim(),
+      model: document.getElementById('m-cfg-model').value.trim(),
+    });
+    LAN.toast('🔮 Oracle config saved!', 'gold');
+    await loadOverview();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+LAN.refreshMe().then(loadOverview);
+</script>
+</body>
+</html>
