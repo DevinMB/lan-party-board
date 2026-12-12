@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Host Moderation &amp; Checkpoints · OMACON LAN</title>
 <link rel="stylesheet" href="/assets/fonts.css">
-<link rel="stylesheet" href="/assets/shared.css?v=6">
-<script src="/assets/icons.js?v=6"></script>
+<link rel="stylesheet" href="/assets/shared.css?v=7">
+<script src="/assets/icons.js?v=7"></script>
 <style>
 .panic-bar {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -70,7 +70,7 @@
 <main class="wrap">
   <!-- Top Emergency Panic Strip -->
   <section class="panic-bar">
-    <img src="/assets/art/omacon_crest.webp" alt="" style="width:44px;height:44px;border-radius:10px;border:1.5px solid rgba(255,107,157,.65);object-fit:cover;flex:none">
+    <div id="admin-crest" style="flex:none"></div>
     <div>
       <div class="panic-title">🛡️ HOST MODERATION CONSOLE</div>
       <div class="small muted" id="host-meta">Checking Host status…</div>
@@ -220,9 +220,12 @@
   </section>
 </main>
 
-<script src="/assets/shared.js?v=6"></script>
+<script src="/assets/shared.js?v=7"></script>
 <script>
 LAN.mountNav('/admin');
+if (window.LANIcons && document.getElementById('admin-crest')) {
+  document.getElementById('admin-crest').innerHTML = LANIcons.crest(40);
+}
 
 let D = null;
 let openDiffs = {};

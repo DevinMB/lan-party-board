@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>OMACON LAN Gaming Hub</title>
 <link rel="stylesheet" href="/assets/fonts.css">
-<link rel="stylesheet" href="/assets/shared.css?v=6">
-<script src="/assets/icons.js?v=6"></script>
+<link rel="stylesheet" href="/assets/shared.css?v=7">
+<script src="/assets/icons.js?v=7"></script>
 <style>
 .profile-hero {
   display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
@@ -107,82 +107,64 @@
   <!-- Tab 1: Games & Studio (6) -->
   <section id="pane-games">
     <div class="grid-3">
-      <div class="card cover-card">
-        <div class="cover-art">
-          <img src="/assets/art/cover_farm.webp" alt="Night Farm" loading="eager">
-          <div class="cover-badge-row"><span class="badge green">PERSISTENT OVERNIGHT</span></div>
-          <div class="cover-title-row"><div class="g-title">Night Farm</div></div>
+      <div class="card game-card">
+        <div class="gc-head">
+          <div class="gc-ico" data-voxel="farm"></div>
+          <div><div class="g-title">Night Farm</div><span class="badge green">PERSISTENT OVERNIGHT</span></div>
         </div>
-        <div class="cover-body">
-          <div class="small muted">Plant fast or 6-hour overnight crops, ride rainstorms &amp; Blood Moons, fill Night Market orders, and water friends' plots.</div>
-          <div class="g-stat" id="st-farm">Loading weather…</div>
-          <a class="btn hot" href="/farm">Open Night Farm</a>
-        </div>
+        <div class="small muted">Plant fast or 6-hour overnight crops, ride rainstorms &amp; Blood Moons, fill Night Market orders, and water friends' plots.</div>
+        <div class="g-stat" id="st-farm">Loading weather…</div>
+        <a class="btn hot" href="/farm">Open Night Farm</a>
       </div>
 
-      <div class="card cover-card">
-        <div class="cover-art">
-          <img src="/assets/art/cover_vampire.webp" alt="Vampire Wars" loading="eager">
-          <div class="cover-badge-row"><span class="badge red">MAFIA WARS RPG</span></div>
-          <div class="cover-title-row"><div class="g-title">Vampire Wars</div></div>
+      <div class="card game-card">
+        <div class="gc-head">
+          <div class="gc-ico" data-voxel="vampire"></div>
+          <div><div class="g-title">Vampire Wars</div><span class="badge red">MAFIA WARS RPG</span></div>
         </div>
-        <div class="cover-body">
-          <div class="small muted">Run missions for Blood, build passive Minions, recruit LAN Covens, duel rivals, and claim Hitlist bounties.</div>
-          <div class="g-stat" id="st-vamp">Loading coven intel…</div>
-          <a class="btn hot" href="/vampire">Enter Vampire Wars</a>
-        </div>
+        <div class="small muted">Run missions for Blood, build passive Minions, recruit LAN Covens, duel rivals, and claim Hitlist bounties.</div>
+        <div class="g-stat" id="st-vamp">Loading coven intel…</div>
+        <a class="btn hot" href="/vampire">Enter Vampire Wars</a>
       </div>
 
-      <div class="card cover-card">
-        <div class="cover-art">
-          <img src="/assets/art/cover_blob.webp" alt="Blob Arena" loading="eager">
-          <div class="cover-badge-row"><span class="badge">SEASON 1 · CLASSIC</span></div>
-          <div class="cover-title-row"><div class="g-title">Blob Arena</div></div>
+      <div class="card game-card">
+        <div class="gc-head">
+          <div class="gc-ico" data-voxel="blob"></div>
+          <div><div class="g-title">Blob Arena</div><span class="badge">SEASON 1 · CLASSIC</span></div>
         </div>
-        <div class="cover-body">
-          <div class="small muted">Pure classic agar.io — no guns, no perks. Eat dots, grow, split, eject, and swallow everyone smaller than you.</div>
-          <div class="g-stat" id="st-blob">Checking arena…</div>
-          <a class="btn hot" href="/game">Enter Blob Arena</a>
-        </div>
+        <div class="small muted">Pure classic agar.io — no guns, no perks. Eat dots, grow, split, eject, and swallow everyone smaller than you.</div>
+        <div class="g-stat" id="st-blob">Checking arena…</div>
+        <a class="btn hot" href="/game">Enter Blob Arena</a>
       </div>
 
-      <div class="card cover-card">
-        <div class="cover-art">
-          <img src="/assets/art/cover_td.webp" alt="Tower Defense: FIRE" loading="eager">
-          <div class="cover-badge-row"><span class="badge gold">SEASON 3 · FIRE</span></div>
-          <div class="cover-title-row"><div class="g-title">Tower Defense</div></div>
+      <div class="card game-card">
+        <div class="gc-head">
+          <div class="gc-ico" data-voxel="td"></div>
+          <div><div class="g-title">Tower Defense</div><span class="badge gold">SEASON 3 · FIRE</span></div>
         </div>
-        <div class="cover-body">
-          <div class="small muted">Co-op multi-lane defense with 8 towers, 16 roguelike relics, Phoenixes, Bosses, and stacking enemy mutations.</div>
-          <div class="g-stat" id="st-td">Checking waves…</div>
-          <a class="btn hot" href="/td">Defend the Base</a>
-        </div>
+        <div class="small muted">Co-op multi-lane defense with 8 towers, 16 roguelike relics, Phoenixes, Bosses, and stacking enemy mutations.</div>
+        <div class="g-stat" id="st-td">Checking waves…</div>
+        <a class="btn hot" href="/td">Defend the Base</a>
       </div>
 
-      <div class="card cover-card">
-        <div class="cover-art">
-          <img src="/assets/art/cover_pets.webp" alt="Pet Battle Arena" loading="eager">
-          <div class="cover-badge-row"><span class="badge purple">TAMAGOTCHI DUELS</span></div>
-          <div class="cover-title-row"><div class="g-title">Pet Battle Arena</div></div>
+      <div class="card game-card">
+        <div class="gc-head">
+          <div class="gc-ico" data-voxel="pets"></div>
+          <div><div class="g-title">Pet Battle Arena</div><span class="badge purple">TAMAGOTCHI DUELS</span></div>
         </div>
-        <div class="cover-body">
-          <div class="small muted">Adopt &amp; raise a companion, feed/train/evolve through 4 forms, collect hats, and battle other LAN pets.</div>
-          <div class="g-stat" id="st-pets">Checking arena…</div>
-          <a class="btn hot" href="/pets">Raise &amp; Battle Pets</a>
-        </div>
+        <div class="small muted">Adopt &amp; raise a companion, feed/train/evolve through 4 forms, collect hats, and battle other LAN pets.</div>
+        <div class="g-stat" id="st-pets">Checking arena…</div>
+        <a class="btn hot" href="/pets">Raise &amp; Battle Pets</a>
       </div>
 
-      <div class="card cover-card" style="border-color:rgba(255,227,110,.6)">
-        <div class="cover-art">
-          <img src="/assets/art/cover_studio.webp" alt="Reshape the Night" loading="eager">
-          <div class="cover-badge-row"><span class="badge gold">TV + GAMES · SPEND PTS</span></div>
-          <div class="cover-title-row"><div class="g-title">Reshape the Night</div></div>
+      <div class="card game-card" style="border-color:rgba(255,227,110,.6)">
+        <div class="gc-head">
+          <div class="gc-ico" data-voxel="studio"></div>
+          <div><div class="g-title">Reshape the Night</div><span class="badge gold">TV + GAMES · SPEND PTS</span></div>
         </div>
-        <div class="cover-body">
-          <div class="small muted">Spend Points to prompt the AI Oracle to restyle the big TV or stack persistent rules onto any LAN game — or pay to purge them!</div>
-          <div class="g-stat" id="st-studio">TV 75 PTS · Game Rule 100 PTS · Purge 60 PTS</div>
-          <a class="btn gold" href="/studio">Reshape the Night</a>
-        </div>
+        <div class="small muted">Spend Points to prompt the AI Oracle to restyle the big TV or stack persistent rules onto any LAN game — or pay to purge them!</div>
+        <div class="g-stat" id="st-studio">TV 75 PTS · Game Rule 100 PTS · Purge 60 PTS</div>
+        <a class="btn gold" href="/studio">Reshape the Night</a>
       </div>
     </div>
   </section>
@@ -240,9 +222,14 @@
   </section>
 </main>
 
-<script src="/assets/shared.js?v=6"></script>
+<script src="/assets/shared.js?v=7"></script>
 <script>
 LAN.mountNav('/');
+if (window.LANIcons) {
+  document.querySelectorAll('[data-voxel]').forEach(el => {
+    el.innerHTML = LANIcons.voxelBadge(el.dataset.voxel, 52);
+  });
+}
 
 let state = null;
 let activeTab = 'games';
@@ -297,7 +284,7 @@ function renderHero(user) {
   const pCount = (state && state.players ? state.players.length : 0);
   const lCount = (state && state.laws && state.laws.active ? state.laws.active.length : 4);
   if (!user) {
-    document.getElementById('hero-avatar').innerHTML = '<img src="/assets/art/omacon_crest.webp" alt="OMACON LAN">';
+    document.getElementById('hero-avatar').innerHTML = window.LANIcons ? LANIcons.crest(46) : '🎮';
     document.getElementById('hero-title').textContent = 'WELCOME TO OMACON LAN';
     document.getElementById('hero-role').textContent = 'GUEST';
     document.getElementById('hero-kpis').innerHTML = `

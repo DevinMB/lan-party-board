@@ -9,7 +9,7 @@ Self-hosted LAN party gaming hub, unified points economy, LLM Wallboard Oracle (
 - `app/games/` — 5 game engines: `blob_arena.py` (20Hz WS), `tower_defense.py` (10Hz WS), `farming.py`, `vampire_wars.py`, `pet_battle.py`.
 - `laws/` — Immutable Bend HVM2 policy evaluators (`wallboard_laws.bend`, `game_laws.bend`).
 - `frontend/` — Standalone HTML pages (`tv.html`, `hub.html`, `game.html`, `td.html`, `farm.html`, `vampire.html`, `pets.html`, `studio.html`, `admin.html`).
-- `frontend/assets/` — `shared.css` (3 scenes: `synth`, `vector`, `terminal`), `shared.js`, `icons.js` (SVG icons/medals/crops), `fonts/`, and WebP art in `art/`.
+- `frontend/assets/` — `shared.css` (3 scenes: `synth`, `vector`, `terminal`), `shared.js`, `icons.js` (SVG icons/medals/crops/isometric voxel badges), `fonts/`.
 - `tests/test_suite.py` — End-to-end pytest suite (13 tests covering auth, economy, Bend HVM2, games, checkpoints, WS).
 - `Dockerfile` / `docker-compose.yml` / `deploy/` — Container & host deployment (`server-setup.sh`, `pi-kiosk-setup.sh`).
 
@@ -19,7 +19,7 @@ Self-hosted LAN party gaming hub, unified points economy, LLM Wallboard Oracle (
 2. **Immutable Bend HVM2 laws:** Never bypass `bend_judge.py`, weaken `laws/*.bend`, allow raw `customCss`, or rename the `OMACON LAN` TV header (Law #4).
 3. **CSS theme compatibility:** Shared theme variables live in `frontend/assets/shared.css` (`--panel`, `--text`, `--accent`, `--accent2`, `--border`, plus `--card-bg`/`--fg` aliases). Bump `?v=` query strings when changing `shared.css`, `shared.js`, or `icons.js`.
 4. **No secrets or DBs in git:** `.env` and `data/` (`lanboard.db*`, `checkpoints/`) are gitignored and live only on the host.
-5. **Art assets:** Keep raster art optimized as WebP under `frontend/assets/art/` (no baked-in text so HTML overlays stay crisp across themes).
+5. **Art assets:** No AI-generated raster images — keep graphics procedural/deterministic (SVG icons, isometric voxel SVGs in `icons.js`, and Canvas 2D rendering).
 
 ## Common Commands
 

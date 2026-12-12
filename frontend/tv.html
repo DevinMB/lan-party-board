@@ -6,7 +6,7 @@
 <title>OMACON LAN Wallboard</title>
 <link rel="stylesheet" href="/assets/fonts.css">
 <script src="/assets/qrcode.min.js"></script>
-<script src="/assets/icons.js?v=6"></script>
+<script src="/assets/icons.js?v=7"></script>
 <style>
 :root{
   --bg:#0c0907; --text:#f4ead8; --muted:#b8a78f; --accent:#ff7a00; --accent2:#ffcc00;
@@ -123,10 +123,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 #hdr{position:absolute;left:24px;right:24px;top:42px;height:120px;display:flex;align-items:stretch;gap:20px}
 .sign{position:relative;width:660px}
 .sign .panel{position:absolute;inset:0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:16px;padding:8px 18px}
-.sign-crest{width:82px;height:82px;border-radius:14px;object-fit:cover;flex:none;
-  border:2px solid color-mix(in srgb,var(--accent2) 70%,transparent);
-  box-shadow:0 0 24px color-mix(in srgb,var(--accent) 55%,transparent)}
-[data-skin=terminal] .sign-crest{filter:sepia(1) hue-rotate(68deg) saturate(2.2) contrast(1.2);border-radius:0}
+.sign-crest{width:76px;height:76px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;
+  background:rgba(12,5,28,.85);border:2px solid color-mix(in srgb,var(--accent2) 65%,transparent);
+  box-shadow:0 0 22px color-mix(in srgb,var(--accent) 45%,transparent)}
+[data-skin=terminal] .sign-crest{border-radius:0}
 .sign-txt{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .logo{font-family:var(--font-pixel);font-size:calc(40px*var(--fs));font-weight:700;letter-spacing:.14em;white-space:nowrap;
   background:linear-gradient(90deg,#ffffff 0%,#bff8ff 50%,var(--accent) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
@@ -212,14 +212,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ag-body{flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;padding:8px 16px 12px;overflow:hidden}
 .sg-card{position:relative;overflow:hidden;padding:8px 12px;border-radius:6px;background:rgba(8,6,22,.72);border:1px solid rgba(255,255,255,.13)}
 .sg-card.live{border-color:color-mix(in srgb,var(--accent2) 65%,transparent);box-shadow:inset 3px 0 0 #5ef29a}
-.sg-art{position:absolute;right:0;top:0;bottom:0;width:44%;object-fit:cover;opacity:.34;pointer-events:none;
-  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 58%);mask-image:linear-gradient(90deg,transparent 0%,#000 58%)}
-[data-skin=terminal] .sg-art{filter:sepia(1) hue-rotate(68deg) saturate(2);opacity:.22}
-.sg-head,.sg-sub{position:relative;z-index:1}
 .sg-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:19px}
 .sg-title{display:inline-flex;align-items:center;gap:7px;font-weight:700;color:var(--accent2);letter-spacing:.08em}
-.sg-meta{font-size:15px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px rgba(0,0,0,.9)}
-.sg-sub{font-size:16px;color:var(--text);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+.sg-meta{font-size:15px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-sub{font-size:16px;color:var(--text);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* achievements & feed */
 .ac-list{flex:1;min-height:0;overflow:hidden;padding:6px 14px 10px;display:flex;flex-direction:column}
@@ -277,7 +273,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 
   <div id="hdr">
     <div class="sign"><div class="panel">
-      <img class="sign-crest" src="/assets/art/omacon_crest.webp" alt="">
+      <div class="sign-crest" id="tv-crest"></div>
       <div class="sign-txt">
         <div class="logo" id="board-logo">OMACON LAN</div>
         <div class="sub-logo" id="board-sub" hidden></div>
@@ -711,14 +707,13 @@ function renderSideGames(){
 
   const sgIcon = k => window.LANIcons ? LANIcons.ico(k, 18) : '';
   $('ag-body').innerHTML = [
-    ['blob', 'BLOB ARENA', blobMeta, blobSub, '/assets/art/cover_blob.webp', a.phase === 'play'],
-    ['td', 'TOWER DEFENSE', tdMeta, tdSub, '/assets/art/cover_td.webp', t.phase === 'play'],
-    ['farm', 'NIGHT FARM', farmMeta, farmSub, '/assets/art/cover_farm.webp', false],
-    ['vampire', 'VAMPIRE WARS', vampMeta, vampSub, '/assets/art/cover_vampire.webp', !!(v.openBounties)],
-    ['pets', 'PET BATTLE', petMeta, petSub, '/assets/art/cover_pets.webp', false],
-  ].map(([icoKey, title, meta, sub, art, isLive]) => `
+    ['blob', 'BLOB ARENA', blobMeta, blobSub, a.phase === 'play'],
+    ['td', 'TOWER DEFENSE', tdMeta, tdSub, t.phase === 'play'],
+    ['farm', 'NIGHT FARM', farmMeta, farmSub, false],
+    ['vampire', 'VAMPIRE WARS', vampMeta, vampSub, !!(v.openBounties)],
+    ['pets', 'PET BATTLE', petMeta, petSub, false],
+  ].map(([icoKey, title, meta, sub, isLive]) => `
     <div class="sg-card${isLive ? ' live' : ''}">
-      <img class="sg-art" src="${art}" alt="">
       <div class="sg-head"><span class="sg-title">${sgIcon(icoKey)}${title}</span><span class="sg-meta">${esc(meta)}</span></div>
       <div class="sg-sub">${esc(sub)}</div>
     </div>
@@ -856,6 +851,7 @@ if (EDIT){
 }
 
 if (window.LANIcons){
+  if ($('tv-crest')) $('tv-crest').innerHTML = LANIcons.crest(54);
   const map = { 'ico-lb': 'trophy', 'ico-np': 'play', 'ico-vt': 'crown', 'ico-ag': 'bolt', 'ico-ac': 'studio' };
   for (const [id, key] of Object.entries(map)){ if ($(id)) $(id).innerHTML = LANIcons.ico(key, 24); }
 }

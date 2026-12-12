@@ -113,7 +113,7 @@ window.LAN = (() => {
     const curScene = getScene();
     const nav = document.createElement('header');
     nav.className = 'lan-nav';
-    const brandCrest = `<img class="lan-brand-crest" src="/assets/art/omacon_crest.webp" alt="" loading="eager">`;
+    const brandCrest = window.LANIcons ? window.LANIcons.crest(26) : '';
     nav.innerHTML = `
       <div class="lan-nav-inner">
         <a class="lan-brand" href="/">${brandCrest}<span>OMACON LAN</span></a>

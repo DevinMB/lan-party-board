@@ -101,5 +101,69 @@ window.LANIcons = (() => {
     </svg>`;
   }
 
-  return { ico, crest, medal, cropVisual };
+  /* Deterministic isometric voxel SVG builder (pure math, zero raster images) */
+  function voxelBadge(kind, size = 56) {
+    const shade = (hex, f) => {
+      const n = parseInt(hex.slice(1), 16);
+      const r = Math.max(0, Math.min(255, Math.round(((n >> 16) & 255) * f)));
+      const g = Math.max(0, Math.min(255, Math.round(((n >> 8) & 255) * f)));
+      const b = Math.max(0, Math.min(255, Math.round((n & 255) * f)));
+      return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1)}`;
+    };
+    const MODELS = {
+      farm: [
+        [0,0,0,'#4c3322'],[1,0,0,'#4c3322'],[2,0,0,'#4c3322'],
+        [0,1,0,'#4c3322'],[1,1,0,'#392519'],[2,1,0,'#4c3322'],
+        [0,2,0,'#4c3322'],[1,2,0,'#4c3322'],[2,2,0,'#4c3322'],
+        [0,0,1,'#49d878'],[2,0,1,'#49d878'],[0,2,1,'#49d878'],
+        [1,1,1,'#49d878'],[1,1,2,'#ffe36e'],[2,2,1,'#25e8ff'],
+      ],
+      vampire: [
+        [0,0,0,'#271936'],[1,0,0,'#271936'],[2,0,0,'#271936'],
+        [0,1,0,'#271936'],[1,1,0,'#1c1129'],[2,1,0,'#271936'],
+        [0,2,0,'#271936'],[1,2,0,'#271936'],[2,2,0,'#271936'],
+        [0,0,1,'#3a234f'],[2,0,1,'#3a234f'],[1,1,1,'#ff2e63'],
+        [1,1,2,'#ff2e63'],[0,0,2,'#4e2e66'],[2,0,2,'#4e2e66'],[1,1,3,'#ff7aa2'],
+      ],
+      blob: [
+        [0,1,0,'#25e8ff'],[1,1,0,'#25e8ff'],[0,2,0,'#25e8ff'],[1,2,0,'#25e8ff'],
+        [0,1,1,'#6ff3ff'],[1,1,1,'#25e8ff'],
+        [2,0,1,'#ff2bd6'],[2,0,2,'#ff77e6'],
+        [2,2,0,'#ffe36e'],[0,0,1,'#5ef29a'],
+      ],
+      td: [
+        [0,0,0,'#ff4d1a'],[1,0,0,'#ff8c1a'],[2,0,0,'#ff4d1a'],
+        [0,1,0,'#2c2224'],[1,1,0,'#3b2e33'],[2,1,0,'#2c2224'],
+        [0,2,0,'#2c2224'],[1,2,0,'#2c2224'],[2,2,0,'#ff4d1a'],
+        [1,1,1,'#45566e'],[1,1,2,'#25e8ff'],[1,0,2,'#ffe36e'],
+      ],
+      pets: [
+        [0,1,0,'#ff7a2e'],[1,1,0,'#ff7a2e'],[2,1,0,'#ff7a2e'],
+        [0,1,1,'#ff9b42'],[1,1,1,'#ffe36e'],[2,1,1,'#ff9b42'],
+        [0,1,2,'#ff5a2e'],[2,1,2,'#ff5a2e'],
+        [0,2,1,'#181024'],[2,2,1,'#181024'],[1,2,0,'#ffbe76'],
+      ],
+      studio: [
+        [0,0,0,'#1f1538'],[1,0,0,'#2a1c4a'],[2,0,0,'#1f1538'],
+        [0,1,0,'#2a1c4a'],[1,1,0,'#ff2bd6'],[2,1,0,'#2a1c4a'],
+        [0,2,0,'#1f1538'],[1,2,0,'#25e8ff'],[2,2,0,'#1f1538'],
+        [1,1,2,'#ffe36e'],[1,1,3,'#25e8ff'],[0,1,2,'#c58cff'],[2,1,2,'#c58cff'],
+      ],
+    };
+    const cubes = (MODELS[kind] || MODELS.studio).slice().sort((a, b) => (a[0] + a[1] + a[2] * 1.1) - (b[0] + b[1] + b[2] * 1.1));
+    const dx = 9.2, dy = 5.2, dz = 9.4, ox = 32, oy = 31;
+    const polys = cubes.map(([x, y, z, col]) => {
+      const cx = ox + (x - y) * dx;
+      const cy = oy + (x + y) * dy - z * dz;
+      const top = `${cx},${cy - dy} ${cx + dx},${cy} ${cx},${cy + dy} ${cx - dx},${cy}`;
+      const left = `${cx - dx},${cy} ${cx},${cy + dy} ${cx},${cy + dy + dz} ${cx - dx},${cy + dz}`;
+      const right = `${cx + dx},${cy} ${cx},${cy + dy} ${cx},${cy + dy + dz} ${cx + dx},${cy + dz}`;
+      return `<polygon points="${left}" fill="${shade(col, 0.72)}" stroke="rgba(0,0,0,.35)" stroke-width=".6"/>
+        <polygon points="${right}" fill="${shade(col, 0.54)}" stroke="rgba(0,0,0,.35)" stroke-width=".6"/>
+        <polygon points="${top}" fill="${col}" stroke="rgba(255,255,255,.28)" stroke-width=".6"/>`;
+    }).join('');
+    return `<svg class="svg-ico voxel-badge" width="${size}" height="${size}" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">${polys}</svg>`;
+  }
+
+  return { ico, crest, medal, cropVisual, voxelBadge };
 })();
