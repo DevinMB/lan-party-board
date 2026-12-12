@@ -1,0 +1,17 @@
+.git
+.gitignore
+.venv
+.env
+.pytest_cache
+__pycache__
+*.pyc
+data
+_legacy
+tests
+README.md
+docker-compose.yml
+deploy
+*.db
+*.db-shm
+*.db-wal
+*.log

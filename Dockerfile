@@ -13,14 +13,18 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     BEND_BIN=/usr/local/bin/bend \
     HVM_BIN=/usr/local/bin/hvm
 
+RUN apt-get update \
+ && apt-get upgrade -y --no-install-recommends \
+ && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /srv/lan-party-board
 
 COPY --from=bend-builder /usr/local/cargo/bin/bend /usr/local/bin/bend
 COPY --from=bend-builder /usr/local/cargo/bin/hvm /usr/local/bin/hvm
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
 
-COPY pyproject.toml ./
-RUN uv sync --no-dev
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev
 
 COPY app ./app
 COPY frontend ./frontend
