@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Reshape the Night · OMACON LAN</title>
 <link rel="stylesheet" href="/assets/fonts.css">
-<link rel="stylesheet" href="/assets/shared.css?v=8">
-<script src="/assets/icons.js?v=8"></script>
-<script src="/assets/sfx.js?v=8"></script>
+<link rel="stylesheet" href="/assets/shared.css?v=9">
+<script src="/assets/icons.js?v=9"></script>
+<script src="/assets/sfx.js?v=9"></script>
 <style>
 /* Sleek Low-Poly Oracle Prism Header Banner */
 .studio-hero {
@@ -146,16 +146,57 @@
 
 .clause-row {
   display: flex; align-items: center; gap: 10px;
-  padding: 9px 10px; margin-bottom: 8px; border-radius: 7px;
-  background: rgba(255,255,255,.035); border: 1px solid var(--border);
+  padding: 7px 10px; margin-bottom: 6px; border-radius: 8px;
+  background: rgba(255,255,255,.028); border: 1px solid var(--border);
 }
-.clause-row .ct { font-weight: 700; font-size: 12.5px; color: var(--text); }
-.clause-row .cd { font-size: 11px; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+.clause-row .ct { font-weight: 600; font-size: 12.5px; color: var(--text); }
+.clause-row .cd { font-size: 11px; color: var(--muted); line-height: 1.32; margin-top: 1px; }
+
+/* Unified Composer Dock (Artlist / Leonardo AI / Higgsfield pattern) */
+.composer-dock {
+  border-radius: 14px; border: 1px solid rgba(255,255,255,.13);
+  background: rgba(11, 11, 18, .92); overflow: hidden;
+  transition: border-color .15s, box-shadow .15s;
+}
+.composer-dock:focus-within {
+  border-color: rgba(255,255,255,.28);
+  box-shadow: 0 0 0 3px rgba(56, 232, 255, .1);
+}
+.composer-dock textarea {
+  width: 100%; min-height: 92px; padding: 14px 15px 10px;
+  background: transparent; border: 0; outline: none; resize: vertical;
+  color: var(--text); font-size: 14px; line-height: 1.5;
+}
+.composer-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding: 9px 11px; border-top: 1px solid rgba(255,255,255,.07);
+  background: rgba(255,255,255,.02);
+}
+.tier-seg {
+  display: inline-flex; padding: 3px; border-radius: 9px; gap: 2px;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+}
+.tier-seg button {
+  height: 28px; padding: 0 10px; border-radius: 6px; border: 0;
+  background: transparent; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.tier-seg button.on { background: rgba(255,255,255,.12); color: var(--text); }
+.code-fold {
+  margin-top: 10px; border: 1px solid var(--border); border-radius: 9px;
+  background: rgba(9, 9, 15, .65); overflow: hidden;
+}
+.code-fold summary {
+  cursor: pointer; list-style: none; padding: 9px 11px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12px; font-weight: 600; color: var(--muted);
+}
+.code-fold summary:hover { color: var(--text); }
+.code-fold[open] summary { border-bottom: 1px solid var(--border); }
 
 .code-mini {
-  margin: 0; padding: 10px; border-radius: 7px; max-height: 200px; overflow: auto;
-  background: rgba(5,2,14,.88); border: 1px solid var(--border);
-  font-size: 11.5px; line-height: 1.42; color: #9ef4ff; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  margin: 0; padding: 10px; border-radius: 0; max-height: 210px; overflow: auto;
+  background: rgba(6, 6, 12, .9); border: 0;
+  font-size: 11px; line-height: 1.45; color: #9ef4ff; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .law-card {
@@ -229,32 +270,36 @@
       <div id="mode-tv">
         <section class="card composer-card" style="margin-bottom:16px">
           <div class="row" style="margin-bottom:8px">
-            <h2 style="margin:0">🔮 Reshape the Night · TV Wallboard</h2>
+            <h2 style="margin:0">TV Wallboard Composer</h2>
             <span class="spacer"></span>
-            <span class="small muted">Checked by Bend before hitting TV</span>
+            <span class="small muted">Checked by Bend HVM2 · auto-refunds if vetoed</span>
           </div>
-          <p class="small muted" style="margin:0 0 10px">
-            Spend LAN Points to remix live TV colors, canvas FX, marquee banner, and spotlight in real time. Vetoed prompts refund automatically.
-          </p>
-          <label class="lbl" for="prompt-in">Your Wallboard Prompt</label>
-          <textarea class="ta composer-ta" id="prompt-in" maxlength="300" placeholder='e.g. "Make the TV look like a haunted purple VHS tape with banner BOW TO THE LAN CHAMP"'></textarea>
-          <div class="cta-pair">
-            <button class="btn gold" id="send-std">🔮 Standard Remix (75 PTS · 15m)</button>
-            <button class="btn hot" id="send-maj">⚡ Major Overhaul (150 PTS · 30m)</button>
+          <div class="composer-dock">
+            <textarea id="prompt-in" maxlength="300" placeholder='Describe a live TV remix, e.g. "Deep ocean bioluminescence with falling stars and banner NEXT MATCH: HALO 2"'></textarea>
+            <div class="composer-foot">
+              <div class="row" style="gap:7px">
+                <div class="tier-seg" id="tv-tier-seg" role="group" aria-label="Remix duration">
+                  <button type="button" class="on" data-tier="standard">Standard · 75 PTS · 15m</button>
+                  <button type="button" data-tier="overhaul">Major · 150 PTS · 30m</button>
+                </div>
+                <button type="button" class="btn ghost sm" id="random-prompt-btn" title="Fill an example prompt">Surprise me</button>
+              </div>
+              <button type="button" class="btn hot sm" id="send-tv-btn">Remix TV</button>
+            </div>
           </div>
           <div id="prompt-res" style="margin-top:12px"></div>
         </section>
 
         <section class="card" style="margin-bottom:16px">
           <div class="row" style="margin-bottom:10px">
-            <h2 style="margin:0">🛍 Instant Point Shop</h2>
+            <h2 style="margin:0">Instant Point Shop</h2>
             <span class="spacer"></span>
-            <span class="small muted">No LLM wait · triggers on TV now</span>
+            <span class="small muted">Triggers on the TV immediately</span>
           </div>
           <div class="shop-bar">
-            <input class="inp" id="shop-txt" maxlength="100" placeholder="Shoutout / Spotlight message (e.g. PIZZA JUST ARRIVED!)" style="flex:1;min-width:190px">
-            <button class="btn gold sm" id="buy-confetti">🎉 Confetti (25 PTS)</button>
-            <button class="btn hot sm" id="buy-spotlight">📢 Spotlight 5m (40 PTS)</button>
+            <input class="inp" id="shop-txt" maxlength="100" placeholder="Shoutout or spotlight message (e.g. PIZZA JUST ARRIVED!)" style="flex:1;min-width:190px">
+            <button class="btn sm" id="buy-confetti">Confetti · 25 PTS</button>
+            <button class="btn gold sm" id="buy-spotlight">Spotlight 5m · 40 PTS</button>
           </div>
           <label class="lbl">Preset TV Vibes (35 PTS · 15m)</label>
           <div class="quick-vibes" id="preset-grid"></div>
@@ -262,7 +307,7 @@
 
         <section class="card">
           <div class="row" style="margin-bottom:10px">
-            <h2 style="margin:0">🕰 Recent TV Oracle History</h2>
+            <h2 style="margin:0">Recent TV Oracle History</h2>
             <span class="spacer"></span>
             <span class="small muted">Live verdicts &amp; costs</span>
           </div>
@@ -274,19 +319,20 @@
       <div id="mode-game" hidden>
         <section class="card composer-card" style="margin-bottom:16px">
           <div class="row" style="margin-bottom:6px">
-            <h2 style="margin:0" id="gm-head">⚡ Reshape the Night · Game</h2>
+            <h2 style="margin:0" id="gm-head">Game Night Rules</h2>
             <span class="spacer"></span>
             <a class="btn ghost sm" id="gm-open-link" href="/game">Open Game →</a>
           </div>
           <p class="small muted" id="gm-tagline" style="margin:0 0 10px"></p>
 
-          <label class="lbl" for="gm-prompt-in">Stack a New Night Rule (Builds on Active Layers!)</label>
-          <textarea class="ta composer-ta" id="gm-prompt-in" maxlength="260" placeholder="Describe how you want to twist this game…"></textarea>
-          <div class="example-chips" id="gm-examples"></div>
-
-          <div class="row" style="margin-top:12px">
-            <button class="btn gold" id="gm-send-btn" style="flex:1">⚡ Stack Night Rule (100 PTS · Persists Until Purged)</button>
+          <div class="composer-dock">
+            <textarea id="gm-prompt-in" maxlength="260" placeholder="Describe a rule twist to stack onto active layers…"></textarea>
+            <div class="composer-foot">
+              <span class="small muted">Persists until purged · 100 PTS</span>
+              <button type="button" class="btn hot sm" id="gm-send-btn">Stack Night Rule</button>
+            </div>
           </div>
+          <div class="example-chips" id="gm-examples" style="margin-top:10px"></div>
           <div id="gm-prompt-res" style="margin-top:12px"></div>
         </section>
 
@@ -313,28 +359,29 @@
 
     <!-- Right Inspector Rail: Bend Judge / Proposals / Propose + Active Constitution -->
     <div class="wb-col" id="laws">
-      <section class="card" style="border-color:rgba(37,232,255,.5)">
+      <section class="card">
         <div class="row" style="margin-bottom:10px">
-          <h2 style="margin:0" id="insp-title">⚖️ Constitution &amp; Judge</h2>
+          <h2 style="margin:0" id="insp-title">Constitution &amp; Judge</h2>
           <span class="spacer"></span>
           <span class="badge green">HVM2</span>
         </div>
 
         <div class="inspector-tabs" role="tablist">
-          <button type="button" class="inspector-tab on" data-tab="bend">⚡ Bend Laws</button>
-          <button type="button" class="inspector-tab" data-tab="proposals">🗳 Proposals (<span id="prop-cnt">0</span>)</button>
-          <button type="button" class="inspector-tab" data-tab="propose">✍️ Propose</button>
-          <button type="button" class="inspector-tab" data-tab="oracle" id="tab-btn-oracle" hidden>⚙ Oracle</button>
+          <button type="button" class="inspector-tab on" data-tab="bend">Bend Laws</button>
+          <button type="button" class="inspector-tab" data-tab="proposals">Proposals (<span id="prop-cnt">0</span>)</button>
+          <button type="button" class="inspector-tab" data-tab="propose">Propose</button>
+          <button type="button" class="inspector-tab" data-tab="oracle" id="tab-btn-oracle" hidden>Oracle</button>
         </div>
 
         <div class="insp-pane" id="pane-bend">
           <div id="bend-clauses"></div>
-          <div class="row" style="margin-top:10px;margin-bottom:4px">
-            <label class="lbl" id="bend-file-lbl" style="margin:0">laws/wallboard_laws.bend</label>
-            <span class="spacer"></span>
-            <span class="small muted" id="bend-hash" style="font-family:ui-monospace,monospace;font-size:10.5px"></span>
-          </div>
-          <pre class="code-mini" id="bend-source"></pre>
+          <details class="code-fold">
+            <summary>
+              <span id="bend-file-lbl">Inspect laws/wallboard_laws.bend</span>
+              <span id="bend-hash" style="font-family:ui-monospace,monospace;font-size:10.5px"></span>
+            </summary>
+            <pre class="code-mini" id="bend-source"></pre>
+          </details>
         </div>
 
         <div class="insp-pane" id="pane-proposals" hidden>
@@ -405,7 +452,7 @@
         <div class="row" style="margin-bottom:10px;flex-wrap:nowrap">
           <h2 style="margin:0">📜 Active Laws</h2>
           <span class="spacer"></span>
-          <button type="button" class="btn hot sm" id="jump-propose">✍️ Propose (500 PTS)</button>
+          <button type="button" class="btn sm" id="jump-propose">Propose · 500 PTS</button>
         </div>
         <div id="active-laws"></div>
       </section>
@@ -413,7 +460,7 @@
   </div>
 </main>
 
-<script src="/assets/shared.js?v=8"></script>
+<script src="/assets/shared.js?v=9"></script>
 <script>
 LAN.mountNav('/studio');
 if (window.LANIcons && document.getElementById('studio-scene-bg')) {
@@ -513,9 +560,9 @@ function renderGameTarget() {
   link.href = meta.path || '/';
   link.textContent = `Open ${meta.name || 'Game'} →`;
 
-  document.getElementById('gm-send-btn').textContent = `⚡ Stack Night Rule (${costs.game_prompt || 100} PTS · Persists Until Purged)`;
+  document.getElementById('gm-send-btn').textContent = `Stack Night Rule · ${costs.game_prompt || 100} PTS`;
   document.getElementById('gm-examples').innerHTML = (meta.examples || []).map(ex =>
-    `<button type="button" class="ex-chip" onclick="fillGamePrompt(${JSON.stringify(ex).replace(/"/g, '&quot;')})">✨ ${LAN.esc(ex)}</button>`
+    `<button type="button" class="ex-chip" onclick="fillGamePrompt(${JSON.stringify(ex).replace(/"/g, '&quot;')})">${LAN.esc(ex)}</button>`
   ).join('');
 
   const stack = gs.stack || [];
@@ -607,6 +654,10 @@ function renderStudio(players) {
   const ab = document.getElementById('oracle-active');
   const rb = document.getElementById('revert-btn');
   const costs = studio.costs || {};
+  const stdBtn = document.querySelector('#tv-tier-seg button[data-tier="standard"]');
+  const majBtn = document.querySelector('#tv-tier-seg button[data-tier="overhaul"]');
+  if (stdBtn && costs.prompt) stdBtn.textContent = `Standard · ${costs.prompt} PTS · 15m`;
+  if (majBtn && costs.overhaul) majBtn.textContent = `Major · ${costs.overhaul} PTS · 30m`;
   if (act) {
     ab.textContent = `TV: ${act.payload.mood} by ${act.userTag}`;
     ab.className = 'badge green';
@@ -713,23 +764,45 @@ function renderStudio(players) {
   `).join('') || '<div class="hist-empty">No TV prompts submitted yet. Submit a remix above to see its Bend HVM2 verdict and TV diff here.</div>';
 }
 
-// ---- TV Prompt & Shop Actions ----
+// ---- TV Prompt & Shop Actions (Unified Composer Dock) ----
+let tvTier = 'standard';
+const TV_IDEAS = [
+  'Deep emerald cyber-forest with falling firefly stars and banner MIDNIGHT LAN GRIND',
+  'Glacial midnight blue ice fortress with gentle snow and spotlight STAY HYDRATED',
+  'Haunted crimson Blood Moon cathedral with falling blood-rain and banner VAMPIRE HOUR',
+  'Retro 1994 purple VHS arcade with neon magenta accents and banner INSERT COIN TO CONTINUE',
+  'Solar-amber desert sunset with drifting embers and banner GRAND FINALS LIVE NOW',
+];
+document.querySelectorAll('#tv-tier-seg button').forEach(b => {
+  b.onclick = () => {
+    sfx('click');
+    tvTier = b.dataset.tier;
+    document.querySelectorAll('#tv-tier-seg button').forEach(x => x.classList.toggle('on', x === b));
+  };
+});
+document.getElementById('random-prompt-btn').onclick = () => {
+  sfx('click');
+  const el = document.getElementById('prompt-in');
+  el.value = TV_IDEAS[Math.floor(Math.random() * TV_IDEAS.length)];
+  el.focus();
+};
+
 async function runPrompt(tier) {
   if (!LAN.me) { LAN.openAuthModal('login'); return; }
   const prompt = document.getElementById('prompt-in').value.trim();
   if (!prompt) { LAN.toast('Write a prompt first!', 'err'); return; }
-  const btn = document.getElementById(tier === 'overhaul' ? 'send-maj' : 'send-std');
+  const btn = document.getElementById('send-tv-btn');
   btn.disabled = true;
-  document.getElementById('prompt-res').innerHTML = '<div class="small muted">🔮 Consulting the Oracle + Bend HVM2…</div>';
+  document.getElementById('prompt-res').innerHTML = '<div class="small muted">Consulting the Oracle + Bend HVM2…</div>';
   try {
     const res = await LAN.api('/api/studio/prompt', { prompt, tier });
     if (res.status === 'rejected') {
       sfx('hit');
-      document.getElementById('prompt-res').innerHTML = `<div class="law-card" style="border-left-color:var(--danger)"><b>⚖️ VETOED (Points Refunded!)</b><div class="lb">${LAN.esc(res.lawVerdict)}</div></div>`;
+      document.getElementById('prompt-res').innerHTML = `<div class="law-card" style="border-left-color:var(--danger)"><b>VETOED (Points Refunded!)</b><div class="lb">${LAN.esc(res.lawVerdict)}</div></div>`;
       LAN.toast('Vetoed by Laws of the Wallboard. Points refunded!', 'err');
     } else {
       sfx('oracle');
-      document.getElementById('prompt-res').innerHTML = `<div class="law-card" style="border-left-color:var(--ok)"><b>✨ APPLIED TO TV: ${LAN.esc(res.payload.mood)}</b><div class="lb">${LAN.esc(res.payload.summary)}</div></div>`;
+      document.getElementById('prompt-res').innerHTML = `<div class="law-card" style="border-left-color:var(--ok)"><b>APPLIED TO TV: ${LAN.esc(res.payload.mood)}</b><div class="lb">${LAN.esc(res.payload.summary)}</div></div>`;
       document.getElementById('prompt-in').value = '';
       LAN.toast('TV Wallboard updated live!', 'gold');
     }
@@ -741,8 +814,7 @@ async function runPrompt(tier) {
   } finally { btn.disabled = false; }
 }
 
-document.getElementById('send-std').onclick = () => runPrompt('standard');
-document.getElementById('send-maj').onclick = () => runPrompt('overhaul');
+document.getElementById('send-tv-btn').onclick = () => runPrompt(tvTier);
 
 // ---- Stacking Game Rule & Paid Rollback Actions ----
 document.getElementById('gm-send-btn').onclick = async () => {

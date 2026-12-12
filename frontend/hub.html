@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>OMACON LAN Gaming Hub</title>
 <link rel="stylesheet" href="/assets/fonts.css">
-<link rel="stylesheet" href="/assets/shared.css?v=8">
-<script src="/assets/icons.js?v=8"></script>
-<script src="/assets/sfx.js?v=8"></script>
+<link rel="stylesheet" href="/assets/shared.css?v=9">
+<script src="/assets/icons.js?v=9"></script>
+<script src="/assets/sfx.js?v=9"></script>
 <style>
 /* Compact Xbox-style Top Identity Bar */
 .id-bar {
@@ -331,8 +331,8 @@
       </div>
     </div>
     <div class="id-actions" id="hero-actions">
-      <button type="button" class="btn hot sm" onclick="LAN.openAuthModal('register')">✨ Join (+25 PTS)</button>
-      <button type="button" class="btn ghost sm" onclick="LAN.openAuthModal('login')">🔑 Sign In</button>
+      <button type="button" class="btn hot sm" onclick="LAN.openAuthModal('register')">Join (+25 PTS)</button>
+      <button type="button" class="btn ghost sm" onclick="LAN.openAuthModal('login')">Sign In</button>
     </div>
   </section>
 
@@ -341,7 +341,7 @@
     <!-- Left: Now Playing & Lobby Ready-Up -->
     <div class="card cmd-card">
       <div class="cmd-head">
-        <span class="cmd-eyebrow"><span class="live-dot"></span><span>NOW PLAYING</span></span>
+        <span class="cmd-eyebrow"><span class="live-dot"></span><span>Now playing</span></span>
         <span class="np-clock" id="np-clock">--:--</span>
       </div>
       <div class="np-game">
@@ -353,7 +353,7 @@
       </div>
       <div class="ready-deck">
         <div class="ready-top">
-          <span class="muted">LOBBY READY-UP</span>
+          <span class="muted">Lobby ready-up</span>
           <span class="ready-count" id="ready-count">0 / 0 READY</span>
         </div>
         <div class="bar-wrap"><div class="bar-fill ready-bar-fill" id="ready-bar" style="width:0%"></div></div>
@@ -367,7 +367,7 @@
     <!-- Right: 1-Tap Vote Next Game & Quick Sticky Note -->
     <div class="card cmd-card">
       <div class="cmd-head">
-        <span class="cmd-eyebrow" id="vote-eyebrow">VOTE NEXT GAME</span>
+        <span class="cmd-eyebrow" id="vote-eyebrow">Vote next game</span>
         <span class="vote-meta" id="vote-meta">0 votes · 1-tap</span>
       </div>
       <div class="vote-grid" id="vote-grid"></div>
@@ -406,7 +406,7 @@
         <div class="lp-body">
           <div class="small muted">Plant fast or 6-hour overnight crops, ride rainstorms &amp; Blood Moons, fill Night Market orders, and water friends' plots.</div>
           <div class="g-stat" id="st-farm">Loading weather…</div>
-          <a class="btn hot" href="/farm">Open Night Farm</a>
+          <a class="btn" href="/farm">Open Night Farm</a>
         </div>
       </article>
 
@@ -421,7 +421,7 @@
         <div class="lp-body">
           <div class="small muted">Run missions for Blood, build passive Minions, recruit LAN Covens, duel rivals, and claim Hitlist bounties.</div>
           <div class="g-stat" id="st-vamp">Loading coven intel…</div>
-          <a class="btn hot" href="/vampire">Enter Vampire Wars</a>
+          <a class="btn" href="/vampire">Enter Vampire Wars</a>
         </div>
       </article>
 
@@ -436,7 +436,7 @@
         <div class="lp-body">
           <div class="small muted">Pure classic agar.io — no guns, no perks. Eat dots, grow, split, eject, and swallow everyone smaller than you.</div>
           <div class="g-stat" id="st-blob">Checking arena…</div>
-          <a class="btn hot" href="/game">Enter Blob Arena</a>
+          <a class="btn" href="/game">Enter Blob Arena</a>
         </div>
       </article>
 
@@ -451,7 +451,7 @@
         <div class="lp-body">
           <div class="small muted">Co-op multi-lane defense with 8 towers, 16 roguelike relics, Phoenixes, Bosses, and stacking enemy mutations.</div>
           <div class="g-stat" id="st-td">Checking waves…</div>
-          <a class="btn hot" href="/td">Defend the Base</a>
+          <a class="btn" href="/td">Defend the Base</a>
         </div>
       </article>
 
@@ -466,7 +466,7 @@
         <div class="lp-body">
           <div class="small muted">Adopt &amp; raise a companion, feed/train/evolve through 4 forms, collect hats, and battle other LAN pets.</div>
           <div class="g-stat" id="st-pets">Checking arena…</div>
-          <a class="btn hot" href="/pets">Raise &amp; Battle Pets</a>
+          <a class="btn" href="/pets">Raise &amp; Battle Pets</a>
         </div>
       </article>
 
@@ -481,7 +481,7 @@
         <div class="lp-body">
           <div class="small muted">Spend Points to prompt the AI Oracle to restyle the big TV or stack persistent rules onto any LAN game — or pay to purge them!</div>
           <div class="g-stat" id="st-studio">TV 75 PTS · Game Rule 100 PTS · Purge 60 PTS</div>
-          <a class="btn gold" href="/studio">Reshape the Night</a>
+          <a class="btn" href="/studio">Open Oracle Studio</a>
         </div>
       </article>
     </div>
@@ -540,7 +540,7 @@
   </section>
 </main>
 
-<script src="/assets/shared.js?v=8"></script>
+<script src="/assets/shared.js?v=9"></script>
 <script>
 LAN.mountNav('/');
 
@@ -685,8 +685,8 @@ function renderHero(user) {
       <span class="kpi-item">Bend Laws: <b id="kpi-laws">${lCount} Active</b></span>
     `;
     act.innerHTML = `
-      <button type="button" class="btn hot sm" onclick="LAN.openAuthModal('register')">✨ Join (+25 PTS)</button>
-      <button type="button" class="btn ghost sm" onclick="LAN.openAuthModal('login')">🔑 Sign In</button>
+      <button type="button" class="btn hot sm" onclick="LAN.openAuthModal('register')">Join (+25 PTS)</button>
+      <button type="button" class="btn ghost sm" onclick="LAN.openAuthModal('login')">Sign In</button>
     `;
     mwb.hidden = true;
   } else {
@@ -706,7 +706,7 @@ function renderHero(user) {
     act.innerHTML = `
       <button type="button" class="btn sm ghost" onclick="bumpSelf('beers')">🍺 +1 (${liveMe.beers})</button>
       <button type="button" class="btn sm ghost" onclick="bumpSelf('gummies')">🍬 +1 (${liveMe.gummies})</button>
-      <a class="btn gold sm" href="/studio">🔮 Reshape</a>
+      <a class="btn gold sm" href="/studio">Reshape</a>
     `;
     mwb.hidden = !user.isHostAdmin;
   }

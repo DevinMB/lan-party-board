@@ -10,7 +10,7 @@ window.LANSfx = (() => {
     try { localStorage.setItem(KEY, m ? 'off' : 'on'); } catch (_) {}
     document.querySelectorAll('[data-sfx-toggle]').forEach(el => {
       el.classList.toggle('muted', m);
-      el.textContent = m ? '🔇' : '🔊';
+      el.textContent = el.dataset.sfxToggle === 'text' ? (m ? 'Muted' : 'On') : (m ? '🔇' : '🔊');
       el.title = m ? 'Sound FX muted (click to enable)' : 'Sound FX on (click to mute)';
     });
   }

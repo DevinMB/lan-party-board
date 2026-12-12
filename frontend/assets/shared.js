@@ -101,7 +101,7 @@ window.LAN = (() => {
     const s = SCENES.some(([k]) => k === scene) ? scene : 'synth';
     document.documentElement.dataset.scene = s;
     try { localStorage.setItem('omacon-scene', s); } catch (_) {}
-    document.querySelectorAll('.scene-picker button').forEach(b => {
+    document.querySelectorAll('.pref-seg button[data-sc], .scene-picker button[data-sc]').forEach(b => {
       b.classList.toggle('on', b.dataset.sc === s);
     });
   }
@@ -113,30 +113,63 @@ window.LAN = (() => {
     const curScene = getScene();
     const nav = document.createElement('header');
     nav.className = 'lan-nav';
-    const brandCrest = window.LANIcons ? window.LANIcons.crest(28) : '';
+    const brandCrest = window.LANIcons ? window.LANIcons.crest(26) : '';
     const muted = window.LANSfx ? LANSfx.isMuted() : false;
+    const gearSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>`;
     nav.innerHTML = `
       <div class="lan-nav-inner">
         <a class="lan-brand" href="/">${brandCrest}<span>OMACON LAN</span></a>
         <nav class="lan-links" id="lan-nav-links" aria-label="Primary">
-          ${NAV_ITEMS.map(([href, ico, label, tip]) => `<a href="${href}" title="${esc(tip)}" class="${activePath === href ? 'active' : ''}">${navIcon(ico, 15)}<span>${label}</span></a>`).join('')}
+          ${NAV_ITEMS.map(([href, ico, label, tip]) => `<a href="${href}" title="${esc(tip)}" class="${activePath === href ? 'active' : ''}">${navIcon(ico, 14)}<span>${label}</span></a>`).join('')}
         </nav>
         <div class="lan-right">
-          <button type="button" class="sfx-btn${muted ? ' muted' : ''}" data-sfx-toggle title="${muted ? 'Sound FX muted' : 'Sound FX on'}">${muted ? '🔇' : '🔊'}</button>
-          <div class="scene-picker" title="Switch your personal page scene">
-            ${SCENES.map(([k, ico, lbl]) => `<button type="button" data-sc="${k}" class="${curScene === k ? 'on' : ''}" title="${lbl} scene"><span class="emo">${ico}</span><span class="sc-lbl"> ${lbl}</span></button>`).join('')}
+          <button type="button" class="cmd-trigger" id="lan-cmd-open" title="Quick jump & actions (Ctrl/Cmd + K)"><span>Jump</span><kbd>⌘K</kbd></button>
+          <div class="pref-wrap">
+            <button type="button" class="pref-btn" id="lan-pref-btn" aria-label="Display and audio preferences" title="Scene & Sound">${gearSvg}</button>
+            <div class="pref-pop" id="lan-pref-pop" hidden>
+              <div class="p-lbl">Display scene</div>
+              <div class="pref-seg">
+                ${SCENES.map(([k, , lbl]) => `<button type="button" data-sc="${k}" class="${curScene === k ? 'on' : ''}">${lbl}</button>`).join('')}
+              </div>
+              <div class="pref-row">
+                <span>Sound effects</span>
+                <button type="button" class="btn sm" id="lan-sfx-pop" data-sfx-toggle="text">${muted ? 'Muted' : 'On'}</button>
+              </div>
+            </div>
           </div>
           <div class="lan-user" id="lan-nav-user"></div>
         </div>
       </div>
     `;
     document.body.prepend(nav);
-    nav.querySelector('.scene-picker').onclick = e => {
+
+    const prefBtn = nav.querySelector('#lan-pref-btn');
+    const prefPop = nav.querySelector('#lan-pref-pop');
+    prefBtn.onclick = e => {
+      e.stopPropagation();
+      const open = prefPop.hidden;
+      prefPop.hidden = !open;
+      prefBtn.classList.toggle('open', open);
+    };
+    document.addEventListener('click', e => {
+      if (!prefPop.hidden && !nav.querySelector('.pref-wrap').contains(e.target)) {
+        prefPop.hidden = true;
+        prefBtn.classList.remove('open');
+      }
+    });
+    prefPop.querySelector('.pref-seg').onclick = e => {
       const b = e.target.closest('button[data-sc]');
       if (b) applyScene(b.dataset.sc);
     };
-    const sfxBtn = nav.querySelector('[data-sfx-toggle]');
-    if (sfxBtn && window.LANSfx) sfxBtn.onclick = () => LANSfx.toggle();
+    const sfxBtn = prefPop.querySelector('#lan-sfx-pop');
+    if (sfxBtn && window.LANSfx) {
+      sfxBtn.onclick = () => {
+        LANSfx.toggle();
+        sfxBtn.textContent = LANSfx.isMuted() ? 'Muted' : 'On';
+      };
+    }
+    const cmdBtn = nav.querySelector('#lan-cmd-open');
+    if (cmdBtn) cmdBtn.onclick = () => openCommandPalette();
 
     /* Mobile thumb-friendly bottom navigation bar */
     if (!document.getElementById('lan-mob-nav')) {
@@ -158,6 +191,94 @@ window.LAN = (() => {
     }
     renderNavUser();
   }
+
+  /* Fey-style Cmd/Ctrl + K Command Palette */
+  function openCommandPalette() {
+    let bg = document.getElementById('lan-cmd-palette');
+    if (bg) { bg.remove(); return; }
+    const cmds = [
+      { label: 'Player Hub', sub: '/', ico: 'hub', run: () => location.href = '/' },
+      { label: 'TV Wallboard (Full Screen)', sub: '/tv', ico: 'tv', run: () => window.open('/tv', '_blank') },
+      { label: 'Wallboard Layout Editor', sub: '/board', ico: 'tv', run: () => location.href = '/board' },
+      { label: 'Reshape the Night Studio', sub: '/studio', ico: 'studio', run: () => location.href = '/studio' },
+      { label: 'Tower Defense: FIRE', sub: '/td', ico: 'td', run: () => location.href = '/td' },
+      { label: 'Blob Arena Classic', sub: '/game', ico: 'blob', run: () => location.href = '/game' },
+      { label: 'Night Farm', sub: '/farm', ico: 'farm', run: () => location.href = '/farm' },
+      { label: 'Vampire Wars', sub: '/vampire', ico: 'vampire', run: () => location.href = '/vampire' },
+      { label: 'Pet Battle Arena', sub: '/pets', ico: 'pets', run: () => location.href = '/pets' },
+      { label: 'Toggle Lobby Ready-Up', sub: 'Action', ico: 'check', run: async () => {
+        if (!me) { openAuthModal('login'); return; }
+        await api('/api/action', { type: 'toggleReady' });
+        if (window.LANSfx) LANSfx.play('ready');
+        toast('Updated lobby ready status');
+      }},
+      { label: 'Toggle Sound Effects', sub: window.LANSfx && LANSfx.isMuted() ? 'Off -> On' : 'On -> Off', ico: 'bolt', run: () => {
+        if (window.LANSfx) { LANSfx.toggle(); toast(LANSfx.isMuted() ? 'Sound muted' : 'Sound enabled'); }
+      }},
+      { label: 'Scene: Obsidian Night', sub: 'Theme', ico: 'studio', run: () => applyScene('synth') },
+      { label: 'Scene: Vector Slate', sub: 'Theme', ico: 'studio', run: () => applyScene('vector') },
+      { label: 'Scene: CRT Terminal', sub: 'Theme', ico: 'studio', run: () => applyScene('terminal') },
+      { label: me ? 'Edit Profile / Sign Out' : 'Sign In / Join LAN', sub: 'Account', ico: 'shield', run: () => openAuthModal(me ? 'profile' : 'login') },
+    ];
+    if (isHostAdmin) cmds.splice(4, 0, { label: 'Host Moderation & Checkpoints', sub: '/admin', ico: 'shield', run: () => location.href = '/admin' });
+
+    bg = document.createElement('div');
+    bg.id = 'lan-cmd-palette';
+    bg.className = 'cmd-bg';
+    bg.innerHTML = `
+      <div class="cmd-box" role="dialog" aria-label="Quick command palette">
+        <div class="cmd-in-wrap">
+          ${navIcon('studio', 16)}
+          <input class="cmd-in" id="lan-cmd-in" placeholder="Jump to a game, page, or LAN action..." autocomplete="off">
+          <span class="small muted">ESC</span>
+        </div>
+        <div class="cmd-list" id="lan-cmd-list"></div>
+        <div class="cmd-foot"><span>↑↓ navigate · Enter to run</span><span>OMACON LAN</span></div>
+      </div>
+    `;
+    document.body.appendChild(bg);
+    const inp = bg.querySelector('#lan-cmd-in');
+    const listEl = bg.querySelector('#lan-cmd-list');
+    let sel = 0;
+    let filtered = cmds;
+
+    function draw() {
+      const q = inp.value.trim().toLowerCase();
+      filtered = q ? cmds.filter(c => (c.label + ' ' + c.sub).toLowerCase().includes(q)) : cmds;
+      if (sel >= filtered.length) sel = Math.max(0, filtered.length - 1);
+      listEl.innerHTML = filtered.length ? filtered.map((c, i) => `
+        <button type="button" class="cmd-item${i === sel ? ' sel' : ''}" data-i="${i}">
+          ${navIcon(c.ico, 15)}<span>${esc(c.label)}</span><span class="cmd-sub">${esc(c.sub)}</span>
+        </button>
+      `).join('') : '<div class="small muted" style="padding:14px;text-align:center">No matching commands</div>';
+    }
+    function exec(i) {
+      const item = filtered[i];
+      bg.remove();
+      if (item) item.run();
+    }
+    bg.onclick = e => { if (e.target === bg) bg.remove(); };
+    listEl.onclick = e => {
+      const b = e.target.closest('.cmd-item');
+      if (b) exec(Number(b.dataset.i));
+    };
+    inp.oninput = () => { sel = 0; draw(); };
+    inp.onkeydown = e => {
+      if (e.key === 'Escape') { bg.remove(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); sel = (sel + 1) % Math.max(1, filtered.length); draw(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); sel = (sel - 1 + Math.max(1, filtered.length)) % Math.max(1, filtered.length); draw(); }
+      else if (e.key === 'Enter' && filtered.length) { e.preventDefault(); exec(sel); }
+    };
+    draw();
+    setTimeout(() => inp.focus(), 10);
+  }
+
+  document.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openCommandPalette();
+    }
+  });
 
   function connectBoardWs(onUpdate) {
     let ws = null;
@@ -195,7 +316,7 @@ window.LAN = (() => {
     const box = document.getElementById('lan-nav-user');
     if (!box) return;
     if (!me) {
-      box.innerHTML = `<button class="btn hot sm" id="lan-open-auth">🔑 Sign In</button>`;
+      box.innerHTML = `<button class="btn hot sm" id="lan-open-auth">Sign In</button>`;
       document.getElementById('lan-open-auth').onclick = () => openAuthModal('login');
     } else {
       const roleBadge = me.role !== 'player' ? `<span class="badge purple">${esc(me.role)}</span>` : '';
@@ -375,5 +496,5 @@ window.LAN = (() => {
     `;
   }
 
-  return { esc, fmt, api, toast, refreshMe, onAuth, mountNav, connectBoardWs, openAuthModal, renderNightRuleBanner, get me() { return me; } };
+  return { esc, fmt, api, toast, refreshMe, onAuth, mountNav, connectBoardWs, openCommandPalette, openAuthModal, renderNightRuleBanner, get me() { return me; } };
 })();
