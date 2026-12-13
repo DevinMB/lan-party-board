@@ -1,4 +1,4 @@
-# Made by Argus (pipeline 4): weekly updates; the pipeline merges patch and minor.
+# Made by Argus (pipeline 5): weekly updates; the pipeline merges patch and minor.
 # A new release waits 7 days first, the time a hijacked package usually takes
 # to be found and pulled. Security updates do not wait.
 version: 2
