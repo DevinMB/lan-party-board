@@ -3,7 +3,7 @@ FROM rust:1.100-slim AS bend-builder
 RUN cargo install bend-lang hvm --locked
 
 # Stage 2: Lean Python runtime with Bend + HVM2 binaries
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
