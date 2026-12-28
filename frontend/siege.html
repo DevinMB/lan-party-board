@@ -78,9 +78,11 @@ body.in-run .canvas-box {
   padding: 6px 10px;
 }
 .hud-prog-head {
-  display: flex; justify-content: space-between; font-size: 10.5px;
+  display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 10.5px;
   font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px;
 }
+#h-stage-lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#h-wave-lbl { white-space: nowrap; flex-shrink: 0; }
 .hud-bar { height: 7px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
 .hud-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #25e8ff, #ffe36e, #ff3b5c); transition: width .12s linear; }
 .hud-retreat {
@@ -117,6 +119,22 @@ body.in-run .canvas-box {
   backdrop-filter: blur(8px);
 }
 .weapon-chip b { color: var(--accent2); display: block; font-size: 12.5px; }
+.aegis-tag { display: inline-block; margin-top: 3px; font-size: 10.5px; font-weight: 800; color: #38f6ff; letter-spacing: .06em; }
+.combo-hud {
+  position: absolute; top: 62px; right: 12px; z-index: 6; pointer-events: none;
+  background: rgba(14, 6, 28, .82); border: 1.5px solid rgba(255, 227, 110, .45);
+  border-radius: 8px; padding: 5px 10px; text-align: right;
+  backdrop-filter: blur(8px); transition: transform .12s, top .18s ease;
+}
+.combo-hud.under-boss { top: 118px; }
+.combo-hud[hidden] { display: none; }
+.combo-hud.fever {
+  border-color: #ffe36e;
+  background: linear-gradient(135deg, rgba(255, 190, 46, .32), rgba(255, 45, 90, .28));
+  box-shadow: 0 0 22px rgba(255, 190, 46, .55);
+}
+.combo-hud .cv { font-family: var(--head-font); font-size: 15px; font-weight: 800; color: #ffe36e; line-height: 1.1; }
+.combo-hud .cl { font-size: 9.5px; font-weight: 800; letter-spacing: .12em; color: #fff; text-transform: uppercase; }
 .ult-btn {
   pointer-events: auto;
   width: 78px; height: 78px; border-radius: 50%;
@@ -232,6 +250,11 @@ body.in-run .canvas-box {
 }
 @media (max-width: 520px) {
   .stat-strip { grid-template-columns: repeat(2, 1fr); }
+  .hud-top { gap: 5px; left: 8px; right: 8px; }
+  .hud-pill { padding: 5px 7px; font-size: 11px; }
+  .hud-pill b { font-size: 13.5px; }
+  .hud-prog-wrap { padding: 5px 8px; }
+  .combo-hud.under-boss { top: 114px; }
 }
 </style>
 </head>
@@ -280,10 +303,16 @@ body.in-run .canvas-box {
             <div class="boss-hp-track"><div class="boss-hp-fill" id="boss-hp-fill" style="width:100%"></div></div>
           </div>
 
+          <div class="combo-hud" id="combo-hud" hidden>
+            <div class="cv" id="combo-val">12×</div>
+            <div class="cl" id="combo-lbl">STREAK</div>
+          </div>
+
           <div class="hud-bottom" id="hud-bottom" hidden>
             <div class="weapon-chip">
               <span class="k" style="font-size:9.5px;color:var(--muted);letter-spacing:.12em">ARMAMENT</span>
               <b id="h-weapon">Pulse Carbine</b>
+              <span class="aegis-tag" id="h-aegis" hidden>🛡️ AEGIS ×0</span>
             </div>
             <button type="button" class="ult-btn" id="btn-ult" title="Orbital Barrage (Spacebar)">
               <span class="u-ico">⚡</span>
@@ -445,6 +474,18 @@ const SiegeSfx = (() => {
       beep(220, 0.32, 'sawtooth', 0.08, 880);
       setTimeout(() => beep(660, 0.42, 'sine', 0.09, 1320), 90);
     },
+    clang() { beep(310, 0.06, 'square', 0.04, 180); },
+    saw() { beep(150, 0.09, 'sawtooth', 0.065, 95); },
+    coin() { beep(1180, 0.05, 'sine', 0.032, 1560); },
+    fever() {
+      beep(523, 0.09, 'triangle', 0.08, 659);
+      setTimeout(() => beep(784, 0.12, 'triangle', 0.08, 1046), 70);
+      setTimeout(() => beep(1046, 0.18, 'sine', 0.085, 1568), 140);
+    },
+    bossRoar() {
+      beep(115, 0.45, 'sawtooth', 0.095, 42);
+      setTimeout(() => beep(82, 0.42, 'triangle', 0.09, 34), 120);
+    },
     victory() { if (window.LANSfx) LANSfx.play('fanfare'); },
     defeat() { beep(240, 0.22, 'sawtooth', 0.08, 120); setTimeout(() => beep(150, 0.35, 'sawtooth', 0.08, 65), 180); },
   };
@@ -510,7 +551,12 @@ function renderLobby() {
   $('st-crit').textContent = Math.round(st.critChance * 100) + '%';
 
   const bm = biomeFor(selectedStage);
-  $('sel-stage-num').textContent = `STAGE ${selectedStage}` + (selectedStage > p.bestStage ? ' · NEW' : ' · CLEARED');
+  // Compute honest power rating vs Stage Boss HP so players see when Armory upgrades are needed!
+  const estPower = st.damage * st.fireRate * (1 + Math.pow(Math.max(0, st.startSquad * 3), 0.62) * 0.55);
+  const reqPower = 240 * Math.pow(1.56, selectedStage - 1);
+  const ratio = estPower / reqPower;
+  const threat = ratio >= 1.12 ? 'FAVORABLE' : ratio >= 0.86 ? 'CHALLENGING' : ratio >= 0.62 ? 'HARD · UPGRADE!' : 'BRUTAL · ARMORY NEEDED!';
+  $('sel-stage-num').textContent = `STAGE ${selectedStage} · ${threat}`;
   $('sel-stage-bio').textContent = `${bm.name} · Boss: ${bm.bossName}`;
   $('st-prev').disabled = selectedStage <= 1;
   $('st-next').disabled = selectedStage >= p.nextStage;
@@ -638,10 +684,13 @@ const G = {
   runElapsed: 0,
   scroll: 0,
   // Player squad
-  px: 0,          // [-0.82 .. 0.82]
+  px: 0,          // [-0.84 .. 0.84]
   targetX: 0,
   army: 8,
   peakArmy: 8,
+  aegis: 0,       // Aegis shield charges (absorbs next N hits!)
+  combo: 0,       // Kill/flip streak
+  fever: false,   // True when combo >= 25
   score: 0,
   kills: 0,
   gatesFlipped: 0,
@@ -656,6 +705,7 @@ const G = {
   cryoSlow: false,
   fireCd: 0,
   archonBeamCd: 4.5,
+  muzzleT: 0,
   // Ultimate
   ultCharge: 0,   // 0 .. 100
   ultTimer: 0,    // >0 while active
@@ -666,11 +716,15 @@ const G = {
   events: [],
   boss: null,
   // Entities
-  gates: [],      // {id, z, lane(-1|1), op('add'|'mul'), val, hits, hitFlash, hitThreshold, triggered, shootable}
+  gates: [],      // {id, z, lane(-1|1), op, val, lockHp, maxLockHp, hits, hitFlash, flipStep, triggered, shootable}
   barrels: [],    // {id, x, z, hp, maxHp, kind, label, color, hitFlash}
-  enemies: [],    // {id, x, z, hp, maxHp, kind, speed, r, hitFlash, slowT, phase}
+  saws: [],       // {id, x, baseX, amp, freq, ph, z, r, hitCd}
+  mortars: [],    // {id, x, z, t, maxT, r, fromX, fromZ, color}
+  enemies: [],    // {id, x, z, hp, maxHp, kind, speed, r, hitFlash, slowT, phase, shootCd}
   bullets: [],    // {x, z, vx, vz, dmg, crit, pierce, splash, color, cryo, hitIds}
   beams: [],      // {x, z0, z1, t, maxT, color, width}
+  rings: [],      // {x, y, r, maxR, t, maxT, color}
+  coins: [],      // {x, y, vx, vy, life}
   particles: [],  // {x, y, vx, vy, r, life, maxLife, color, kind}
   popups: [],     // {x, y, vy, text, color, scale, life, maxLife}
   ambients: [],   // background embers / snow / stars
@@ -694,57 +748,56 @@ function initAmbients() {
 initAmbients();
 
 function buildStageTimeline(stage) {
-  // Generates a super satisfying 48-58 second scripted + varied bridge assault ending in the Stage Boss!
+  // Tight, intense 45s bridge gauntlet with real hazards, shield-locked gates, ranged mortars & epic Boss!
   const ev = [];
-  const hpScale = Math.pow(1.24, stage - 1) * (G.stats ? G.stats.enemyHpMult : 1.0);
+  const hpScale = Math.pow(1.68, stage - 1) * (G.stats ? G.stats.enemyHpMult : 1.0);
   const add = (at, type, data) => ev.push({ at, type, data });
 
-  // Wave 1: Immediate classic fake-ad opening math gate pair + scout wave!
+  // WAVE 1: Opening Tactical Dilemma + Raider Rush + First Sawblade Hazard + Supply Barrel
   add(0.4, 'gatePair', {
-    left: { op: 'add', val: 6 + stage * 2, shootable: true },
-    right: { op: 'mul', val: 2, shootable: false },
+    left: { op: 'add', val: 7 + stage, maxVal: 14 + stage * 2, shootable: true },
+    right: { op: 'add', val: -(6 + stage * 2), maxVal: 10 + stage, shootable: true },
   });
-  add(2.6, 'horde', { count: 9 + stage * 2, kind: 'goblin', hp: 22 * hpScale, spread: 0.72 });
-  add(5.4, 'gatePair', {
-    left: { op: 'add', val: -(6 + stage * 2), shootable: true, flipStep: 3 },
-    right: { op: 'add', val: 10 + stage * 2, shootable: true },
-  });
-  add(7.4, 'barrel', { x: -0.48, hp: 55 * hpScale, kind: 'spread', label: 'SPREAD +1', color: '#ff882e' });
-  add(8.2, 'horde', { count: 11 + stage * 2, kind: 'goblin', hp: 26 * hpScale, spread: 0.78 });
+  add(2.8, 'horde', { count: 9 + stage * 2, kind: 'goblin', hp: 26 * hpScale, spread: 0.74 });
+  add(5.6, 'saw', { x: -0.45, amp: 0.34, freq: 1.8, r: 0.15 });
+  add(6.8, 'barrel', { x: 0.48, hp: 90 * hpScale, kind: 'spread', label: 'SPREAD +1', color: '#ff882e' });
+  add(8.4, 'horde', { count: 10 + stage * 2, kind: 'goblin', hp: 31 * hpScale, spread: 0.78 });
+  add(9.8, 'horde', { count: 2 + Math.floor(stage / 2), kind: 'mortar', hp: 52 * hpScale, spread: 0.65 });
 
-  // Wave 2: Shootable red flip-gates + armored shieldbearers + explosive brute + weapon barrel!
-  add(12.2, 'gatePair', {
-    left: { op: 'add', val: -(10 + stage * 3), shootable: true, flipStep: 4 },
-    right: { op: 'add', val: -(4 + stage * 2), shootable: true, flipStep: 3 },
+  // WAVE 2: Shield-Locked ×2 Multiplier Gamble + Shieldbearers + Sawblade Gauntlet + Aegis Barrel
+  add(12.8, 'gatePair', {
+    left: { op: 'mul', val: 2, shootable: false, lockHp: Math.round(170 * hpScale) },
+    right: { op: 'add', val: 9 + stage, maxVal: 16 + stage * 2, shootable: true },
   });
-  add(14.5, 'horde', { count: 6 + stage, kind: 'shield', hp: 62 * hpScale, spread: 0.72 });
-  add(15.6, 'horde', { count: 3, kind: 'brute', hp: 78 * hpScale, spread: 0.55 });
-  add(18.6, 'barrel', { x: 0.48, hp: 95 * hpScale, kind: 'rapid', label: 'OVERCLOCK', color: '#25e8ff' });
-  add(19.5, 'gatePair', {
-    left: { op: 'mul', val: 2, shootable: false },
-    right: { op: 'add', val: -(12 + stage * 3), shootable: true, flipStep: 5 },
+  add(15.4, 'horde', { count: 6 + stage * 2, kind: 'shield', hp: 84 * hpScale, spread: 0.76 });
+  add(16.8, 'saw', { x: 0.42, amp: 0.40, freq: 2.1, r: 0.16 });
+  add(18.0, 'horde', { count: 3 + Math.floor(stage / 2), kind: 'brute', hp: 118 * hpScale, spread: 0.62 });
+  add(19.6, 'barrel', { x: -0.48, hp: 150 * hpScale, kind: 'aegis', label: 'AEGIS ×3', color: '#38f6ff' });
+  add(21.4, 'gatePair', {
+    left: { op: 'add', val: -(10 + stage * 3), maxVal: 12 + stage, shootable: true },
+    right: { op: 'add', val: -(5 + stage * 2), maxVal: 10 + stage, shootable: true },
   });
-  add(22.2, 'horde', { count: 14 + stage * 3, kind: 'goblin', hp: 32 * hpScale, spread: 0.82 });
+  add(23.6, 'horde', { count: 13 + stage * 2, kind: 'goblin', hp: 42 * hpScale, spread: 0.82 });
+  add(24.4, 'horde', { count: 3 + Math.floor(stage / 2), kind: 'mortar', hp: 70 * hpScale, spread: 0.72 });
 
-  // Wave 3: High-stakes multiplier + Cryo/Plasma barrel + heavy vanguard before Boss!
-  add(26.5, 'gatePair', {
-    left: { op: 'add', val: 16 + stage * 3, shootable: true },
+  // WAVE 3: Brutal Final Push — Sawblades + Locked High-Bonus vs ÷2 Trap + Armored Vanguard + Weapon Barrel
+  add(27.5, 'barrel', { x: 0.0, hp: 220 * hpScale, kind: 'plasma', label: 'PLASMA DMG', color: '#ff2bd6' });
+  add(28.8, 'saw', { x: -0.5, amp: 0.32, freq: 2.3, r: 0.16 });
+  add(29.9, 'saw', { x: 0.5, amp: 0.32, freq: 2.3, r: 0.16 });
+  add(30.8, 'horde', { count: 8 + stage * 2, kind: 'shield', hp: 110 * hpScale, spread: 0.80 });
+  add(32.2, 'horde', { count: 4 + Math.floor(stage / 2), kind: 'brute', hp: 145 * hpScale, spread: 0.68 });
+  add(34.8, 'gatePair', {
+    left: { op: 'add', val: 16 + stage * 2, maxVal: 24 + stage * 2, shootable: true, lockHp: Math.round(240 * hpScale) },
     right: { op: 'div', val: 2, shootable: false },
   });
-  add(28.5, 'barrel', { x: 0.0, hp: 145 * hpScale, kind: 'plasma', label: 'PLASMA DMG', color: '#ff2bd6' });
-  add(29.8, 'horde', { count: 8 + stage * 2, kind: 'shield', hp: 78 * hpScale, spread: 0.76 });
-  add(31.2, 'horde', { count: 4, kind: 'brute', hp: 95 * hpScale, spread: 0.65 });
-  add(35.0, 'gatePair', {
-    left: { op: 'add', val: -(14 + stage * 3), shootable: true, flipStep: 6 },
-    right: { op: 'mul', val: 2, shootable: false },
-  });
-  add(37.4, 'barrel', { x: -0.45, hp: 170 * hpScale, kind: 'cryo', label: 'CRYO ROUNDS', color: '#38e8ff' });
-  add(38.5, 'horde', { count: 14 + stage * 3, kind: 'goblin', hp: 38 * hpScale, spread: 0.82 });
+  add(36.8, 'barrel', { x: 0.46, hp: 250 * hpScale, kind: 'cryo', label: 'CRYO RAIL', color: '#38e8ff' });
+  add(37.6, 'horde', { count: 12 + stage * 2, kind: 'goblin', hp: 48 * hpScale, spread: 0.84 });
+  add(38.4, 'horde', { count: 3 + Math.floor(stage / 2), kind: 'mortar', hp: 82 * hpScale, spread: 0.70 });
 
-  // Finale: STAGE BOSS SIEGE!
-  add(43.2, 'boss', { hp: Math.round((1350 + stage * 780) * hpScale) });
+  // FINALE: EPIC MULTI-PHASE STAGE BOSS!
+  const bossHp = Math.round(5200 * Math.pow(1.78, stage - 1) * (G.stats ? G.stats.enemyHpMult : 1.0));
+  add(42.5, 'boss', { hp: bossHp });
 
-  // Randomly mirror left/right on 50% of gate pairs so players actually read & choose!
   for (const item of ev) {
     if (item.type === 'gatePair' && Math.random() < 0.5) {
       const tmp = item.data.left;
@@ -770,17 +823,18 @@ async function startRun(stageNum) {
     G.px = 0; G.targetX = 0;
     G.army = res.stats.startSquad;
     G.peakArmy = G.army;
+    G.aegis = 0; G.combo = 0; G.fever = false;
     G.score = 0; G.kills = 0; G.gatesFlipped = 0; G.bossKilled = false;
     G.weaponName = res.stats.hero.name;
     G.bonusSpread = 0; G.bonusDmgMult = 1.0; G.bonusRateMult = 1.0;
     G.bonusPierce = 0; G.bonusSplash = 0; G.cryoSlow = false;
-    G.fireCd = 0; G.archonBeamCd = 4.0;
-    G.ultCharge = 35; G.ultTimer = 0;
+    G.fireCd = 0; G.archonBeamCd = 4.0; G.muzzleT = 0;
+    G.ultCharge = 25; G.ultTimer = 0;
     G.progress = 0; G.waveIdx = 1; G.spawnCursor = 0;
     G.events = buildStageTimeline(res.stage);
     G.boss = null;
-    G.gates = []; G.barrels = []; G.enemies = []; G.bullets = [];
-    G.beams = []; G.particles = []; G.popups = [];
+    G.gates = []; G.barrels = []; G.saws = []; G.mortars = []; G.enemies = []; G.bullets = [];
+    G.beams = []; G.rings = []; G.coins = []; G.particles = []; G.popups = [];
     G.shake = 0; G.hitStop = 0; G.redFlash = 0; G.goldFlash = 0;
 
     document.body.classList.add('in-run');
@@ -790,6 +844,8 @@ async function startRun(stageNum) {
     $('hud-top').hidden = false;
     $('hud-bottom').hidden = false;
     $('boss-hud').hidden = true;
+    $('combo-hud').hidden = true;
+    $('h-aegis').hidden = true;
     $('h-stage-lbl').textContent = `STAGE ${G.stage} · ${G.biome.name.toUpperCase()}`;
     $('h-weapon').textContent = G.weaponName;
     if (window.LANSfx) LANSfx.play('ready');
@@ -808,6 +864,7 @@ async function endRun(victory) {
   $('hud-top').hidden = true;
   $('hud-bottom').hidden = true;
   $('boss-hud').hidden = true;
+  $('combo-hud').hidden = true;
 
   try {
     const res = await LAN.api('/api/siege/finish', {
@@ -827,7 +884,7 @@ async function endRun(victory) {
     $('res-title').style.color = victory ? '#ffe36e' : '#ff5a7a';
     $('res-sub').textContent = victory
       ? `Stage ${r.stage} ${G.biome.bossName} shattered!`
-      : `Fell on Stage ${r.stage} · Upgrade your Armory & strike back!`;
+      : `Fell on Stage ${r.stage} · Spend Gold in the Armory & strike back!`;
     $('res-gold').textContent = `+${LAN.fmt(r.goldEarned)}`;
     $('res-pts').textContent = r.pointsEarned > 0 ? `+${r.pointsEarned} PTS` : '+0 (2m CD)';
     $('res-army').textContent = LAN.fmt(r.peakArmy);
@@ -852,6 +909,7 @@ function exitToLobby() {
   $('hud-top').hidden = true;
   $('hud-bottom').hidden = true;
   $('boss-hud').hidden = true;
+  $('combo-hud').hidden = true;
   $('deploy-ov').hidden = false;
   renderLobby();
 }
@@ -886,11 +944,9 @@ cv.addEventListener('pointermove', e => {
   if (G.mode !== 'play') return;
   const r = cv.getBoundingClientRect();
   if (dragActive) {
-    // 1:1 responsive relative drag (thumb stays clear of squad on phones!)
     const dxNorm = ((e.clientX - dragStartClientX) / Math.max(160, r.width * 0.72)) * 1.9;
     G.targetX = Math.max(-0.84, Math.min(0.84, dragStartTargetX + dxNorm));
   } else if (e.pointerType === 'mouse') {
-    // Desktop smooth hover steering without needing to hold click!
     const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
     G.targetX = Math.max(-0.84, Math.min(0.84, nx * 1.15));
   }
@@ -898,21 +954,67 @@ cv.addEventListener('pointermove', e => {
 cv.addEventListener('pointerup', () => { dragActive = false; });
 cv.addEventListener('pointercancel', () => { dragActive = false; });
 
+function addRing(x, y, maxR, color, maxT = 0.36) {
+  G.rings.push({ x, y, r: 4, maxR, t: maxT, maxT, color });
+}
+function spawnCoins(x, y, count = 2) {
+  for (let i = 0; i < count; i++) {
+    G.coins.push({
+      x, y,
+      vx: (Math.random() - 0.5) * 140,
+      vy: -75 - Math.random() * 90,
+      life: 0.75 + Math.random() * 0.2,
+    });
+  }
+  if (G.coins.length > 36) G.coins.splice(0, G.coins.length - 36);
+}
+function bumpCombo(n = 1) {
+  const wasFever = G.fever;
+  G.combo += n;
+  if (!wasFever && G.combo >= 25) {
+    G.fever = true;
+    G.goldFlash = Math.max(G.goldFlash, 0.45);
+    SiegeSfx.fever();
+    addPopup(W * 0.5, H * 0.40, '🔥 FEVER OVERDRIVE! (+25% RATE)', '#ffe36e', 1.3);
+  }
+}
+function damageSquad(loss, label = '') {
+  if (loss <= 0 || G.ultTimer > 0) return;
+  const pt = proj(G.px, 0.04);
+  if (G.aegis > 0) {
+    G.aegis--;
+    SiegeSfx.clang();
+    addRing(pt.x, pt.y - 16, 48, '#38f6ff', 0.34);
+    addPopup(pt.x, pt.y - 42, '🛡️ AEGIS BLOCKED!', '#38f6ff', 1.05);
+    return;
+  }
+  G.army = Math.max(0, G.army - loss);
+  G.combo = 0;
+  G.fever = false;
+  G.redFlash = Math.max(G.redFlash, 0.45);
+  G.shake = Math.max(G.shake, Math.min(14, 5 + loss * 0.9));
+  spawnBurst(pt.x, pt.y - 10, '#ff3b5c', 12, 150);
+  if (label) addPopup(pt.x, pt.y - 38, `${label} -${loss}`, '#ff5a7a', 1.15);
+  if (G.army <= 0) { G.army = 0; endRun(false); }
+}
+
 function triggerUlt() {
   if (G.mode !== 'play' || G.ultCharge < 100 || G.ultTimer > 0) return;
   G.ultCharge = 0;
-  G.ultTimer = 3.6;
+  G.ultTimer = 2.8;
   G.shake = 16;
   G.goldFlash = 0.7;
   SiegeSfx.ult();
-  addPopup(W * 0.5, H * 0.44, '⚡ ORBITAL BARRAGE!', '#ffe36e', 1.45);
-  // Immediate orbital beams across 3 lanes!
+  addPopup(W * 0.5, H * 0.42, '⚡ ORBITAL BARRAGE!', '#ffe36e', 1.45);
   for (const bx of [-0.55, 0, 0.55]) {
     G.beams.push({ x: bx, z0: 0.05, z1: 0.98, t: 0.55, maxT: 0.55, color: '#ffe36e', width: 22 });
   }
-  const nukeDmg = G.stats.damage * Math.max(8, Math.sqrt(G.army) * 3.5);
-  for (const en of G.enemies) damageEnemy(en, nukeDmg, true);
-  if (G.boss && G.boss.hp > 0) damageBoss(nukeDmg * 1.4, true);
+  const armyFactor = 1 + Math.pow(Math.max(0, G.army - 1), 0.62) * 0.55;
+  const nukeDmg = G.stats.damage * armyFactor * 4.2;
+  for (const en of G.enemies) damageEnemy(en, nukeDmg * 1.3, true);
+  if (G.boss && G.boss.hp > 0 && G.boss.introT <= 0) damageBoss(nukeDmg, true);
+  // Also clears active enemy mortars!
+  G.mortars = [];
 }
 $('btn-ult').onclick = triggerUlt;
 
@@ -935,15 +1037,34 @@ function addPopup(x, y, text, color = '#fff', scale = 1.0) {
 
 /* ---------- Spawners ---------- */
 let eidSeq = 1;
+function spawnHorde(count, kind, hp, spread, zStart = 0.98) {
+  const spd = kind === 'goblin' ? 0.255 : kind === 'mortar' ? 0.145 : kind === 'shield' ? 0.195 : 0.175;
+  const rad = kind === 'goblin' ? 0.085 : kind === 'mortar' ? 0.10 : kind === 'shield' ? 0.115 : 0.135;
+  for (let i = 0; i < count; i++) {
+    const col = (i % 5) / 4 * 2 - 1;
+    const row = Math.floor(i / 5);
+    G.enemies.push({
+      id: eidSeq++,
+      x: Math.max(-0.84, Math.min(0.84, col * spread + (Math.random() - 0.5) * 0.16)),
+      z: zStart + row * 0.065 + Math.random() * 0.03,
+      hp, maxHp: hp, kind, speed: spd * (0.94 + Math.random() * 0.12),
+      r: rad, hitFlash: 0, slowT: 0, phase: Math.random() * 6.28,
+      shootCd: 1.4 + Math.random() * 1.4,
+    });
+  }
+}
+
 function spawnEvent(ev) {
   if (ev.type === 'gatePair') {
     for (const [lane, cfg] of [[-1, ev.data.left], [1, ev.data.right]]) {
       G.gates.push({
         id: eidSeq++, z: 1.0, lane,
         op: cfg.op, val: cfg.val,
+        maxVal: cfg.maxVal || Math.max(12, Math.abs(cfg.val) + 8),
+        lockHp: cfg.lockHp || 0,
+        maxLockHp: cfg.lockHp || 0,
         shootable: !!cfg.shootable,
-        flipStep: cfg.flipStep || 3,
-        hits: 0, hitFlash: 0, triggered: false,
+        flipAcc: 0, hitFlash: 0, triggered: false,
       });
     }
   } else if (ev.type === 'barrel') {
@@ -953,38 +1074,37 @@ function spawnEvent(ev) {
       kind: ev.data.kind, label: ev.data.label, color: ev.data.color,
       hitFlash: 0,
     });
+  } else if (ev.type === 'saw') {
+    G.saws.push({
+      id: eidSeq++,
+      x: ev.data.x, baseX: ev.data.x,
+      amp: ev.data.amp || 0.35, freq: ev.data.freq || 2.0,
+      ph: Math.random() * 6.28,
+      z: 1.0, r: ev.data.r || 0.16, hitCd: 0,
+    });
   } else if (ev.type === 'horde') {
-    const { count, kind, hp, spread } = ev.data;
-    const spd = kind === 'goblin' ? 0.25 : kind === 'shield' ? 0.19 : 0.17;
-    const rad = kind === 'goblin' ? 0.085 : kind === 'shield' ? 0.11 : 0.13;
-    for (let i = 0; i < count; i++) {
-      const col = (i % 5) / 4 * 2 - 1;
-      const row = Math.floor(i / 5);
-      G.enemies.push({
-        id: eidSeq++,
-        x: Math.max(-0.85, Math.min(0.85, col * spread + (Math.random() - 0.5) * 0.18)),
-        z: 0.98 + row * 0.065 + Math.random() * 0.03,
-        hp, maxHp: hp, kind, speed: spd * (0.94 + Math.random() * 0.12),
-        r: rad, hitFlash: 0, slowT: 0, phase: Math.random() * 6.28,
-      });
-    }
+    spawnHorde(ev.data.count, ev.data.kind, ev.data.hp, ev.data.spread);
   } else if (ev.type === 'boss') {
     G.boss = {
       name: G.biome.bossName,
-      x: 0, z: 0.96,
+      x: 0, z: 0.90,
       hp: ev.data.hp, maxHp: ev.data.hp,
-      speed: 0.068,
+      speed: 0.056 + Math.min(0.02, (G.stage - 1) * 0.005),
       hitFlash: 0,
-      slamCd: 3.4,
-      warnLane: 0, // -1 left, +1 right, 0 none
+      introT: 0.95,      // dramatic drop-in leap (cannot be 1-framed!)
+      slamCd: 2.3,
+      mortarCd: 2.8,
+      warnLane: 0,
       warnT: 0,
+      summoned: false,
+      enraged: false,
       phase: 0,
     };
     $('boss-hud').hidden = false;
     $('boss-name').textContent = `☠️ ${G.boss.name}`;
-    G.shake = 12;
-    addPopup(W * 0.5, H * 0.34, `☠️ ${G.boss.name} APPROACHES!`, '#ff5a7a', 1.35);
-    SiegeSfx.boom();
+    G.shake = 16;
+    SiegeSfx.bossRoar();
+    addPopup(W * 0.5, H * 0.32, `☠️ ${G.boss.name} DESCENDS!`, '#ff5a7a', 1.4);
   }
 }
 
@@ -993,21 +1113,29 @@ function damageEnemy(en, dmg, isCrit) {
   if (en.hp <= 0) return;
   en.hp -= dmg;
   en.hitFlash = 0.1;
+  en.z = Math.min(1.02, en.z + (isCrit ? 0.014 : 0.004)); // tactile knockback stagger!
   if (G.cryoSlow) en.slowT = 1.6;
   if (en.hp <= 0) {
     G.kills++;
-    G.score += en.kind === 'goblin' ? 25 : en.kind === 'shield' ? 55 : 90;
-    G.ultCharge = Math.min(100, G.ultCharge + (en.kind === 'goblin' ? 2.2 : 4.5));
+    bumpCombo(1);
+    const feverMult = G.fever ? 1.5 : 1.0;
+    const basePts = en.kind === 'goblin' ? 28 : en.kind === 'mortar' ? 65 : en.kind === 'shield' ? 60 : 95;
+    G.score += Math.round(basePts * feverMult);
+    G.ultCharge = Math.min(100, G.ultCharge + (en.kind === 'goblin' ? 1.8 : 4.0));
     const pt = proj(en.x, en.z);
-    spawnBurst(pt.x, pt.y, en.kind === 'brute' ? '#ff882e' : '#ff3b5c', en.kind === 'brute' ? 22 : 9, en.kind === 'brute' ? 220 : 120);
-    if (isCrit) addPopup(pt.x, pt.y - 10, `CRIT ${Math.round(dmg)}!`, '#ffe36e', 0.92);
-    // Bomb brute explodes and splashes nearby enemies!
+    spawnBurst(pt.x, pt.y, en.kind === 'brute' ? '#ff882e' : en.kind === 'mortar' ? '#c084fc' : '#ff3b5c', en.kind === 'brute' ? 22 : 9, en.kind === 'brute' ? 220 : 120);
+    spawnCoins(pt.x, pt.y - 8, en.kind === 'goblin' ? 1 : 2);
+    if (isCrit) {
+      addRing(pt.x, pt.y - 8, 28, '#ffe36e', 0.25);
+      addPopup(pt.x, pt.y - 12, `CRIT ${Math.round(dmg)}!`, '#ffe36e', 0.92);
+    }
     if (en.kind === 'brute') {
-      G.shake = Math.max(G.shake, 9);
+      G.shake = Math.max(G.shake, 10);
       SiegeSfx.boom();
+      addRing(pt.x, pt.y, 64, '#ff882e', 0.38);
       for (const other of G.enemies) {
-        if (other !== en && other.hp > 0 && Math.hypot(other.x - en.x, other.z - en.z) < 0.34) {
-          damageEnemy(other, dmg * 1.4, false);
+        if (other !== en && other.hp > 0 && Math.hypot(other.x - en.x, other.z - en.z) < 0.36) {
+          damageEnemy(other, dmg * 1.45, false);
         }
       }
     }
@@ -1016,38 +1144,64 @@ function damageEnemy(en, dmg, isCrit) {
 
 function damageBoss(dmg, isCrit) {
   const b = G.boss;
-  if (!b || b.hp <= 0) return;
+  if (!b || b.hp <= 0 || b.introT > 0) return;
   b.hp = Math.max(0, b.hp - dmg);
   b.hitFlash = 0.08;
-  G.score += Math.round(dmg * 0.35);
-  G.ultCharge = Math.min(100, G.ultCharge + 0.45);
-  if (isCrit && Math.random() < 0.32) {
+  G.score += Math.round(dmg * 0.35 * (G.fever ? 1.5 : 1.0));
+  G.ultCharge = Math.min(100, G.ultCharge + 0.38);
+  const hpPct = b.hp / b.maxHp;
+
+  // Phase Trigger 1: 55% HP -> Summon flanking escort!
+  if (!b.summoned && hpPct <= 0.55 && b.hp > 0) {
+    b.summoned = true;
+    const hpS = Math.pow(1.68, G.stage - 1) * (G.stats ? G.stats.enemyHpMult : 1.0);
+    spawnHorde(5 + G.stage, 'goblin', 38 * hpS, 0.82, Math.min(0.95, b.z + 0.06));
+    spawnHorde(2 + Math.floor(G.stage / 2), 'shield', 95 * hpS, 0.72, Math.min(0.95, b.z + 0.09));
+    SiegeSfx.bossRoar();
+    addPopup(W * 0.5, H * 0.34, '⚔️ BOSS SUMMONS GUARD!', '#ff882e', 1.25);
+  }
+  // Phase Trigger 2: 38% HP -> MOLTEN ENRAGE!
+  if (!b.enraged && hpPct <= 0.38 && b.hp > 0) {
+    b.enraged = true;
+    b.speed = 0.082;
+    G.shake = 14;
+    SiegeSfx.bossRoar();
+    $('boss-name').textContent = `🔥 ${b.name} [ENRAGED]`;
+    addPopup(W * 0.5, H * 0.34, '🔥 BOSS ENRAGED!', '#ff2957', 1.38);
+  }
+
+  if (isCrit && Math.random() < 0.28) {
     const pt = proj(b.x + (Math.random() - 0.5) * 0.25, b.z);
-    addPopup(pt.x, pt.y - 40, `CRIT ${Math.round(dmg)}!`, '#ffe36e', 1.0);
+    addPopup(pt.x, pt.y - 44, `CRIT ${Math.round(dmg)}!`, '#ffe36e', 1.0);
   }
   if (b.hp <= 0) {
     G.bossKilled = true;
-    G.score += 1200 + G.stage * 400 + G.army * 15;
-    G.shake = 22;
-    G.hitStop = 0.14;
-    G.goldFlash = 0.85;
+    G.score += 1400 + G.stage * 450 + G.army * 18;
+    G.shake = 24;
+    G.hitStop = 0.16;
+    G.goldFlash = 0.9;
     const pt = proj(b.x, b.z);
-    spawnBurst(pt.x, pt.y, '#ffe36e', 45, 320);
-    spawnBurst(pt.x, pt.y, '#ff3b5c', 36, 260);
+    addRing(pt.x, pt.y - 24, 150, '#ffe36e', 0.55);
+    addRing(pt.x, pt.y - 24, 110, '#ff3b5c', 0.45);
+    spawnBurst(pt.x, pt.y - 20, '#ffe36e', 48, 340);
+    spawnBurst(pt.x, pt.y - 20, '#ff3b5c', 38, 280);
+    spawnCoins(pt.x, pt.y - 20, 14);
     SiegeSfx.boom();
-    addPopup(pt.x, pt.y - 30, '💥 BOSS SHATTERED!', '#ffe36e', 1.55);
-    setTimeout(() => endRun(true), 680);
+    addPopup(pt.x, pt.y - 36, '💥 BOSS SHATTERED!', '#ffe36e', 1.6);
+    setTimeout(() => endRun(true), 750);
   }
 }
 
 function fireVolley() {
   const st = G.stats, h = st.hero;
-  const ultBoost = G.ultTimer > 0 ? 1.85 : 1.0;
-  // Visual projectile streams scale cleanly with army size while full DPS scales with sqrt+linear blend so huge armies feel monstrous without tanking FPS!
-  const streams = Math.min(7, 1 + Math.floor(Math.sqrt(G.army) * 0.65));
+  const ultBoost = G.ultTimer > 0 ? 1.40 : 1.0;
+  // Sublinear army scaling: massive armies feel awesome without 1-framing bosses!
+  const armyFactor = 1 + Math.pow(Math.max(0, G.army - 1), 0.62) * 0.55;
+  const streams = Math.min(7, 1 + Math.floor(Math.sqrt(G.army) * 0.58));
   const totalSpread = h.spread + G.bonusSpread;
-  const powerScale = (1 + (G.army - 1) * 0.26) / streams;
-  const baseDmg = st.damage * G.bonusDmgMult * ultBoost * powerScale;
+  // Hero innate spread is already balanced via hero dmgMult/rateMult; scale barrel bonus spread sublinearly
+  const spreadDiv = Math.pow(h.spread, 0.38) * Math.pow(totalSpread / h.spread, 0.72);
+  const perBulletDmg = (st.damage * G.bonusDmgMult * ultBoost * armyFactor) / (streams * spreadDiv);
   const pierce = h.pierce + G.bonusPierce + (G.ultTimer > 0 ? 1 : 0);
   const splash = h.splash + G.bonusSplash;
 
@@ -1062,9 +1216,9 @@ function fireVolley() {
       G.bullets.push({
         x: bx, z: 0.05,
         vx: ang * 1.15, vz: h.weapon === 'rail' ? 2.55 : 1.95,
-        dmg: baseDmg * (isCrit ? st.critMult : 1.0),
+        dmg: perBulletDmg * (isCrit ? st.critMult : 1.0),
         crit: isCrit, pierce, splash,
-        color: G.ultTimer > 0 ? '#ffe36e' : G.cryoSlow ? '#38e8ff' : h.color,
+        color: (G.ultTimer > 0 || G.fever) ? '#ffe36e' : G.cryoSlow ? '#38e8ff' : h.color,
         cryo: G.cryoSlow,
         hitIds: new Set(),
       });
@@ -1075,9 +1229,8 @@ function fireVolley() {
 /* ---------- Main Simulation Step ---------- */
 function stepGame(dt) {
   G.t += dt;
-  G.scroll += dt * (G.mode === 'play' ? 2.8 : 1.15);
+  G.scroll += dt * (G.mode === 'play' ? 2.85 : 1.15);
 
-  // Ambient particles always animate (even in Lobby preview!)
   for (const p of G.ambients) {
     if (G.biome.particle === 'snow') {
       p.y += dt * p.sp * 0.55;
@@ -1105,7 +1258,7 @@ function stepGame(dt) {
   if (G.ultTimer > 0) G.ultTimer = Math.max(0, G.ultTimer - dt);
 
   // Keyboard steering
-  const keySpeed = 1.75;
+  const keySpeed = 1.85;
   if (keys.left) G.targetX = Math.max(-0.84, G.targetX - keySpeed * dt);
   if (keys.right) G.targetX = Math.min(0.84, G.targetX + keySpeed * dt);
   G.px += (G.targetX - G.px) * Math.min(1, dt * 16);
@@ -1115,11 +1268,11 @@ function stepGame(dt) {
     spawnEvent(G.events[G.spawnCursor]);
     G.spawnCursor++;
   }
-  G.progress = Math.min(1, G.runElapsed / 44.0);
-  G.waveIdx = G.boss ? 4 : G.runElapsed < 12 ? 1 : G.runElapsed < 26 ? 2 : 3;
+  G.progress = Math.min(1, G.runElapsed / 43.0);
+  G.waveIdx = G.boss ? 4 : G.runElapsed < 12.5 ? 1 : G.runElapsed < 27 ? 2 : 3;
 
-  // Firing loop
-  const rate = G.stats.fireRate * G.bonusRateMult * (G.ultTimer > 0 ? 1.85 : 1.0);
+  // Firing loop (boosted by Fever Overdrive & Ult!)
+  const rate = G.stats.fireRate * G.bonusRateMult * (G.fever ? 1.25 : 1.0) * (G.ultTimer > 0 ? 1.45 : 1.0);
   G.fireCd -= dt;
   if (G.fireCd <= 0) {
     G.fireCd = 1 / Math.max(1.5, rate);
@@ -1129,19 +1282,20 @@ function stepGame(dt) {
   // Sovereign Archon automatic periodic Orbital Lance!
   if (G.stats.hero.key === 'archon') {
     G.archonBeamCd -= dt;
-    if (G.archonBeamCd <= 0 && (G.enemies.length || G.boss)) {
+    if (G.archonBeamCd <= 0 && (G.enemies.length || (G.boss && G.boss.introT <= 0))) {
       G.archonBeamCd = 4.2;
       const tgtX = G.boss ? G.boss.x : G.enemies[0].x;
       G.beams.push({ x: tgtX, z0: 0.08, z1: 0.96, t: 0.36, maxT: 0.36, color: '#ffe36e', width: 14 });
-      const lanceDmg = G.stats.damage * (5 + Math.sqrt(G.army) * 2.0);
+      const armyFactor = 1 + Math.pow(Math.max(0, G.army - 1), 0.62) * 0.55;
+      const lanceDmg = G.stats.damage * armyFactor * 3.8;
       for (const en of G.enemies) if (Math.abs(en.x - tgtX) < 0.24) damageEnemy(en, lanceDmg, true);
-      if (G.boss && Math.abs(G.boss.x - tgtX) < 0.38) damageBoss(lanceDmg * 1.1, true);
+      if (G.boss && Math.abs(G.boss.x - tgtX) < 0.38) damageBoss(lanceDmg * 1.05, true);
       SiegeSfx.gateFlip();
     }
   }
 
-  // Advance Math Gates
-  const gateSpeed = 0.285;
+  // Advance Math Gates (including Shield-Locked gates!)
+  const gateSpeed = 0.275;
   for (const g of G.gates) {
     g.z -= gateSpeed * dt;
     if (g.hitFlash > 0) g.hitFlash = Math.max(0, g.hitFlash - dt * 5);
@@ -1149,31 +1303,39 @@ function stepGame(dt) {
       const inLane = (g.lane < 0 && G.px < 0.03) || (g.lane > 0 && G.px > -0.03);
       if (inLane) {
         g.triggered = true;
-        // Also deactivate twin gate in same wave so player can't clip both!
         for (const other of G.gates) {
           if (other !== g && Math.abs(other.z - g.z) < 0.06) other.triggered = true;
         }
+        const pt = proj(G.px, 0.04);
+        if (g.lockHp > 0) {
+          // Failed to shatter the shield lock in time!
+          SiegeSfx.clang();
+          G.shake = Math.max(G.shake, 7);
+          addPopup(pt.x, pt.y - 36, '🔒 GATE LOCKED! (0)', '#ffae38', 1.15);
+          continue;
+        }
         const before = G.army;
         if (g.op === 'add') G.army = Math.round(G.army + g.val);
-        else if (g.op === 'mul') G.army = Math.round(G.army * g.val);
+        else if (g.op === 'mul') G.army = Math.round(G.army + Math.min(60, G.army * (g.val - 1)));
         else if (g.op === 'div') G.army = Math.max(1, Math.floor(G.army / Math.max(2, g.val)));
         G.army = Math.min(999, G.army);
         G.peakArmy = Math.max(G.peakArmy, G.army);
         const delta = G.army - before;
-        const pt = proj(G.px, 0.04);
         if (delta >= 0) {
           SiegeSfx.gateGood();
+          bumpCombo(3);
           G.goldFlash = Math.max(G.goldFlash, 0.35);
-          G.ultCharge = Math.min(100, G.ultCharge + 14);
-          G.score += Math.max(40, delta * 12);
+          G.ultCharge = Math.min(100, G.ultCharge + 12);
+          G.score += Math.max(45, delta * 14);
+          addRing(pt.x, pt.y - 14, 54, '#5ef29a', 0.36);
           spawnBurst(pt.x, pt.y - 18, '#5ef29a', 18, 175);
-          addPopup(pt.x, pt.y - 34, g.op === 'mul' ? `×${g.val} SURGE (+${delta})!` : `+${delta} TROOPS!`, '#5ef29a', 1.2);
+          addPopup(pt.x, pt.y - 36, g.op === 'mul' ? `×${g.val} SURGE (+${delta})!` : `+${delta} TROOPS!`, '#5ef29a', 1.2);
         } else {
           SiegeSfx.gateBad();
-          G.redFlash = 0.55;
-          G.shake = 10;
+          G.combo = 0; G.fever = false;
+          G.redFlash = 0.55; G.shake = 10;
           spawnBurst(pt.x, pt.y - 18, '#ff3b5c', 18, 175);
-          addPopup(pt.x, pt.y - 34, `${delta} TROOPS!`, '#ff5a7a', 1.15);
+          addPopup(pt.x, pt.y - 36, `${delta} TROOPS!`, '#ff5a7a', 1.15);
         }
         if (G.army <= 0) { G.army = 0; endRun(false); return; }
       }
@@ -1181,37 +1343,76 @@ function stepGame(dt) {
   }
   G.gates = G.gates.filter(g => g.z > -0.14 && !g.triggered);
 
-  // Advance Weapon Barrels
+  // Advance Spinning Sawblade Hazards!
+  for (const sw of G.saws) {
+    sw.z -= 0.255 * dt;
+    sw.x = Math.max(-0.84, Math.min(0.84, sw.baseX + Math.sin(G.t * sw.freq + sw.ph) * sw.amp));
+    if (sw.hitCd > 0) sw.hitCd -= dt;
+    if (sw.z <= 0.08 && sw.z >= -0.05 && sw.hitCd <= 0) {
+      if (Math.abs(sw.x - G.px) < sw.r + 0.16) {
+        sw.hitCd = 0.28;
+        SiegeSfx.saw();
+        damageSquad(Math.max(2, Math.round(G.army * 0.18)), '⚙️ SAW');
+        if (G.mode !== 'play') return;
+      }
+    }
+  }
+  G.saws = G.saws.filter(sw => sw.z > -0.12);
+
+  // Advance Telegraphed Plasma Mortars!
+  for (const mt of G.mortars) {
+    mt.t -= dt;
+    if (mt.t <= 0) {
+      const pt = proj(mt.x, mt.z);
+      addRing(pt.x, pt.y, 68 * pt.scale, mt.color, 0.36);
+      spawnBurst(pt.x, pt.y, mt.color, 18, 180);
+      SiegeSfx.boom();
+      G.shake = Math.max(G.shake, 8);
+      if (Math.abs(mt.x - G.px) < mt.r + 0.14 && mt.z < 0.18) {
+        damageSquad(Math.max(2, Math.round(G.army * 0.20)), '🔥 BLAST');
+        if (G.mode !== 'play') return;
+      }
+    }
+  }
+  G.mortars = G.mortars.filter(mt => mt.t > 0);
+
+  // Advance Weapon & Aegis Barrels
   for (const b of G.barrels) {
-    b.z -= 0.255 * dt;
+    b.z -= 0.25 * dt;
     if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt * 6);
   }
   G.barrels = G.barrels.filter(b => b.z > -0.05 && b.hp > 0);
 
-  // Advance Enemies
+  // Advance Enemies (including Ranged Mortar Gunners!)
   for (const en of G.enemies) {
     if (en.hp <= 0) continue;
     if (en.hitFlash > 0) en.hitFlash = Math.max(0, en.hitFlash - dt * 6);
     if (en.slowT > 0) en.slowT = Math.max(0, en.slowT - dt);
     const sp = en.speed * (en.slowT > 0 ? 0.52 : 1.0);
     en.z -= sp * dt;
-    // Slight homing pull toward player squad when close
-    if (en.z < 0.34) {
-      en.x += Math.sign(G.px - en.x) * dt * 0.28;
+
+    if (en.kind === 'mortar' && en.z < 0.88 && en.z > 0.22) {
+      en.shootCd -= dt;
+      if (en.shootCd <= 0) {
+        en.shootCd = 2.6 + Math.random() * 0.8;
+        G.mortars.push({
+          id: eidSeq++,
+          x: Math.max(-0.80, Math.min(0.80, G.px + (Math.random() - 0.5) * 0.22)),
+          z: 0.04, t: 1.05, maxT: 1.05, r: 0.24,
+          fromX: en.x, fromZ: en.z, color: '#c084fc',
+        });
+      }
     }
-    // Clash with player squad!
+
+    if (en.z < 0.36) {
+      en.x += Math.sign(G.px - en.x) * dt * 0.30;
+    }
     if (en.z <= 0.055) {
-      if (Math.abs(en.x - G.px) < 0.34 + Math.min(0.24, Math.sqrt(G.army) * 0.032)) {
-        const loss = G.ultTimer > 0 ? 0 : (en.kind === 'goblin' ? 1 : en.kind === 'shield' ? 2 : 3);
+      if (Math.abs(en.x - G.px) < 0.34 + Math.min(0.22, Math.sqrt(G.army) * 0.03)) {
+        const loss = en.kind === 'goblin' ? 1 : en.kind === 'mortar' ? 2 : en.kind === 'shield' ? 2 : 4;
         en.hp = 0;
-        if (loss > 0) {
-          G.army = Math.max(0, G.army - loss);
-          G.redFlash = Math.max(G.redFlash, 0.32);
-          G.shake = Math.max(G.shake, 5);
-          const pt = proj(en.x, 0.05);
-          spawnBurst(pt.x, pt.y, '#ff3b5c', 8, 120);
-          if (G.army <= 0) { endRun(false); return; }
-        }
+        damageSquad(loss);
+        if (G.mode !== 'play') return;
       } else if (en.z < -0.08) {
         en.hp = 0;
       }
@@ -1219,50 +1420,70 @@ function stepGame(dt) {
   }
   G.enemies = G.enemies.filter(e => e.hp > 0);
 
-  // Advance Stage Boss
+  // Advance Multi-Phase Stage Boss!
   if (G.boss && G.boss.hp > 0) {
     const b = G.boss;
-    b.phase += dt * 3;
+    b.phase += dt * (b.enraged ? 4.4 : 3.0);
     if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt * 7);
-    b.z = Math.max(0.08, b.z - b.speed * dt);
-    b.x = Math.sin(b.phase * 0.45) * 0.24;
 
-    // Telegraphed Shockwave Slam on left or right half of the bridge (dodgeable!)
-    if (b.warnT > 0) {
-      b.warnT -= dt;
-      if (b.warnT <= 0) {
-        G.shake = 13;
+    if (b.introT > 0) {
+      b.introT = Math.max(0, b.introT - dt);
+      if (b.introT === 0) {
+        const pt = proj(b.x, b.z);
+        addRing(pt.x, pt.y, 120, G.biome.accent, 0.45);
+        G.shake = 18;
         SiegeSfx.boom();
-        G.beams.push({ x: b.warnLane * 0.48, z0: 0.0, z1: b.z, t: 0.35, maxT: 0.35, color: '#ff3b5c', width: 34 });
-        const hit = (b.warnLane < 0 && G.px < 0.06) || (b.warnLane > 0 && G.px > -0.06);
-        if (hit && G.ultTimer <= 0) {
-          const loss = Math.max(3, Math.round(G.army * 0.22));
-          G.army = Math.max(0, G.army - loss);
-          G.redFlash = 0.7;
-          const pt = proj(G.px, 0.04);
-          addPopup(pt.x, pt.y - 36, `SLAM -${loss}!`, '#ff5a7a', 1.25);
-          if (G.army <= 0) { endRun(false); return; }
-        }
-        b.warnLane = 0;
       }
-    } else if (b.z < 0.82) {
-      b.slamCd -= dt;
-      if (b.slamCd <= 0) {
-        b.slamCd = 3.8;
-        b.warnLane = G.px < 0 ? -1 : 1;
-        b.warnT = 1.25;
-      }
-    }
+    } else {
+      b.z = Math.max(0.08, b.z - b.speed * dt);
+      b.x = Math.sin(b.phase * 0.45) * 0.26;
 
-    // Boss reaches player line -> continuous heavy clash!
-    if (b.z <= 0.105 && G.ultTimer <= 0) {
-      b.clashAcc = (b.clashAcc || 0) + dt;
-      if (b.clashAcc >= 0.22) {
-        b.clashAcc = 0;
-        G.army = Math.max(0, G.army - Math.max(2, Math.round(G.army * 0.14)));
-        G.redFlash = 0.5;
-        G.shake = 9;
-        if (G.army <= 0) { endRun(false); return; }
+      // Telegraphed Shockwave Lane Slam
+      if (b.warnT > 0) {
+        b.warnT -= dt;
+        if (b.warnT <= 0) {
+          G.shake = 15;
+          SiegeSfx.boom();
+          G.beams.push({ x: b.warnLane * 0.48, z0: 0.0, z1: b.z, t: 0.36, maxT: 0.36, color: '#ff3b5c', width: 38 });
+          const hit = (b.warnLane < 0 && G.px < 0.06) || (b.warnLane > 0 && G.px > -0.06);
+          if (hit) {
+            damageSquad(Math.max(4, Math.round(G.army * 0.28)), '☠️ SLAM');
+            if (G.mode !== 'play') return;
+          }
+          b.warnLane = 0;
+        }
+      } else if (b.z < 0.88) {
+        b.slamCd -= dt;
+        if (b.slamCd <= 0) {
+          b.slamCd = b.enraged ? 2.5 : 3.4;
+          b.warnLane = G.px < 0 ? -1 : 1;
+          b.warnT = b.enraged ? 1.0 : 1.2;
+        }
+      }
+
+      // Boss aimed plasma mortars (especially deadly when enraged!)
+      b.mortarCd -= dt;
+      if (b.mortarCd <= 0 && b.z > 0.2) {
+        b.mortarCd = b.enraged ? 2.1 : 3.2;
+        const shots = b.enraged ? 2 : 1;
+        for (let m = 0; m < shots; m++) {
+          G.mortars.push({
+            id: eidSeq++,
+            x: Math.max(-0.80, Math.min(0.80, G.px + (m === 0 ? 0 : (Math.random() < 0.5 ? -0.45 : 0.45)))),
+            z: 0.04, t: 1.05, maxT: 1.05, r: 0.26,
+            fromX: b.x, fromZ: b.z, color: G.biome.accent,
+          });
+        }
+      }
+
+      // Boss reaches player front line -> devastating cleave!
+      if (b.z <= 0.11) {
+        b.clashAcc = (b.clashAcc || 0) + dt;
+        if (b.clashAcc >= 0.20) {
+          b.clashAcc = 0;
+          damageSquad(Math.max(4, Math.round(G.army * 0.22)), '☠️ CLEAVE');
+          if (G.mode !== 'play') return;
+        }
       }
     }
   }
@@ -1276,25 +1497,43 @@ function stepGame(dt) {
 
     let consumed = false;
 
-    // 1. Shootable Math Gates (flip red gates green!)
+    // 1. Math Gates (Shield-Locked break OR Shoot-to-Flip!)
     for (const g of G.gates) {
-      if (!g.shootable || g.triggered) continue;
+      if (g.triggered) continue;
+      if (!g.shootable && g.lockHp <= 0) continue;
       if (Math.abs(bl.z - g.z) < 0.042 && ((g.lane < 0 && bl.x < -0.02) || (g.lane > 0 && bl.x > 0.02))) {
         g.hitFlash = 0.12;
-        g.hits += 1;
-        const need = Math.max(2, g.flipStep);
-        if (g.hits >= need) {
-          g.hits = 0;
-          const wasNeg = g.val < 0;
-          g.val += 1;
-          SiegeSfx.gateTick(g.val);
-          if (wasNeg && g.val >= 0) {
-            G.gatesFlipped++;
-            G.score += 120;
+        if (g.lockHp > 0) {
+          g.lockHp -= bl.dmg;
+          if (g.lockHp <= 0) {
+            g.lockHp = 0;
+            G.score += 180;
+            bumpCombo(2);
             SiegeSfx.gateFlip();
             const pt = proj(g.lane * 0.48, g.z);
-            spawnBurst(pt.x, pt.y - 20, '#5ef29a', 18, 160);
-            addPopup(pt.x, pt.y - 44, '✨ GATE FLIPPED!', '#5ef29a', 1.15);
+            addRing(pt.x, pt.y - 24, 52, '#ffe36e', 0.38);
+            spawnBurst(pt.x, pt.y - 24, '#ffe36e', 20, 185);
+            addPopup(pt.x, pt.y - 46, '🔓 LOCK SHATTERED!', '#ffe36e', 1.15);
+          }
+        } else if (g.shootable && g.val < g.maxVal) {
+          // Damage-based charging (fair across all Hero weapons) + cap at maxVal!
+          const dmgPerStep = 26 * Math.pow(1.42, G.stage - 1);
+          g.flipAcc += bl.dmg;
+          while (g.flipAcc >= dmgPerStep && g.val < g.maxVal) {
+            g.flipAcc -= dmgPerStep;
+            const wasNeg = g.val < 0;
+            g.val += 1;
+            SiegeSfx.gateTick(g.val);
+            if (wasNeg && g.val >= 0) {
+              G.gatesFlipped++;
+              G.score += 150;
+              bumpCombo(3);
+              SiegeSfx.gateFlip();
+              const pt = proj(g.lane * 0.48, g.z);
+              addRing(pt.x, pt.y - 24, 52, '#5ef29a', 0.36);
+              spawnBurst(pt.x, pt.y - 20, '#5ef29a', 18, 165);
+              addPopup(pt.x, pt.y - 44, '✨ GATE FLIPPED!', '#5ef29a', 1.18);
+            }
           }
         }
         consumed = true;
@@ -1303,22 +1542,26 @@ function stepGame(dt) {
     }
     if (consumed) continue;
 
-    // 2. Weapon Supply Barrels
+    // 2. Weapon & Aegis Supply Barrels
     for (const bar of G.barrels) {
       if (bar.hp <= 0) continue;
       if (Math.abs(bl.z - bar.z) < 0.055 && Math.abs(bl.x - bar.x) < 0.16) {
         bar.hp -= bl.dmg;
         bar.hitFlash = 0.12;
         if (bar.hp <= 0) {
-          G.score += 200;
+          G.score += 240;
+          bumpCombo(3);
           G.shake = Math.max(G.shake, 8);
           SiegeSfx.gateFlip();
           const pt = proj(bar.x, bar.z);
+          addRing(pt.x, pt.y - 12, 58, bar.color, 0.38);
           spawnBurst(pt.x, pt.y, bar.color, 24, 210);
+          spawnCoins(pt.x, pt.y, 5);
           if (bar.kind === 'spread') { G.bonusSpread = Math.min(3, G.bonusSpread + 1); G.weaponName = 'Tri-Spread Surge'; }
           else if (bar.kind === 'rapid') { G.bonusRateMult = Math.min(2.0, G.bonusRateMult * 1.25); G.weaponName = 'Overclocked Volley'; }
-          else if (bar.kind === 'plasma') { G.bonusDmgMult = Math.min(2.4, G.bonusDmgMult * 1.32); G.bonusSplash = Math.max(G.bonusSplash, 0.14); G.weaponName = 'Plasma Barrage'; }
+          else if (bar.kind === 'plasma') { G.bonusDmgMult = Math.min(2.4, G.bonusDmgMult * 1.30); G.bonusSplash = Math.max(G.bonusSplash, 0.14); G.weaponName = 'Plasma Barrage'; }
           else if (bar.kind === 'cryo') { G.cryoSlow = true; G.bonusPierce = Math.min(3, G.bonusPierce + 1); G.weaponName = 'Cryo Rail-Rounds'; }
+          else if (bar.kind === 'aegis') { G.aegis = Math.min(5, G.aegis + 3); }
           $('h-weapon').textContent = G.weaponName;
           addPopup(pt.x, pt.y - 26, `⚡ ${bar.label}!`, bar.color, 1.25);
         }
@@ -1362,7 +1605,30 @@ function stepGame(dt) {
   }
   G.bullets = nextBullets;
 
-  // Beams, Particles & Popups
+  // Magnet Gold Coins curving into player squad!
+  const heroPt = proj(G.px, 0.04);
+  for (const c of G.coins) {
+    c.life -= dt;
+    if (c.life < 0.45) {
+      c.x += (heroPt.x - c.x) * Math.min(1, dt * 13);
+      c.y += (heroPt.y - 14 - c.y) * Math.min(1, dt * 13);
+    } else {
+      c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 320 * dt;
+    }
+    if (Math.hypot(c.x - heroPt.x, c.y - (heroPt.y - 14)) < 18 && c.life < 0.5) {
+      c.life = 0;
+      G.score += 12;
+      if (Math.random() < 0.35) SiegeSfx.coin();
+    }
+  }
+  G.coins = G.coins.filter(c => c.life > 0);
+
+  // Shockwave Rings, Beams, Particles & Popups
+  for (const rg of G.rings) {
+    rg.t -= dt;
+    rg.r = rg.maxR * (1 - Math.max(0, rg.t / rg.maxT));
+  }
+  G.rings = G.rings.filter(rg => rg.t > 0);
   for (const bm of G.beams) bm.t -= dt;
   G.beams = G.beams.filter(bm => bm.t > 0);
   for (const pt of G.particles) {
@@ -1377,6 +1643,19 @@ function stepGame(dt) {
   $('h-kills').textContent = G.kills;
   $('h-prog').style.width = Math.round(G.progress * 100) + '%';
   $('h-wave-lbl').textContent = G.boss ? '☠️ BOSS SIEGE' : `WAVE ${G.waveIdx}/3`;
+  const ch = $('combo-hud');
+  if (G.combo >= 5) {
+    ch.hidden = false;
+    ch.classList.toggle('fever', G.fever);
+    ch.classList.toggle('under-boss', !!(G.boss && G.boss.hp > 0));
+    $('combo-val').textContent = `${G.combo}×`;
+    $('combo-lbl').textContent = G.fever ? '🔥 FEVER!' : 'STREAK';
+  } else {
+    ch.hidden = true;
+  }
+  const ae = $('h-aegis');
+  ae.hidden = G.aegis <= 0;
+  if (G.aegis > 0) ae.textContent = `🛡️ AEGIS ×${G.aegis}`;
   const ub = $('btn-ult');
   ub.classList.toggle('ready', G.ultCharge >= 100);
   $('ult-pct').textContent = G.ultTimer > 0 ? 'ACTIVE' : G.ultCharge >= 100 ? 'READY!' : Math.floor(G.ultCharge) + '%';
@@ -1689,13 +1968,40 @@ function drawScene() {
   }
   ctx.globalAlpha = 1;
 
+  // Telegraphed Plasma Mortar Reticles on the Bridge Deck!
+  for (const mt of G.mortars) {
+    const pt = proj(mt.x, mt.z);
+    const rr = mt.r * pt.halfW * 1.15;
+    const prog = 1 - Math.max(0, mt.t / mt.maxT);
+    // Ground danger zone
+    ctx.fillStyle = mt.color + '28';
+    ctx.beginPath(); ctx.ellipse(pt.x, pt.y, rr, rr * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = mt.color; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(pt.x, pt.y, rr, rr * 0.36, 0, 0, Math.PI * 2); ctx.stroke();
+    // Shrinking inner warning ring
+    ctx.fillStyle = mt.color + '55';
+    ctx.beginPath(); ctx.ellipse(pt.x, pt.y, rr * prog, rr * 0.36 * prog, 0, 0, Math.PI * 2); ctx.fill();
+    // Arcing plasma orb descending from shooter to target!
+    const sp = proj(mt.fromX, mt.fromZ);
+    const ox = sp.x + (pt.x - sp.x) * prog;
+    const oy = sp.y - 24 + (pt.y - (sp.y - 24)) * prog - Math.sin(prog * Math.PI) * 145;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = mt.color;
+    ctx.beginPath(); ctx.arc(ox, oy, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(ox, oy, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
   // 4. Depth-Sorted 3D Entities (far -> near)
   const renderList = [];
   if (G.mode === 'lobby') {
-    renderList.push({ z: 0.60, fn: () => drawGate({ z: 0.60, lane: -1, op: 'mul', val: 2, hitFlash: 0, shootable: false }) });
-    renderList.push({ z: 0.60, fn: () => drawGate({ z: 0.60, lane: 1, op: 'add', val: -15, hitFlash: 0, shootable: true }) });
+    renderList.push({ z: 0.60, fn: () => drawGate({ z: 0.60, lane: -1, op: 'mul', val: 2, lockHp: 120, maxLockHp: 180, hitFlash: 0, shootable: false }) });
+    renderList.push({ z: 0.60, fn: () => drawGate({ z: 0.60, lane: 1, op: 'add', val: -15, lockHp: 0, maxLockHp: 0, hitFlash: 0, shootable: true }) });
   } else {
     for (const g of G.gates) renderList.push({ z: g.z, fn: () => drawGate(g) });
+    for (const sw of G.saws) renderList.push({ z: sw.z, fn: () => drawSaw(sw) });
     for (const b of G.barrels) renderList.push({ z: b.z, fn: () => drawBarrel(b) });
     for (const en of G.enemies) renderList.push({ z: en.z, fn: () => drawEnemy(en) });
     if (G.boss && G.boss.hp > 0) renderList.push({ z: G.boss.z, fn: () => drawBoss(G.boss) });
@@ -1737,15 +2043,31 @@ function drawScene() {
   // 6. Articulated Armored Squad + Hero Commander
   drawSquad();
 
-  // 7. Sparks & Floating Popups
+  // 7. Shockwave Rings, Magnet Coins, Sparks & Floating Popups
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
+  for (const rg of G.rings) {
+    const a = Math.max(0, rg.t / rg.maxT);
+    ctx.globalAlpha = a * 0.85;
+    ctx.strokeStyle = rg.color;
+    ctx.lineWidth = 3.5 * a + 1;
+    ctx.beginPath(); ctx.ellipse(rg.x, rg.y, rg.r, rg.r * 0.45, 0, 0, Math.PI * 2); ctx.stroke();
+  }
   for (const pt of G.particles) {
     ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
     ctx.fillStyle = pt.color;
     ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
+
+  // Spinning Gold Coins arcing toward squad
+  for (const c of G.coins) {
+    const spin = Math.abs(Math.cos(G.t * 16 + c.x));
+    ctx.fillStyle = '#ffe36e';
+    ctx.strokeStyle = '#b45309';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.ellipse(c.x, c.y, Math.max(2, 5.5 * spin), 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
 
   for (const pp of G.popups) {
     const a = Math.min(1, (pp.life / pp.maxLife) * 1.4);
@@ -1848,12 +2170,63 @@ function drawGate(g) {
   ctx.fillStyle = '#ffffff';
   ctx.fillText(lbl, (pL.x + pR.x) * 0.5, yTop + h * 0.46);
 
-  if (g.shootable && !isGood && pL.scale > 0.42) {
+  if (g.lockHp > 0 && g.maxLockHp > 0) {
+    // Gleaming Armored Shield Lock Bar across gate!
+    const pct = Math.max(0, g.lockHp / g.maxLockHp);
+    const barW = w * 0.78;
+    const barX = (pL.x + pR.x - barW) * 0.5;
+    const barY = yTop + h * 0.74;
+    ctx.fillStyle = 'rgba(10, 6, 24, 0.88)';
+    ctx.fillRect(barX, barY, barW, Math.max(6, 9 * pL.scale));
+    ctx.fillStyle = '#ffe36e';
+    ctx.fillRect(barX, barY, barW * pct, Math.max(6, 9 * pL.scale));
+    ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 1.2;
+    ctx.strokeRect(barX, barY, barW, Math.max(6, 9 * pL.scale));
+    ctx.font = `800 ${Math.max(8, Math.round(9.5 * pL.scale))}px "Chakra Petch", sans-serif`;
+    ctx.fillStyle = '#ffe36e';
+    ctx.strokeText('🔒 BREAK LOCK', (pL.x + pR.x) * 0.5, yTop + h * 0.2);
+    ctx.fillText('🔒 BREAK LOCK', (pL.x + pR.x) * 0.5, yTop + h * 0.2);
+  } else if (g.shootable && g.maxVal && g.val >= g.maxVal && pL.scale > 0.42) {
+    ctx.font = `800 ${Math.max(8, Math.round(9.5 * pL.scale))}px "Chakra Petch", sans-serif`;
+    ctx.fillStyle = '#ffe36e';
+    ctx.strokeText('★ MAXED', (pL.x + pR.x) * 0.5, yTop + h * 0.82);
+    ctx.fillText('★ MAXED', (pL.x + pR.x) * 0.5, yTop + h * 0.82);
+  } else if (g.shootable && !isGood && pL.scale > 0.42) {
     ctx.font = `800 ${Math.max(8, Math.round(10 * pL.scale))}px "Chakra Petch", sans-serif`;
     ctx.fillStyle = '#ffe36e';
     ctx.strokeText('▲ SHOOT TO FLIP', (pL.x + pR.x) * 0.5, yTop + h * 0.82);
     ctx.fillText('▲ SHOOT TO FLIP', (pL.x + pR.x) * 0.5, yTop + h * 0.82);
   }
+  ctx.restore();
+}
+
+function drawSaw(sw) {
+  const pt = proj(sw.x, sw.z);
+  const r = 24 * pt.scale;
+  // Track rail glow + shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.52)';
+  ctx.beginPath(); ctx.ellipse(pt.x, pt.y + 2, r * 1.25, r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.translate(pt.x, pt.y - r * 0.55);
+  ctx.rotate(G.t * 14);
+  // Jagged spinning steel sawblade teeth
+  const teeth = 10;
+  ctx.fillStyle = '#cbd5e1';
+  ctx.strokeStyle = '#ff2957';
+  ctx.lineWidth = Math.max(1.2, 2.2 * pt.scale);
+  ctx.beginPath();
+  for (let i = 0; i < teeth * 2; i++) {
+    const a = (i / (teeth * 2)) * Math.PI * 2;
+    const rad = i % 2 === 0 ? r * 1.15 : r * 0.72;
+    if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+  }
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // Glowing red danger hub
+  ctx.fillStyle = '#ff2957';
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.36, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffe36e';
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.14, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
 
@@ -1902,8 +2275,8 @@ function drawEnemy(en) {
   ctx.beginPath(); ctx.ellipse(pt.x, pt.y + 1, 12 * sc, 4.2 * sc, 0, 0, Math.PI * 2); ctx.fill();
 
   const bodyCol = en.hitFlash > 0 ? '#ffffff' : en.slowT > 0 ? '#38e8ff'
-    : en.kind === 'goblin' ? '#c8143c' : en.kind === 'shield' ? '#5b21b6' : '#d9480f';
-  const hiCol = en.hitFlash > 0 ? '#ffffff' : en.kind === 'goblin' ? '#ff6b8b' : en.kind === 'shield' ? '#a78bfa' : '#ffba3b';
+    : en.kind === 'goblin' ? '#c8143c' : en.kind === 'mortar' ? '#9333ea' : en.kind === 'shield' ? '#4338ca' : '#d9480f';
+  const hiCol = en.hitFlash > 0 ? '#ffffff' : en.kind === 'goblin' ? '#ff6b8b' : en.kind === 'mortar' ? '#e879f9' : en.kind === 'shield' ? '#818cf8' : '#ffba3b';
 
   // Articulated running boots
   ctx.fillStyle = '#120d1c';
@@ -1941,6 +2314,12 @@ function drawEnemy(en) {
     ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.5 * sc;
     ctx.beginPath(); ctx.roundRect(pt.x - 15 * sc, y - 22 * sc, 8.5 * sc, 19 * sc, 2 * sc); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#a78bfa'; ctx.fillRect(pt.x - 12 * sc, y - 16 * sc, 2.5 * sc, 7 * sc);
+  } else if (en.kind === 'mortar') {
+    // Glowing violet mortar staff / plasma orb launcher
+    ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 2.4 * sc;
+    ctx.beginPath(); ctx.moveTo(pt.x + 10 * sc, y - 4 * sc); ctx.lineTo(pt.x + 12 * sc, y - 28 * sc); ctx.stroke();
+    ctx.fillStyle = '#f0abfc';
+    ctx.beginPath(); ctx.arc(pt.x + 12 * sc, y - 30 * sc, 4.2 * sc, 0, Math.PI * 2); ctx.fill();
   } else if (en.kind === 'brute') {
     // Pulsing explosive molten core on chest
     const glow = 0.65 + 0.35 * Math.sin(G.t * 14 + en.phase);
@@ -1964,16 +2343,18 @@ function drawEnemy(en) {
 function drawBoss(b) {
   const pt = proj(b.x, b.z);
   const sc = pt.scale * 2.55;
-  const bob = Math.sin(b.phase * 1.4) * 5 * pt.scale;
-  const y = pt.y - bob;
+  const dropY = b.introT > 0 ? Math.pow(b.introT / 0.95, 2) * 280 : 0;
+  const bob = b.introT > 0 ? 0 : Math.sin(b.phase * 1.4) * 5 * pt.scale;
+  const y = pt.y - bob - dropY;
+  const bossAcc = b.enraged ? '#ff2957' : G.biome.accent;
 
   // Massive radiant boss aura + ground shadow
-  const ag = ctx.createRadialGradient(pt.x, pt.y - 26 * sc, 5, pt.x, pt.y - 26 * sc, 54 * sc);
-  ag.addColorStop(0, G.biome.accent + '88');
+  const ag = ctx.createRadialGradient(pt.x, y - 26 * sc, 5, pt.x, y - 26 * sc, (b.enraged ? 66 : 54) * sc);
+  ag.addColorStop(0, bossAcc + (b.enraged ? 'cc' : '88'));
   ag.addColorStop(0.5, '#ff1e4233');
   ag.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = ag;
-  ctx.beginPath(); ctx.arc(pt.x, pt.y - 26 * sc, 54 * sc, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(pt.x, y - 26 * sc, (b.enraged ? 66 : 54) * sc, 0, Math.PI * 2); ctx.fill();
 
   ctx.fillStyle = 'rgba(0,0,0,0.6)';
   ctx.beginPath(); ctx.ellipse(pt.x, pt.y + 2, 32 * sc, 10 * sc, 0, 0, Math.PI * 2); ctx.fill();
@@ -2114,6 +2495,21 @@ function drawSquad() {
   // Hero Commander Vanguard at the front!
   const hp = proj(cx, 0.045);
   drawSoldier(hp.x, hp.y, hp.scale * 1.05, hero.color, hero.trim, 0, true);
+
+  // Translucent Cyan Aegis Energy Shield Dome when Aegis charges active!
+  if (G.mode === 'play' && G.aegis > 0) {
+    ctx.save();
+    const domeR = (28 + Math.min(26, Math.sqrt(armyCount) * 4.5)) * hp.scale;
+    const dg = ctx.createRadialGradient(hp.x, hp.y - 10, domeR * 0.25, hp.x, hp.y - 10, domeR);
+    dg.addColorStop(0, 'rgba(56, 246, 255, 0.03)');
+    dg.addColorStop(0.8, 'rgba(56, 246, 255, 0.22)');
+    dg.addColorStop(1, 'rgba(56, 246, 255, 0.65)');
+    ctx.fillStyle = dg;
+    ctx.strokeStyle = '#38f6ff';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(hp.x, hp.y - 10, domeR, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
 
   // Floating Squad Count Pill
   const pillY = hp.y - 48 * hp.scale;
