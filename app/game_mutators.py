@@ -153,10 +153,24 @@ GAMES_META: dict[str, dict[str, Any]] = {
             "Shadow Tournament: Shadow surge & +30% battle coins",
         ],
     },
+    "siege": {
+        "key": "siege",
+        "name": "Gate Siege",
+        "icon": "⚔️",
+        "accent": "#ff5a2b",
+        "path": "/siege",
+        "tagline": "Bridge army starting boost, weapon fire rate, enemy & boss HP, gold loot & realm override.",
+        "examples": [
+            "Hyper Bullet Storm: +35% fire rate & +25% starting army",
+            "Frostspire Raid: force Frostspire biome with +35% Siege Gold",
+            "Nightmare Boss Rush: +35% enemy HP and +40% Siege Gold",
+        ],
+    },
 }
 
 ALLOWED_WEATHERS = {"", "sunny", "rain", "bloodmoon", "festival"}
 ALLOWED_ELEMENTS = {"", "fire", "water", "nature", "electric", "shadow", "metal"}
+ALLOWED_BIOMES = {"", "crimson", "frost", "sunforge", "void", "dragon"}
 HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 # Per-game tunable knob specs: (kind, default, label, is_econ)
@@ -194,6 +208,13 @@ KNOB_SPECS: dict[str, dict[str, tuple[str, Any, str, bool]]] = {
         "battleCoinMult": ("mult", 1.0, "Battle Coins", True),
         "careDecayMult": ("mult", 1.0, "Care Decay", False),
         "sleepRegenMult": ("mult", 1.0, "Sleep Regen", False),
+    },
+    "siege": {
+        "fireRateMult": ("mult", 1.0, "Fire Rate", False),
+        "armyBonusMult": ("mult", 1.0, "Start Squad", False),
+        "enemyHpMult": ("mult", 1.0, "Enemy HP", False),
+        "goldMult": ("mult", 1.0, "Siege Gold", True),
+        "forcedBiome": ("choice", "", "Realm Override", False),
     },
 }
 
@@ -409,6 +430,8 @@ def _sanitize_deltas(game: str, raw_deltas: Any) -> dict[str, Any]:
                 clean[k] = s
             elif k == "boostElement" and s in ALLOWED_ELEMENTS and s:
                 clean[k] = s
+            elif k == "forcedBiome" and s in ALLOWED_BIOMES and s:
+                clean[k] = s
             elif k == "arenaTint" and HEX_COLOR_RE.match(str(val or "").strip()):
                 clean[k] = str(val).strip()
     return clean
@@ -426,6 +449,8 @@ def _knob_schema_text(game: str) -> str:
             lines.append('- "forcedWeather": "" | "sunny" | "rain" | "bloodmoon" | "festival"')
         elif k == "boostElement":
             lines.append('- "boostElement": "" | "fire" | "water" | "nature" | "electric" | "shadow" | "metal"')
+        elif k == "forcedBiome":
+            lines.append('- "forcedBiome": "" | "crimson" | "frost" | "sunforge" | "void" | "dragon"')
         elif k == "arenaTint":
             lines.append('- "arenaTint": "#rrggbb" subtle arena glow tint (optional)')
     return "\n".join(lines)
@@ -619,6 +644,34 @@ def _builtin_game_interpret(
         if not deltas:
             deltas = {"battleXpMult": _safe_delta("battleXpMult", 1.22), "battleCoinMult": _safe_delta("battleCoinMult", 1.20)}
             title = "TAMAGOTCHI OVERDRIVE"
+
+    elif game == "siege":
+        for bm in ("crimson", "frost", "sunforge", "void", "dragon"):
+            if bm in low or (bm == "frost" and any(w in low for w in ("ice", "snow", "winter"))):
+                deltas["forcedBiome"] = bm
+                title = f"{bm.upper()} BRIDGE RAID"
+                break
+        if any(w in low for w in ("bullet", "storm", "rapid", "fire", "overdrive", "turbo", "fast")):
+            deltas["fireRateMult"] = _safe_delta("fireRateMult", 1.30)
+            if title == "NIGHT TWIST":
+                title = "HYPER BULLET STORM"
+        if any(w in low for w in ("army", "squad", "legion", "horde", "troops", "reinforce")):
+            deltas["armyBonusMult"] = _safe_delta("armyBonusMult", 1.30)
+            if title == "NIGHT TWIST":
+                title = "LEGION REINFORCEMENTS"
+        if any(w in low for w in ("boss", "hard", "nightmare", "armor", "tank", "brutal")):
+            deltas["enemyHpMult"] = _safe_delta("enemyHpMult", 1.30)
+            deltas["goldMult"] = _safe_delta("goldMult", 1.35)
+            title = "NIGHTMARE BOSS SIEGE"
+        if any(w in low for w in ("gold", "loot", "rich", "treasure", "chest")):
+            deltas["goldMult"] = _safe_delta("goldMult", 1.35)
+            if title == "NIGHT TWIST":
+                title = "WAR CHEST BONANZA"
+        if extreme_val is not None:
+            deltas["fireRateMult"] = extreme_val
+        if not deltas:
+            deltas = {"fireRateMult": _safe_delta("fireRateMult", 1.22), "armyBonusMult": _safe_delta("armyBonusMult", 1.20)}
+            title = "BRIDGE OVERDRIVE"
 
     summary = f"{title}: {p[:90]}"
     return {

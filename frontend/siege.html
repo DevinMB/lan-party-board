@@ -1,0 +1,2150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Gate Siege · OMACON LAN</title>
+<link rel="stylesheet" href="/assets/fonts.css">
+<link rel="stylesheet" href="/assets/shared.css?v=11">
+<style>
+.siege-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+  gap: 16px;
+  align-items: start;
+}
+.stage-card {
+  padding: 0;
+  overflow: hidden;
+  position: relative;
+  border-color: rgba(255, 138, 60, .55);
+}
+.canvas-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 12.5;
+  max-height: 72vh;
+  min-height: 460px;
+  background: #090412;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.canvas-box canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Fullscreen-like focus mode when actively running on mobile or desktop */
+body.in-run .lan-nav,
+body.in-run .mob-nav { display: none !important; }
+body.in-run .wrap { max-width: 760px; padding: 8px; }
+body.in-run #nr-banner { display: none !important; }
+body.in-run .siege-shell { grid-template-columns: 1fr; }
+body.in-run .command-deck { display: none; }
+body.in-run .stage-card { border-radius: 12px; }
+body.in-run .canvas-box {
+  height: calc(100dvh - 16px);
+  max-height: 920px;
+  aspect-ratio: auto;
+}
+
+/* Floating Battle HUD */
+.hud-top {
+  position: absolute; top: 10px; left: 10px; right: 10px;
+  display: flex; align-items: flex-start; gap: 8px;
+  pointer-events: none; z-index: 6;
+}
+.hud-pill {
+  background: rgba(8, 5, 20, .76);
+  border: 1px solid rgba(255, 255, 255, .2);
+  backdrop-filter: blur(8px);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.hud-pill b { font-size: 15px; color: #fff; font-variant-numeric: tabular-nums; }
+.hud-pill .k { font-size: 9.5px; letter-spacing: .14em; color: var(--muted); text-transform: uppercase; display: block; }
+.hud-prog-wrap {
+  flex: 1; min-width: 110px;
+  background: rgba(8, 5, 20, .76);
+  border: 1px solid rgba(255, 255, 255, .2);
+  backdrop-filter: blur(8px);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.hud-prog-head {
+  display: flex; justify-content: space-between; font-size: 10.5px;
+  font-weight: 700; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px;
+}
+.hud-bar { height: 7px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
+.hud-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #25e8ff, #ffe36e, #ff3b5c); transition: width .12s linear; }
+.hud-retreat {
+  pointer-events: auto;
+  width: 36px; height: 36px; border-radius: 8px;
+  border: 1px solid rgba(255,255,255,.25);
+  background: rgba(8, 5, 20, .78); color: #fff; font-weight: 700; cursor: pointer;
+}
+
+.boss-bar-hud {
+  position: absolute; top: 62px; left: 50%; transform: translateX(-50%);
+  width: min(360px, calc(100% - 28px));
+  background: rgba(20, 4, 12, .86);
+  border: 1.5px solid #ff3b5c;
+  box-shadow: 0 0 24px rgba(255, 45, 90, .4);
+  border-radius: 9px; padding: 7px 11px;
+  z-index: 6; pointer-events: none;
+}
+.boss-bar-hud[hidden] { display: none; }
+.boss-bar-title { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 800; letter-spacing: .1em; color: #ff8aa4; margin-bottom: 4px; }
+.boss-hp-track { height: 10px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; }
+.boss-hp-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ff1e42, #ff882e, #ffe36e); transition: width .08s linear; }
+
+/* Weapon & Ult Bottom Controls */
+.hud-bottom {
+  position: absolute; left: 12px; right: 12px; bottom: 14px;
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 10px;
+  pointer-events: none; z-index: 6;
+}
+.weapon-chip {
+  background: rgba(8, 5, 20, .78);
+  border: 1px solid rgba(37, 232, 255, .45);
+  border-radius: 8px; padding: 6px 10px; font-size: 11.5px;
+  backdrop-filter: blur(8px);
+}
+.weapon-chip b { color: var(--accent2); display: block; font-size: 12.5px; }
+.ult-btn {
+  pointer-events: auto;
+  width: 78px; height: 78px; border-radius: 50%;
+  border: 2.5px solid rgba(255, 227, 110, .45);
+  background: radial-gradient(circle at 35% 30%, rgba(255, 227, 110, .22), rgba(14, 6, 28, .92));
+  color: #fff; font-weight: 800; font-size: 11px; letter-spacing: .06em;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  cursor: pointer; transition: transform .12s, box-shadow .2s;
+  position: relative;
+}
+.ult-btn .u-ico { font-size: 22px; line-height: 1; }
+.ult-btn.ready {
+  border-color: #ffe36e;
+  background: radial-gradient(circle at 35% 30%, #ffe36e, #ff5a2b 75%);
+  color: #19071f;
+  box-shadow: 0 0 28px rgba(255, 190, 46, .8);
+  animation: ultPulse 1s ease-in-out infinite alternate;
+}
+.ult-btn:active { transform: scale(.93); }
+@keyframes ultPulse {
+  from { box-shadow: 0 0 16px rgba(255, 190, 46, .65); transform: scale(1); }
+  to { box-shadow: 0 0 34px rgba(255, 90, 43, .95); transform: scale(1.06); }
+}
+
+/* Pre-Run Deploy Overlay inside Canvas */
+.deploy-ov {
+  position: absolute; inset: 0; z-index: 8;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: 16px;
+  background: linear-gradient(180deg, rgba(7,3,18,.68) 0%, rgba(7,3,18,.12) 45%, rgba(7,3,18,.88) 100%);
+}
+.deploy-ov[hidden] { display: none; }
+.stage-selector {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: rgba(8, 5, 22, .78); border: 1px solid rgba(255, 227, 110, .4);
+  backdrop-filter: blur(8px); border-radius: 10px; padding: 10px 12px;
+}
+.stage-title-box { text-align: center; flex: 1; }
+.stage-title-box .st-num { font-family: var(--head-font); font-size: 16px; color: #ffe36e; letter-spacing: .08em; }
+.stage-title-box .st-bio { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.deploy-cta {
+  width: 100%; height: 54px; font-size: 17px; letter-spacing: .12em;
+  box-shadow: 0 8px 30px rgba(255, 120, 45, .45);
+}
+
+/* End-of-Run Result Overlay */
+.result-ov {
+  position: absolute; inset: 0; z-index: 12;
+  display: flex; align-items: center; justify-content: center; padding: 18px;
+  background: rgba(5, 2, 14, .82); backdrop-filter: blur(8px);
+}
+.result-ov[hidden] { display: none; }
+.result-box {
+  width: 100%; max-width: 380px;
+  background: var(--panel); border: 2px solid var(--accent2);
+  border-radius: 12px; padding: 20px; text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .7);
+}
+.result-box h2 { margin: 0 0 4px; font-size: 22px; justify-content: center; }
+.res-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0;
+}
+.res-stat {
+  padding: 9px; border-radius: 8px;
+  background: rgba(255, 255, 255, .05); border: 1px solid var(--border);
+}
+.res-stat .k { font-size: 10px; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; }
+.res-stat .v { font-size: 18px; font-weight: 800; color: #fff; margin-top: 2px; }
+
+/* Command Deck (Armory / Heroes / Leaderboard) */
+.deck-tabs {
+  display: flex; gap: 4px; padding: 4px; margin-bottom: 12px;
+  background: rgba(5, 2, 14, .65); border: 1px solid var(--border); border-radius: 8px;
+}
+.deck-tab {
+  flex: 1; padding: 8px 6px; border-radius: 6px; border: 1px solid transparent;
+  background: transparent; color: var(--muted); font-weight: 700; font-size: 12px; cursor: pointer;
+}
+.deck-tab.on { background: rgba(37, 232, 255, .18); color: #fff; border-color: rgba(37, 232, 255, .5); }
+
+.stat-strip {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 14px;
+}
+.st-chip {
+  padding: 8px 6px; border-radius: 7px; text-align: center;
+  background: rgba(255, 255, 255, .04); border: 1px solid var(--border);
+}
+.st-chip .k { font-size: 10px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+.st-chip .v { font-size: 15px; font-weight: 800; color: var(--accent2); margin-top: 2px; }
+
+.up-row, .hero-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px; margin-bottom: 8px; border-radius: 8px;
+  background: rgba(255, 255, 255, .035); border: 1px solid var(--border);
+}
+.hero-row.equipped {
+  border-color: var(--accent2);
+  background: linear-gradient(135deg, rgba(255, 227, 110, .12), rgba(37, 232, 255, .08));
+}
+.hero-emblem {
+  width: 42px; height: 42px; border-radius: 9px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; border: 1.5px solid rgba(255,255,255,.3);
+}
+.lb-row-sg {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 13px;
+}
+
+@media (max-width: 960px) {
+  .siege-shell { grid-template-columns: 1fr; }
+  .canvas-box { max-height: 68vh; min-height: 410px; }
+}
+@media (max-width: 520px) {
+  .stat-strip { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div id="auth-gate" class="card" hidden>
+    <h2>⚔️ Gate Siege — The Fake Ad, Made Real</h2>
+    <p class="muted">Sign in to lead your armored army down the 3D fortress causeway, blast math gates, recruit Hero Commanders, upgrade your Armory, and topple giant Stage Bosses for Wallboard Points!</p>
+    <button class="btn hot" onclick="LAN.openAuthModal('login')">🔑 Sign In / Register</button>
+  </div>
+
+  <div id="siege-app" hidden>
+    <div id="nr-banner" class="nr-banner" hidden></div>
+
+    <div class="siege-shell">
+      <!-- Left: Glorious 3D-Perspective Bridge Canvas -->
+      <section class="card stage-card">
+        <div class="canvas-box" id="canvas-box">
+          <canvas id="cv"></canvas>
+
+          <!-- Live Run HUD -->
+          <div class="hud-top" id="hud-top" hidden>
+            <div class="hud-pill">
+              <span class="k">SCORE</span>
+              <b id="h-score">0</b>
+            </div>
+            <div class="hud-prog-wrap">
+              <div class="hud-prog-head">
+                <span id="h-stage-lbl" style="color:#ffe36e">STAGE 1</span>
+                <span id="h-wave-lbl" style="color:#25e8ff">WAVE 1/3</span>
+              </div>
+              <div class="hud-bar"><div class="hud-bar-fill" id="h-prog" style="width:0%"></div></div>
+            </div>
+            <div class="hud-pill">
+              <span class="k">KILLS</span>
+              <b id="h-kills">0</b>
+            </div>
+            <button type="button" class="hud-retreat" id="btn-retreat" title="Retreat to Citadel">✕</button>
+          </div>
+
+          <div class="boss-bar-hud" id="boss-hud" hidden>
+            <div class="boss-bar-title">
+              <span id="boss-name">☠️ IRON DREADNOUGHT</span>
+              <span id="boss-hp-txt">2,500 HP</span>
+            </div>
+            <div class="boss-hp-track"><div class="boss-hp-fill" id="boss-hp-fill" style="width:100%"></div></div>
+          </div>
+
+          <div class="hud-bottom" id="hud-bottom" hidden>
+            <div class="weapon-chip">
+              <span class="k" style="font-size:9.5px;color:var(--muted);letter-spacing:.12em">ARMAMENT</span>
+              <b id="h-weapon">Pulse Carbine</b>
+            </div>
+            <button type="button" class="ult-btn" id="btn-ult" title="Orbital Barrage (Spacebar)">
+              <span class="u-ico">⚡</span>
+              <span id="ult-pct">0%</span>
+            </button>
+          </div>
+
+          <!-- Pre-Run Deploy Overlay -->
+          <div class="deploy-ov" id="deploy-ov">
+            <div class="row" style="justify-content:space-between">
+              <span class="badge gold" id="ov-gold">💰 100 GOLD</span>
+              <span class="badge" id="ov-hero-badge">🛡️ VANGUARD KNIGHT</span>
+              <span class="badge green" id="ov-best">BEST: STAGE 0</span>
+            </div>
+
+            <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
+              <div class="stage-selector">
+                <button type="button" class="btn ghost sm" id="st-prev">◀</button>
+                <div class="stage-title-box">
+                  <div class="st-num" id="sel-stage-num">STAGE 1</div>
+                  <div class="st-bio" id="sel-stage-bio">Crimson Citadel · Boss: IRON DREADNOUGHT</div>
+                </div>
+                <button type="button" class="btn ghost sm" id="st-next">▶</button>
+              </div>
+              <button type="button" class="btn gold deploy-cta" id="btn-deploy">⚔️ DEPLOY TO BRIDGE</button>
+              <div class="small" style="text-align:center;color:rgba(255,255,255,.78)">
+                <b>Mobile:</b> drag left/right anywhere · <b>Desktop:</b> mouse or A/D / Arrows · <b>Space:</b> ⚡ Orbital Ult
+              </div>
+            </div>
+          </div>
+
+          <!-- End-of-Run Summary Overlay -->
+          <div class="result-ov" id="result-ov" hidden>
+            <div class="result-box">
+              <h2 id="res-title">🏆 VICTORY!</h2>
+              <div class="small muted" id="res-sub">Stage 1 Boss Destroyed</div>
+              <div class="res-grid">
+                <div class="res-stat"><div class="k">SIEGE GOLD</div><div class="v" style="color:#ffe36e" id="res-gold">+0</div></div>
+                <div class="res-stat"><div class="k">WALLBOARD PTS</div><div class="v" style="color:#5ef29a" id="res-pts">+0</div></div>
+                <div class="res-stat"><div class="k">PEAK ARMY</div><div class="v" style="color:#25e8ff" id="res-army">0</div></div>
+                <div class="res-stat"><div class="k">SCORE</div><div class="v" id="res-score">0</div></div>
+              </div>
+              <div class="small muted" id="res-meta" style="margin-bottom:14px"></div>
+              <div class="row" style="justify-content:center">
+                <button type="button" class="btn gold" id="res-next" style="flex:1">▶ Next Stage</button>
+                <button type="button" class="btn ghost" id="res-lobby">⚒️ Armory</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Persistent Progression Command Deck -->
+      <div class="command-deck">
+        <section class="card">
+          <div class="row" style="margin-bottom:10px">
+            <h2 style="margin:0">🏰 War Citadel</h2>
+            <span class="spacer"></span>
+            <span class="badge gold">💰 <span id="d-gold">0</span> GOLD</span>
+          </div>
+
+          <div class="stat-strip">
+            <div class="st-chip"><div class="k">SQUAD</div><div class="v" id="st-squad">8</div></div>
+            <div class="st-chip"><div class="k">DMG</div><div class="v" id="st-dmg">10</div></div>
+            <div class="st-chip"><div class="k">FIRE/S</div><div class="v" id="st-rate">3.8</div></div>
+            <div class="st-chip"><div class="k">CRIT</div><div class="v" id="st-crit">8%</div></div>
+          </div>
+
+          <div class="deck-tabs" role="tablist">
+            <button type="button" class="deck-tab on" data-dtab="armory">⚒️ Armory</button>
+            <button type="button" class="deck-tab" data-dtab="heroes">🦸 Heroes</button>
+            <button type="button" class="deck-tab" data-dtab="ranks">🏆 Ranks</button>
+          </div>
+
+          <div id="dpane-armory"></div>
+          <div id="dpane-heroes" hidden></div>
+          <div id="dpane-ranks" hidden></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="/assets/icons.js?v=11"></script>
+<script src="/assets/sfx.js?v=11"></script>
+<script src="/assets/shared.js?v=11"></script>
+<script>
+"use strict";
+LAN.mountNav('/siege');
+
+const $ = id => document.getElementById(id);
+const cv = $('cv');
+const ctx = cv.getContext('2d');
+
+let S = null;          // server /api/siege/state
+let selectedStage = 1; // chosen stage to deploy
+let deckTab = 'armory';
+
+/* ---------- Procedural Web Audio Battle SFX (respects global LANSfx mute) ---------- */
+const SiegeSfx = (() => {
+  let ac = null, lastShot = 0, lastHit = 0, lastFlip = 0;
+  function ctxAudio() {
+    if (window.LANSfx && LANSfx.isMuted()) return null;
+    try {
+      if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      return ac;
+    } catch (_) { return null; }
+  }
+  function beep(freq, dur, type, vol, slide) {
+    const c = ctxAudio(); if (!c) return;
+    const t0 = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(35, slide), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  return {
+    shoot(weapon) {
+      const n = performance.now();
+      if (n - lastShot < 72) return;
+      lastShot = n;
+      if (weapon === 'rail') beep(960, 0.06, 'sawtooth', 0.032, 320);
+      else if (weapon === 'pyro') beep(260, 0.08, 'triangle', 0.045, 90);
+      else if (weapon === 'scatter') beep(420, 0.045, 'square', 0.025, 160);
+      else beep(680, 0.042, 'triangle', 0.028, 280);
+    },
+    gateTick(val) {
+      const n = performance.now();
+      if (n - lastFlip < 45) return;
+      lastFlip = n;
+      const base = Math.min(1200, Math.max(240, 420 + val * 14));
+      beep(base, 0.045, 'sine', 0.045, base * 1.18);
+    },
+    gateGood() {
+      beep(523, 0.09, 'triangle', 0.08, 660);
+      setTimeout(() => beep(784, 0.14, 'sine', 0.085, 1046), 55);
+    },
+    gateBad() {
+      beep(210, 0.15, 'sawtooth', 0.075, 72);
+    },
+    gateFlip() {
+      beep(660, 0.07, 'triangle', 0.08, 880);
+      setTimeout(() => beep(990, 0.14, 'sine', 0.09, 1320), 50);
+    },
+    boom() {
+      const n = performance.now();
+      if (n - lastHit < 65) return;
+      lastHit = n;
+      beep(140, 0.18, 'sawtooth', 0.08, 38);
+      beep(85, 0.22, 'triangle', 0.07, 30);
+    },
+    ult() {
+      beep(220, 0.32, 'sawtooth', 0.08, 880);
+      setTimeout(() => beep(660, 0.42, 'sine', 0.09, 1320), 90);
+    },
+    victory() { if (window.LANSfx) LANSfx.play('fanfare'); },
+    defeat() { beep(240, 0.22, 'sawtooth', 0.08, 120); setTimeout(() => beep(150, 0.35, 'sawtooth', 0.08, 65), 180); },
+  };
+})();
+
+/* ---------- Deck Tabs & Server State ---------- */
+document.querySelectorAll('.deck-tab').forEach(btn => {
+  btn.onclick = () => {
+    deckTab = btn.dataset.dtab;
+    document.querySelectorAll('.deck-tab').forEach(b => b.classList.toggle('on', b === btn));
+    ['armory', 'heroes', 'ranks'].forEach(k => $('dpane-' + k).hidden = k !== deckTab);
+  };
+});
+
+async function loadState() {
+  if (!LAN.me) {
+    $('auth-gate').hidden = false;
+    $('siege-app').hidden = true;
+    return;
+  }
+  $('auth-gate').hidden = true;
+  $('siege-app').hidden = false;
+  requestAnimationFrame(resizeCanvas);
+  try {
+    const prevMax = S ? S.profile.nextStage : 0;
+    S = await LAN.api('/api/siege/state');
+    if (prevMax === 0 || selectedStage > S.profile.nextStage) {
+      selectedStage = S.profile.nextStage;
+    }
+    renderLobby();
+    requestAnimationFrame(resizeCanvas);
+  } catch (e) { LAN.toast(e.message, 'err'); }
+}
+
+function biomeFor(stage) {
+  if (!S || !S.biomes || !S.biomes.length) return DEFAULT_BIOME;
+  const forced = S.nightRules && S.nightRules.effective && S.nightRules.effective.forcedBiome;
+  if (forced) {
+    const m = S.biomes.find(b => b.key === forced);
+    if (m) return m;
+  }
+  return S.biomes[(Math.max(1, stage) - 1) % S.biomes.length];
+}
+
+const DEFAULT_BIOME = {
+  key: 'crimson', name: 'Crimson Citadel', bossName: 'IRON DREADNOUGHT',
+  accent: '#ff5a2b', skyTop: '#0e0412', skyMid: '#2b0a1a', skyLow: '#5c1622',
+  chasm: '#ff3b14', stoneA: '#261d2b', stoneB: '#1d1622', wall: '#38283e', particle: 'ember',
+};
+
+function renderLobby() {
+  if (!S) return;
+  const p = S.profile, st = S.stats, h = st.hero;
+  LAN.renderNightRuleBanner($('nr-banner'), S.nightRules, 'siege');
+
+  $('d-gold').textContent = LAN.fmt(p.gold);
+  $('ov-gold').textContent = `💰 ${LAN.fmt(p.gold)} GOLD`;
+  $('ov-hero-badge').textContent = `⚔️ ${h.name.toUpperCase()}`;
+  $('ov-best').textContent = `BEST: STAGE ${p.bestStage}`;
+  $('st-squad').textContent = st.startSquad;
+  $('st-dmg').textContent = Math.round(st.damage);
+  $('st-rate').textContent = st.fireRate.toFixed(1);
+  $('st-crit').textContent = Math.round(st.critChance * 100) + '%';
+
+  const bm = biomeFor(selectedStage);
+  $('sel-stage-num').textContent = `STAGE ${selectedStage}` + (selectedStage > p.bestStage ? ' · NEW' : ' · CLEARED');
+  $('sel-stage-bio').textContent = `${bm.name} · Boss: ${bm.bossName}`;
+  $('st-prev').disabled = selectedStage <= 1;
+  $('st-next').disabled = selectedStage >= p.nextStage;
+
+  // Armory Upgrades
+  $('dpane-armory').innerHTML = Object.values(S.upgrades).map(u => {
+    const maxed = u.nextCost === null;
+    const canAfford = !maxed && p.gold >= u.nextCost;
+    return `
+      <div class="up-row">
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;font-size:13.5px">${LAN.esc(u.name)} <span class="badge">LV ${u.level}/${u.maxLv}</span></div>
+          <div class="small muted" style="margin-top:2px">${LAN.esc(u.desc)}</div>
+        </div>
+        <button type="button" class="btn ${canAfford ? 'gold' : 'ghost'} sm" ${maxed ? 'disabled' : ''} onclick="buyUp('${LAN.esc(u.key)}')">
+          ${maxed ? 'MAXED' : `💰 ${LAN.fmt(u.nextCost)}`}
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  // Heroes
+  const heroIco = { vanguard: '🛡️', scatter: '🔫', railgun: '⚡', pyro: '🔥', archon: '👑' };
+  $('dpane-heroes').innerHTML = Object.values(S.heroes).map(hr => {
+    const owned = p.ownedHeroes.includes(hr.key);
+    const eq = p.hero === hr.key;
+    const canBuy = !owned && p.gold >= hr.cost;
+    return `
+      <div class="hero-row ${eq ? 'equipped' : ''}">
+        <div class="hero-emblem" style="background:linear-gradient(135deg,${hr.color}33,${hr.trim}22);border-color:${hr.color}">${heroIco[hr.key] || '⚔️'}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;font-size:13.5px;color:${eq ? '#ffe36e' : 'var(--text)'}">${LAN.esc(hr.name)}</div>
+          <div style="font-size:11px;color:${hr.color};font-weight:700">${LAN.esc(hr.title)}</div>
+          <div class="small muted" style="font-size:11.5px;margin-top:2px">${LAN.esc(hr.desc)}</div>
+        </div>
+        <button type="button" class="btn ${eq ? 'ghost' : owned ? 'hot' : canBuy ? 'gold' : 'ghost'} sm" ${eq ? 'disabled' : ''} onclick="pickHero('${LAN.esc(hr.key)}')">
+          ${eq ? 'ACTIVE' : owned ? 'EQUIP' : `💰 ${LAN.fmt(hr.cost)}`}
+        </button>
+      </div>
+    `;
+  }).join('');
+
+  // Leaderboard
+  $('dpane-ranks').innerHTML = (S.leaderboard || []).length ? S.leaderboard.map((r, i) => `
+    <div class="lb-row-sg">
+      <b style="width:22px;color:${i===0?'#ffe36e':'var(--muted)'}">${i === 0 ? '👑' : i + 1}</b>
+      <span class="emo">${LAN.esc(r.emoji)}</span>
+      <div style="flex:1;min-width:0">
+        <b>${LAN.esc(r.tag)}</b>
+        <div class="small muted" style="font-size:11px">Max Army ${r.maxArmy} · ${r.bossesSlain} Bosses</div>
+      </div>
+      <div style="text-align:right">
+        <span class="badge gold">STG ${r.bestStage}</span>
+        <div class="small muted" style="font-size:11px">${LAN.fmt(r.bestScore)} pts</div>
+      </div>
+    </div>
+  `).join('') : '<div class="small muted">Deploy to the bridge to claim the first Siege record!</div>';
+}
+
+window.buyUp = async key => {
+  try {
+    S = await LAN.api('/api/siege/upgrade', { key });
+    if (window.LANSfx) LANSfx.play('coin');
+    LAN.toast('Armory upgraded!', 'gold');
+    renderLobby();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+window.pickHero = async hero => {
+  try {
+    const res = await LAN.api('/api/siege/hero', { hero });
+    S = res;
+    if (window.LANSfx) LANSfx.play(res.purchased ? 'fanfare' : 'click');
+    LAN.toast(res.purchased ? `Recruited ${S.heroes[hero].name}!` : `Equipped ${S.heroes[hero].name}`, 'gold');
+    renderLobby();
+  } catch (e) { LAN.toast(e.message, 'err'); }
+};
+
+$('st-prev').onclick = () => { if (selectedStage > 1) { selectedStage--; renderLobby(); } };
+$('st-next').onclick = () => { if (S && selectedStage < S.profile.nextStage) { selectedStage++; renderLobby(); } };
+
+/* ============================================================================
+   GLORIOUS AAA 3D-PERSPECTIVE BRIDGE ENGINE (60fps High-DPI Canvas 2D)
+   ============================================================================ */
+
+let W = 500, H = 700, DPR = 1;
+function resizeCanvas() {
+  const box = $('canvas-box');
+  const r = box.getBoundingClientRect();
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(300, Math.floor(r.width));
+  H = Math.max(360, Math.floor(r.height));
+  cv.width = Math.floor(W * DPR);
+  cv.height = Math.floor(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resizeCanvas);
+if (window.ResizeObserver) {
+  new ResizeObserver(() => resizeCanvas()).observe($('canvas-box'));
+}
+resizeCanvas();
+
+// Perspective projection: xNorm in [-1.2 .. 1.2], zNorm in [-0.15 .. 1.05] (0 = squad, 1 = castle horizon)
+function proj(xNorm, zNorm) {
+  const horY = H * 0.23;
+  const botY = H * 0.87;
+  const zc = Math.max(-0.18, Math.min(1.08, zNorm));
+  // Perspective scale factor (larger near camera, smaller near horizon)
+  const depth = Math.pow(Math.max(0.02, 1 - zc * 0.86), 1.65);
+  const y = horY + (botY - horY) * depth;
+  const halfW = W * (0.115 + 0.375 * depth);
+  const x = W * 0.5 + xNorm * halfW;
+  const scale = 0.24 + 0.92 * depth;
+  return { x, y, scale, halfW, depth };
+}
+
+/* ---------- Game State ---------- */
+const G = {
+  mode: 'lobby', // 'lobby' | 'play' | 'over'
+  runId: null,
+  stage: 1,
+  biome: DEFAULT_BIOME,
+  stats: null,
+  t: 0,
+  runElapsed: 0,
+  scroll: 0,
+  // Player squad
+  px: 0,          // [-0.82 .. 0.82]
+  targetX: 0,
+  army: 8,
+  peakArmy: 8,
+  score: 0,
+  kills: 0,
+  gatesFlipped: 0,
+  bossKilled: false,
+  // Mid-run weapon boost from barrels
+  weaponName: 'Pulse Carbine',
+  bonusSpread: 0,
+  bonusDmgMult: 1.0,
+  bonusRateMult: 1.0,
+  bonusPierce: 0,
+  bonusSplash: 0,
+  cryoSlow: false,
+  fireCd: 0,
+  archonBeamCd: 4.5,
+  // Ultimate
+  ultCharge: 0,   // 0 .. 100
+  ultTimer: 0,    // >0 while active
+  // Wave timeline
+  progress: 0,    // 0 .. 1
+  waveIdx: 0,
+  spawnCursor: 0,
+  events: [],
+  boss: null,
+  // Entities
+  gates: [],      // {id, z, lane(-1|1), op('add'|'mul'), val, hits, hitFlash, hitThreshold, triggered, shootable}
+  barrels: [],    // {id, x, z, hp, maxHp, kind, label, color, hitFlash}
+  enemies: [],    // {id, x, z, hp, maxHp, kind, speed, r, hitFlash, slowT, phase}
+  bullets: [],    // {x, z, vx, vz, dmg, crit, pierce, splash, color, cryo, hitIds}
+  beams: [],      // {x, z0, z1, t, maxT, color, width}
+  particles: [],  // {x, y, vx, vy, r, life, maxLife, color, kind}
+  popups: [],     // {x, y, vy, text, color, scale, life, maxLife}
+  ambients: [],   // background embers / snow / stars
+  shake: 0,
+  hitStop: 0,
+  redFlash: 0,
+  goldFlash: 0,
+};
+
+function initAmbients() {
+  G.ambients = [];
+  for (let i = 0; i < 42; i++) {
+    G.ambients.push({
+      x: Math.random(), y: Math.random(),
+      s: 1 + Math.random() * 2.6,
+      sp: 0.08 + Math.random() * 0.25,
+      ph: Math.random() * 6.28,
+    });
+  }
+}
+initAmbients();
+
+function buildStageTimeline(stage) {
+  // Generates a super satisfying 48-58 second scripted + varied bridge assault ending in the Stage Boss!
+  const ev = [];
+  const hpScale = Math.pow(1.24, stage - 1) * (G.stats ? G.stats.enemyHpMult : 1.0);
+  const add = (at, type, data) => ev.push({ at, type, data });
+
+  // Wave 1: Immediate classic fake-ad opening math gate pair + scout wave!
+  add(0.4, 'gatePair', {
+    left: { op: 'add', val: 6 + stage * 2, shootable: true },
+    right: { op: 'mul', val: 2, shootable: false },
+  });
+  add(2.6, 'horde', { count: 9 + stage * 2, kind: 'goblin', hp: 22 * hpScale, spread: 0.72 });
+  add(5.4, 'gatePair', {
+    left: { op: 'add', val: -(6 + stage * 2), shootable: true, flipStep: 3 },
+    right: { op: 'add', val: 10 + stage * 2, shootable: true },
+  });
+  add(7.4, 'barrel', { x: -0.48, hp: 55 * hpScale, kind: 'spread', label: 'SPREAD +1', color: '#ff882e' });
+  add(8.2, 'horde', { count: 11 + stage * 2, kind: 'goblin', hp: 26 * hpScale, spread: 0.78 });
+
+  // Wave 2: Shootable red flip-gates + armored shieldbearers + explosive brute + weapon barrel!
+  add(12.2, 'gatePair', {
+    left: { op: 'add', val: -(10 + stage * 3), shootable: true, flipStep: 4 },
+    right: { op: 'add', val: -(4 + stage * 2), shootable: true, flipStep: 3 },
+  });
+  add(14.5, 'horde', { count: 6 + stage, kind: 'shield', hp: 62 * hpScale, spread: 0.72 });
+  add(15.6, 'horde', { count: 3, kind: 'brute', hp: 78 * hpScale, spread: 0.55 });
+  add(18.6, 'barrel', { x: 0.48, hp: 95 * hpScale, kind: 'rapid', label: 'OVERCLOCK', color: '#25e8ff' });
+  add(19.5, 'gatePair', {
+    left: { op: 'mul', val: 2, shootable: false },
+    right: { op: 'add', val: -(12 + stage * 3), shootable: true, flipStep: 5 },
+  });
+  add(22.2, 'horde', { count: 14 + stage * 3, kind: 'goblin', hp: 32 * hpScale, spread: 0.82 });
+
+  // Wave 3: High-stakes multiplier + Cryo/Plasma barrel + heavy vanguard before Boss!
+  add(26.5, 'gatePair', {
+    left: { op: 'add', val: 16 + stage * 3, shootable: true },
+    right: { op: 'div', val: 2, shootable: false },
+  });
+  add(28.5, 'barrel', { x: 0.0, hp: 145 * hpScale, kind: 'plasma', label: 'PLASMA DMG', color: '#ff2bd6' });
+  add(29.8, 'horde', { count: 8 + stage * 2, kind: 'shield', hp: 78 * hpScale, spread: 0.76 });
+  add(31.2, 'horde', { count: 4, kind: 'brute', hp: 95 * hpScale, spread: 0.65 });
+  add(35.0, 'gatePair', {
+    left: { op: 'add', val: -(14 + stage * 3), shootable: true, flipStep: 6 },
+    right: { op: 'mul', val: 2, shootable: false },
+  });
+  add(37.4, 'barrel', { x: -0.45, hp: 170 * hpScale, kind: 'cryo', label: 'CRYO ROUNDS', color: '#38e8ff' });
+  add(38.5, 'horde', { count: 14 + stage * 3, kind: 'goblin', hp: 38 * hpScale, spread: 0.82 });
+
+  // Finale: STAGE BOSS SIEGE!
+  add(43.2, 'boss', { hp: Math.round((1350 + stage * 780) * hpScale) });
+
+  // Randomly mirror left/right on 50% of gate pairs so players actually read & choose!
+  for (const item of ev) {
+    if (item.type === 'gatePair' && Math.random() < 0.5) {
+      const tmp = item.data.left;
+      item.data.left = item.data.right;
+      item.data.right = tmp;
+    }
+  }
+  return ev;
+}
+
+/* ---------- Start / End Run ---------- */
+async function startRun(stageNum) {
+  if (!LAN.me) return LAN.openAuthModal('login');
+  $('btn-deploy').disabled = true;
+  try {
+    const res = await LAN.api('/api/siege/start', { stage: stageNum });
+    G.runId = res.runId;
+    G.stage = res.stage;
+    G.biome = res.biome;
+    G.stats = res.stats;
+    G.mode = 'play';
+    G.runElapsed = 0;
+    G.px = 0; G.targetX = 0;
+    G.army = res.stats.startSquad;
+    G.peakArmy = G.army;
+    G.score = 0; G.kills = 0; G.gatesFlipped = 0; G.bossKilled = false;
+    G.weaponName = res.stats.hero.name;
+    G.bonusSpread = 0; G.bonusDmgMult = 1.0; G.bonusRateMult = 1.0;
+    G.bonusPierce = 0; G.bonusSplash = 0; G.cryoSlow = false;
+    G.fireCd = 0; G.archonBeamCd = 4.0;
+    G.ultCharge = 35; G.ultTimer = 0;
+    G.progress = 0; G.waveIdx = 1; G.spawnCursor = 0;
+    G.events = buildStageTimeline(res.stage);
+    G.boss = null;
+    G.gates = []; G.barrels = []; G.enemies = []; G.bullets = [];
+    G.beams = []; G.particles = []; G.popups = [];
+    G.shake = 0; G.hitStop = 0; G.redFlash = 0; G.goldFlash = 0;
+
+    document.body.classList.add('in-run');
+    resizeCanvas();
+    $('deploy-ov').hidden = true;
+    $('result-ov').hidden = true;
+    $('hud-top').hidden = false;
+    $('hud-bottom').hidden = false;
+    $('boss-hud').hidden = true;
+    $('h-stage-lbl').textContent = `STAGE ${G.stage} · ${G.biome.name.toUpperCase()}`;
+    $('h-weapon').textContent = G.weaponName;
+    if (window.LANSfx) LANSfx.play('ready');
+  } catch (e) {
+    LAN.toast(e.message, 'err');
+  } finally {
+    $('btn-deploy').disabled = false;
+  }
+}
+
+async function endRun(victory) {
+  if (G.mode !== 'play') return;
+  G.mode = 'over';
+  if (victory) SiegeSfx.victory(); else SiegeSfx.defeat();
+
+  $('hud-top').hidden = true;
+  $('hud-bottom').hidden = true;
+  $('boss-hud').hidden = true;
+
+  try {
+    const res = await LAN.api('/api/siege/finish', {
+      runId: G.runId,
+      stage: G.stage,
+      victory: !!victory,
+      score: Math.round(G.score),
+      peakArmy: Math.round(G.peakArmy),
+      kills: G.kills,
+      gatesFlipped: G.gatesFlipped,
+      bossKilled: G.bossKilled,
+      durationSecs: Number(G.runElapsed.toFixed(2)),
+    });
+    S = res;
+    const r = res.result;
+    $('res-title').textContent = victory ? (r.firstClear ? '👑 STAGE CONQUERED!' : '⚔️ VICTORY!') : '💀 SQUAD OVERRUN';
+    $('res-title').style.color = victory ? '#ffe36e' : '#ff5a7a';
+    $('res-sub').textContent = victory
+      ? `Stage ${r.stage} ${G.biome.bossName} shattered!`
+      : `Fell on Stage ${r.stage} · Upgrade your Armory & strike back!`;
+    $('res-gold').textContent = `+${LAN.fmt(r.goldEarned)}`;
+    $('res-pts').textContent = r.pointsEarned > 0 ? `+${r.pointsEarned} PTS` : '+0 (2m CD)';
+    $('res-army').textContent = LAN.fmt(r.peakArmy);
+    $('res-score').textContent = LAN.fmt(r.score);
+    $('res-meta').textContent = `${r.kills} enemies slain · ${r.gatesFlipped} red gates flipped`;
+    $('res-next').textContent = victory ? `▶ Stage ${r.stage + 1}` : `↻ Retry Stage ${r.stage}`;
+    selectedStage = victory ? Math.min(S.profile.nextStage, r.stage + 1) : r.stage;
+    $('result-ov').hidden = false;
+    await LAN.refreshMe();
+    renderLobby();
+  } catch (e) {
+    LAN.toast(e.message, 'err');
+    exitToLobby();
+  }
+}
+
+function exitToLobby() {
+  G.mode = 'lobby';
+  document.body.classList.remove('in-run');
+  resizeCanvas();
+  $('result-ov').hidden = true;
+  $('hud-top').hidden = true;
+  $('hud-bottom').hidden = true;
+  $('boss-hud').hidden = true;
+  $('deploy-ov').hidden = false;
+  renderLobby();
+}
+
+$('btn-deploy').onclick = () => startRun(selectedStage);
+$('btn-retreat').onclick = () => { if (G.mode === 'play') endRun(false); };
+$('res-next').onclick = () => startRun(selectedStage);
+$('res-lobby').onclick = exitToLobby;
+
+/* ---------- Controls: Smooth Mobile Touch + Desktop Mouse + Keyboard ---------- */
+const keys = { left: false, right: false };
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+  if (e.key === ' ' && G.mode === 'play') { e.preventDefault(); triggerUlt(); }
+  if (e.key === 'Escape' && G.mode === 'play') endRun(false);
+});
+window.addEventListener('keyup', e => {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+});
+
+let dragActive = false, dragStartClientX = 0, dragStartTargetX = 0;
+cv.addEventListener('pointerdown', e => {
+  if (G.mode !== 'play') return;
+  dragActive = true;
+  dragStartClientX = e.clientX;
+  dragStartTargetX = G.targetX;
+  try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+});
+cv.addEventListener('pointermove', e => {
+  if (G.mode !== 'play') return;
+  const r = cv.getBoundingClientRect();
+  if (dragActive) {
+    // 1:1 responsive relative drag (thumb stays clear of squad on phones!)
+    const dxNorm = ((e.clientX - dragStartClientX) / Math.max(160, r.width * 0.72)) * 1.9;
+    G.targetX = Math.max(-0.84, Math.min(0.84, dragStartTargetX + dxNorm));
+  } else if (e.pointerType === 'mouse') {
+    // Desktop smooth hover steering without needing to hold click!
+    const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+    G.targetX = Math.max(-0.84, Math.min(0.84, nx * 1.15));
+  }
+});
+cv.addEventListener('pointerup', () => { dragActive = false; });
+cv.addEventListener('pointercancel', () => { dragActive = false; });
+
+function triggerUlt() {
+  if (G.mode !== 'play' || G.ultCharge < 100 || G.ultTimer > 0) return;
+  G.ultCharge = 0;
+  G.ultTimer = 3.6;
+  G.shake = 16;
+  G.goldFlash = 0.7;
+  SiegeSfx.ult();
+  addPopup(W * 0.5, H * 0.44, '⚡ ORBITAL BARRAGE!', '#ffe36e', 1.45);
+  // Immediate orbital beams across 3 lanes!
+  for (const bx of [-0.55, 0, 0.55]) {
+    G.beams.push({ x: bx, z0: 0.05, z1: 0.98, t: 0.55, maxT: 0.55, color: '#ffe36e', width: 22 });
+  }
+  const nukeDmg = G.stats.damage * Math.max(8, Math.sqrt(G.army) * 3.5);
+  for (const en of G.enemies) damageEnemy(en, nukeDmg, true);
+  if (G.boss && G.boss.hp > 0) damageBoss(nukeDmg * 1.4, true);
+}
+$('btn-ult').onclick = triggerUlt;
+
+/* ---------- VFX & Popups ---------- */
+function spawnBurst(x, y, color, count = 12, speed = 150) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = speed * (0.35 + Math.random() * 0.9);
+    G.particles.push({
+      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 35,
+      r: 2 + Math.random() * 3.5, life: 0.35 + Math.random() * 0.35,
+      maxLife: 0.7, color, kind: 'spark',
+    });
+  }
+}
+function addPopup(x, y, text, color = '#fff', scale = 1.0) {
+  G.popups.push({ x, y, vy: -52, text, color, scale, life: 0.95, maxLife: 0.95 });
+  if (G.popups.length > 26) G.popups.shift();
+}
+
+/* ---------- Spawners ---------- */
+let eidSeq = 1;
+function spawnEvent(ev) {
+  if (ev.type === 'gatePair') {
+    for (const [lane, cfg] of [[-1, ev.data.left], [1, ev.data.right]]) {
+      G.gates.push({
+        id: eidSeq++, z: 1.0, lane,
+        op: cfg.op, val: cfg.val,
+        shootable: !!cfg.shootable,
+        flipStep: cfg.flipStep || 3,
+        hits: 0, hitFlash: 0, triggered: false,
+      });
+    }
+  } else if (ev.type === 'barrel') {
+    G.barrels.push({
+      id: eidSeq++, x: ev.data.x, z: 1.0,
+      hp: ev.data.hp, maxHp: ev.data.hp,
+      kind: ev.data.kind, label: ev.data.label, color: ev.data.color,
+      hitFlash: 0,
+    });
+  } else if (ev.type === 'horde') {
+    const { count, kind, hp, spread } = ev.data;
+    const spd = kind === 'goblin' ? 0.25 : kind === 'shield' ? 0.19 : 0.17;
+    const rad = kind === 'goblin' ? 0.085 : kind === 'shield' ? 0.11 : 0.13;
+    for (let i = 0; i < count; i++) {
+      const col = (i % 5) / 4 * 2 - 1;
+      const row = Math.floor(i / 5);
+      G.enemies.push({
+        id: eidSeq++,
+        x: Math.max(-0.85, Math.min(0.85, col * spread + (Math.random() - 0.5) * 0.18)),
+        z: 0.98 + row * 0.065 + Math.random() * 0.03,
+        hp, maxHp: hp, kind, speed: spd * (0.94 + Math.random() * 0.12),
+        r: rad, hitFlash: 0, slowT: 0, phase: Math.random() * 6.28,
+      });
+    }
+  } else if (ev.type === 'boss') {
+    G.boss = {
+      name: G.biome.bossName,
+      x: 0, z: 0.96,
+      hp: ev.data.hp, maxHp: ev.data.hp,
+      speed: 0.068,
+      hitFlash: 0,
+      slamCd: 3.4,
+      warnLane: 0, // -1 left, +1 right, 0 none
+      warnT: 0,
+      phase: 0,
+    };
+    $('boss-hud').hidden = false;
+    $('boss-name').textContent = `☠️ ${G.boss.name}`;
+    G.shake = 12;
+    addPopup(W * 0.5, H * 0.34, `☠️ ${G.boss.name} APPROACHES!`, '#ff5a7a', 1.35);
+    SiegeSfx.boom();
+  }
+}
+
+/* ---------- Combat Helpers ---------- */
+function damageEnemy(en, dmg, isCrit) {
+  if (en.hp <= 0) return;
+  en.hp -= dmg;
+  en.hitFlash = 0.1;
+  if (G.cryoSlow) en.slowT = 1.6;
+  if (en.hp <= 0) {
+    G.kills++;
+    G.score += en.kind === 'goblin' ? 25 : en.kind === 'shield' ? 55 : 90;
+    G.ultCharge = Math.min(100, G.ultCharge + (en.kind === 'goblin' ? 2.2 : 4.5));
+    const pt = proj(en.x, en.z);
+    spawnBurst(pt.x, pt.y, en.kind === 'brute' ? '#ff882e' : '#ff3b5c', en.kind === 'brute' ? 22 : 9, en.kind === 'brute' ? 220 : 120);
+    if (isCrit) addPopup(pt.x, pt.y - 10, `CRIT ${Math.round(dmg)}!`, '#ffe36e', 0.92);
+    // Bomb brute explodes and splashes nearby enemies!
+    if (en.kind === 'brute') {
+      G.shake = Math.max(G.shake, 9);
+      SiegeSfx.boom();
+      for (const other of G.enemies) {
+        if (other !== en && other.hp > 0 && Math.hypot(other.x - en.x, other.z - en.z) < 0.34) {
+          damageEnemy(other, dmg * 1.4, false);
+        }
+      }
+    }
+  }
+}
+
+function damageBoss(dmg, isCrit) {
+  const b = G.boss;
+  if (!b || b.hp <= 0) return;
+  b.hp = Math.max(0, b.hp - dmg);
+  b.hitFlash = 0.08;
+  G.score += Math.round(dmg * 0.35);
+  G.ultCharge = Math.min(100, G.ultCharge + 0.45);
+  if (isCrit && Math.random() < 0.32) {
+    const pt = proj(b.x + (Math.random() - 0.5) * 0.25, b.z);
+    addPopup(pt.x, pt.y - 40, `CRIT ${Math.round(dmg)}!`, '#ffe36e', 1.0);
+  }
+  if (b.hp <= 0) {
+    G.bossKilled = true;
+    G.score += 1200 + G.stage * 400 + G.army * 15;
+    G.shake = 22;
+    G.hitStop = 0.14;
+    G.goldFlash = 0.85;
+    const pt = proj(b.x, b.z);
+    spawnBurst(pt.x, pt.y, '#ffe36e', 45, 320);
+    spawnBurst(pt.x, pt.y, '#ff3b5c', 36, 260);
+    SiegeSfx.boom();
+    addPopup(pt.x, pt.y - 30, '💥 BOSS SHATTERED!', '#ffe36e', 1.55);
+    setTimeout(() => endRun(true), 680);
+  }
+}
+
+function fireVolley() {
+  const st = G.stats, h = st.hero;
+  const ultBoost = G.ultTimer > 0 ? 1.85 : 1.0;
+  // Visual projectile streams scale cleanly with army size while full DPS scales with sqrt+linear blend so huge armies feel monstrous without tanking FPS!
+  const streams = Math.min(7, 1 + Math.floor(Math.sqrt(G.army) * 0.65));
+  const totalSpread = h.spread + G.bonusSpread;
+  const powerScale = (1 + (G.army - 1) * 0.26) / streams;
+  const baseDmg = st.damage * G.bonusDmgMult * ultBoost * powerScale;
+  const pierce = h.pierce + G.bonusPierce + (G.ultTimer > 0 ? 1 : 0);
+  const splash = h.splash + G.bonusSplash;
+
+  SiegeSfx.shoot(h.weapon);
+  G.muzzleT = 0.07;
+  for (let s = 0; s < streams; s++) {
+    const off = streams === 1 ? 0 : ((s / (streams - 1)) * 2 - 1) * Math.min(0.32, 0.055 * Math.sqrt(G.army));
+    const bx = Math.max(-0.92, Math.min(0.92, G.px + off));
+    for (let k = 0; k < totalSpread; k++) {
+      const ang = totalSpread === 1 ? 0 : ((k / (totalSpread - 1)) - 0.5) * 0.28;
+      const isCrit = Math.random() < st.critChance;
+      G.bullets.push({
+        x: bx, z: 0.05,
+        vx: ang * 1.15, vz: h.weapon === 'rail' ? 2.55 : 1.95,
+        dmg: baseDmg * (isCrit ? st.critMult : 1.0),
+        crit: isCrit, pierce, splash,
+        color: G.ultTimer > 0 ? '#ffe36e' : G.cryoSlow ? '#38e8ff' : h.color,
+        cryo: G.cryoSlow,
+        hitIds: new Set(),
+      });
+    }
+  }
+}
+
+/* ---------- Main Simulation Step ---------- */
+function stepGame(dt) {
+  G.t += dt;
+  G.scroll += dt * (G.mode === 'play' ? 2.8 : 1.15);
+
+  // Ambient particles always animate (even in Lobby preview!)
+  for (const p of G.ambients) {
+    if (G.biome.particle === 'snow') {
+      p.y += dt * p.sp * 0.55;
+      p.x += Math.sin(G.t * 1.4 + p.ph) * dt * 0.04;
+      if (p.y > 1) { p.y = -0.02; p.x = Math.random(); }
+    } else if (G.biome.particle === 'ember') {
+      p.y -= dt * p.sp * 0.8;
+      p.x += Math.sin(G.t * 2.3 + p.ph) * dt * 0.05;
+      if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
+    } else {
+      p.x += Math.sin(G.t * 0.8 + p.ph) * dt * 0.02;
+      p.y -= dt * p.sp * 0.25;
+      if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
+    }
+  }
+
+  if (G.mode !== 'play') return;
+  if (G.hitStop > 0) { G.hitStop = Math.max(0, G.hitStop - dt); return; }
+
+  G.runElapsed += dt;
+  G.shake = Math.max(0, G.shake - dt * 28);
+  G.redFlash = Math.max(0, G.redFlash - dt * 2.5);
+  G.goldFlash = Math.max(0, G.goldFlash - dt * 2.0);
+  G.muzzleT = Math.max(0, (G.muzzleT || 0) - dt);
+  if (G.ultTimer > 0) G.ultTimer = Math.max(0, G.ultTimer - dt);
+
+  // Keyboard steering
+  const keySpeed = 1.75;
+  if (keys.left) G.targetX = Math.max(-0.84, G.targetX - keySpeed * dt);
+  if (keys.right) G.targetX = Math.min(0.84, G.targetX + keySpeed * dt);
+  G.px += (G.targetX - G.px) * Math.min(1, dt * 16);
+
+  // Spawn timeline events
+  while (G.spawnCursor < G.events.length && G.runElapsed >= G.events[G.spawnCursor].at) {
+    spawnEvent(G.events[G.spawnCursor]);
+    G.spawnCursor++;
+  }
+  G.progress = Math.min(1, G.runElapsed / 44.0);
+  G.waveIdx = G.boss ? 4 : G.runElapsed < 12 ? 1 : G.runElapsed < 26 ? 2 : 3;
+
+  // Firing loop
+  const rate = G.stats.fireRate * G.bonusRateMult * (G.ultTimer > 0 ? 1.85 : 1.0);
+  G.fireCd -= dt;
+  if (G.fireCd <= 0) {
+    G.fireCd = 1 / Math.max(1.5, rate);
+    fireVolley();
+  }
+
+  // Sovereign Archon automatic periodic Orbital Lance!
+  if (G.stats.hero.key === 'archon') {
+    G.archonBeamCd -= dt;
+    if (G.archonBeamCd <= 0 && (G.enemies.length || G.boss)) {
+      G.archonBeamCd = 4.2;
+      const tgtX = G.boss ? G.boss.x : G.enemies[0].x;
+      G.beams.push({ x: tgtX, z0: 0.08, z1: 0.96, t: 0.36, maxT: 0.36, color: '#ffe36e', width: 14 });
+      const lanceDmg = G.stats.damage * (5 + Math.sqrt(G.army) * 2.0);
+      for (const en of G.enemies) if (Math.abs(en.x - tgtX) < 0.24) damageEnemy(en, lanceDmg, true);
+      if (G.boss && Math.abs(G.boss.x - tgtX) < 0.38) damageBoss(lanceDmg * 1.1, true);
+      SiegeSfx.gateFlip();
+    }
+  }
+
+  // Advance Math Gates
+  const gateSpeed = 0.285;
+  for (const g of G.gates) {
+    g.z -= gateSpeed * dt;
+    if (g.hitFlash > 0) g.hitFlash = Math.max(0, g.hitFlash - dt * 5);
+    if (!g.triggered && g.z <= 0.055 && g.z >= -0.05) {
+      const inLane = (g.lane < 0 && G.px < 0.03) || (g.lane > 0 && G.px > -0.03);
+      if (inLane) {
+        g.triggered = true;
+        // Also deactivate twin gate in same wave so player can't clip both!
+        for (const other of G.gates) {
+          if (other !== g && Math.abs(other.z - g.z) < 0.06) other.triggered = true;
+        }
+        const before = G.army;
+        if (g.op === 'add') G.army = Math.round(G.army + g.val);
+        else if (g.op === 'mul') G.army = Math.round(G.army * g.val);
+        else if (g.op === 'div') G.army = Math.max(1, Math.floor(G.army / Math.max(2, g.val)));
+        G.army = Math.min(999, G.army);
+        G.peakArmy = Math.max(G.peakArmy, G.army);
+        const delta = G.army - before;
+        const pt = proj(G.px, 0.04);
+        if (delta >= 0) {
+          SiegeSfx.gateGood();
+          G.goldFlash = Math.max(G.goldFlash, 0.35);
+          G.ultCharge = Math.min(100, G.ultCharge + 14);
+          G.score += Math.max(40, delta * 12);
+          spawnBurst(pt.x, pt.y - 18, '#5ef29a', 18, 175);
+          addPopup(pt.x, pt.y - 34, g.op === 'mul' ? `×${g.val} SURGE (+${delta})!` : `+${delta} TROOPS!`, '#5ef29a', 1.2);
+        } else {
+          SiegeSfx.gateBad();
+          G.redFlash = 0.55;
+          G.shake = 10;
+          spawnBurst(pt.x, pt.y - 18, '#ff3b5c', 18, 175);
+          addPopup(pt.x, pt.y - 34, `${delta} TROOPS!`, '#ff5a7a', 1.15);
+        }
+        if (G.army <= 0) { G.army = 0; endRun(false); return; }
+      }
+    }
+  }
+  G.gates = G.gates.filter(g => g.z > -0.14 && !g.triggered);
+
+  // Advance Weapon Barrels
+  for (const b of G.barrels) {
+    b.z -= 0.255 * dt;
+    if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt * 6);
+  }
+  G.barrels = G.barrels.filter(b => b.z > -0.05 && b.hp > 0);
+
+  // Advance Enemies
+  for (const en of G.enemies) {
+    if (en.hp <= 0) continue;
+    if (en.hitFlash > 0) en.hitFlash = Math.max(0, en.hitFlash - dt * 6);
+    if (en.slowT > 0) en.slowT = Math.max(0, en.slowT - dt);
+    const sp = en.speed * (en.slowT > 0 ? 0.52 : 1.0);
+    en.z -= sp * dt;
+    // Slight homing pull toward player squad when close
+    if (en.z < 0.34) {
+      en.x += Math.sign(G.px - en.x) * dt * 0.28;
+    }
+    // Clash with player squad!
+    if (en.z <= 0.055) {
+      if (Math.abs(en.x - G.px) < 0.34 + Math.min(0.24, Math.sqrt(G.army) * 0.032)) {
+        const loss = G.ultTimer > 0 ? 0 : (en.kind === 'goblin' ? 1 : en.kind === 'shield' ? 2 : 3);
+        en.hp = 0;
+        if (loss > 0) {
+          G.army = Math.max(0, G.army - loss);
+          G.redFlash = Math.max(G.redFlash, 0.32);
+          G.shake = Math.max(G.shake, 5);
+          const pt = proj(en.x, 0.05);
+          spawnBurst(pt.x, pt.y, '#ff3b5c', 8, 120);
+          if (G.army <= 0) { endRun(false); return; }
+        }
+      } else if (en.z < -0.08) {
+        en.hp = 0;
+      }
+    }
+  }
+  G.enemies = G.enemies.filter(e => e.hp > 0);
+
+  // Advance Stage Boss
+  if (G.boss && G.boss.hp > 0) {
+    const b = G.boss;
+    b.phase += dt * 3;
+    if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt * 7);
+    b.z = Math.max(0.08, b.z - b.speed * dt);
+    b.x = Math.sin(b.phase * 0.45) * 0.24;
+
+    // Telegraphed Shockwave Slam on left or right half of the bridge (dodgeable!)
+    if (b.warnT > 0) {
+      b.warnT -= dt;
+      if (b.warnT <= 0) {
+        G.shake = 13;
+        SiegeSfx.boom();
+        G.beams.push({ x: b.warnLane * 0.48, z0: 0.0, z1: b.z, t: 0.35, maxT: 0.35, color: '#ff3b5c', width: 34 });
+        const hit = (b.warnLane < 0 && G.px < 0.06) || (b.warnLane > 0 && G.px > -0.06);
+        if (hit && G.ultTimer <= 0) {
+          const loss = Math.max(3, Math.round(G.army * 0.22));
+          G.army = Math.max(0, G.army - loss);
+          G.redFlash = 0.7;
+          const pt = proj(G.px, 0.04);
+          addPopup(pt.x, pt.y - 36, `SLAM -${loss}!`, '#ff5a7a', 1.25);
+          if (G.army <= 0) { endRun(false); return; }
+        }
+        b.warnLane = 0;
+      }
+    } else if (b.z < 0.82) {
+      b.slamCd -= dt;
+      if (b.slamCd <= 0) {
+        b.slamCd = 3.8;
+        b.warnLane = G.px < 0 ? -1 : 1;
+        b.warnT = 1.25;
+      }
+    }
+
+    // Boss reaches player line -> continuous heavy clash!
+    if (b.z <= 0.105 && G.ultTimer <= 0) {
+      b.clashAcc = (b.clashAcc || 0) + dt;
+      if (b.clashAcc >= 0.22) {
+        b.clashAcc = 0;
+        G.army = Math.max(0, G.army - Math.max(2, Math.round(G.army * 0.14)));
+        G.redFlash = 0.5;
+        G.shake = 9;
+        if (G.army <= 0) { endRun(false); return; }
+      }
+    }
+  }
+
+  // Advance Bullets & Collisions
+  const nextBullets = [];
+  for (const bl of G.bullets) {
+    bl.x += bl.vx * dt;
+    bl.z += bl.vz * dt;
+    if (bl.z > 1.04 || Math.abs(bl.x) > 1.2) continue;
+
+    let consumed = false;
+
+    // 1. Shootable Math Gates (flip red gates green!)
+    for (const g of G.gates) {
+      if (!g.shootable || g.triggered) continue;
+      if (Math.abs(bl.z - g.z) < 0.042 && ((g.lane < 0 && bl.x < -0.02) || (g.lane > 0 && bl.x > 0.02))) {
+        g.hitFlash = 0.12;
+        g.hits += 1;
+        const need = Math.max(2, g.flipStep);
+        if (g.hits >= need) {
+          g.hits = 0;
+          const wasNeg = g.val < 0;
+          g.val += 1;
+          SiegeSfx.gateTick(g.val);
+          if (wasNeg && g.val >= 0) {
+            G.gatesFlipped++;
+            G.score += 120;
+            SiegeSfx.gateFlip();
+            const pt = proj(g.lane * 0.48, g.z);
+            spawnBurst(pt.x, pt.y - 20, '#5ef29a', 18, 160);
+            addPopup(pt.x, pt.y - 44, '✨ GATE FLIPPED!', '#5ef29a', 1.15);
+          }
+        }
+        consumed = true;
+        break;
+      }
+    }
+    if (consumed) continue;
+
+    // 2. Weapon Supply Barrels
+    for (const bar of G.barrels) {
+      if (bar.hp <= 0) continue;
+      if (Math.abs(bl.z - bar.z) < 0.055 && Math.abs(bl.x - bar.x) < 0.16) {
+        bar.hp -= bl.dmg;
+        bar.hitFlash = 0.12;
+        if (bar.hp <= 0) {
+          G.score += 200;
+          G.shake = Math.max(G.shake, 8);
+          SiegeSfx.gateFlip();
+          const pt = proj(bar.x, bar.z);
+          spawnBurst(pt.x, pt.y, bar.color, 24, 210);
+          if (bar.kind === 'spread') { G.bonusSpread = Math.min(3, G.bonusSpread + 1); G.weaponName = 'Tri-Spread Surge'; }
+          else if (bar.kind === 'rapid') { G.bonusRateMult = Math.min(2.0, G.bonusRateMult * 1.25); G.weaponName = 'Overclocked Volley'; }
+          else if (bar.kind === 'plasma') { G.bonusDmgMult = Math.min(2.4, G.bonusDmgMult * 1.32); G.bonusSplash = Math.max(G.bonusSplash, 0.14); G.weaponName = 'Plasma Barrage'; }
+          else if (bar.kind === 'cryo') { G.cryoSlow = true; G.bonusPierce = Math.min(3, G.bonusPierce + 1); G.weaponName = 'Cryo Rail-Rounds'; }
+          $('h-weapon').textContent = G.weaponName;
+          addPopup(pt.x, pt.y - 26, `⚡ ${bar.label}!`, bar.color, 1.25);
+        }
+        consumed = true;
+        break;
+      }
+    }
+    if (consumed) continue;
+
+    // 3. Boss hit
+    if (G.boss && G.boss.hp > 0 && Math.abs(bl.z - G.boss.z) < 0.085 && Math.abs(bl.x - G.boss.x) < 0.34) {
+      damageBoss(bl.dmg, bl.crit);
+      const pt = proj(bl.x, bl.z);
+      spawnBurst(pt.x, pt.y - 14, bl.color, 3, 90);
+      consumed = true;
+      continue;
+    }
+
+    // 4. Enemy hits (with Pierce + AoE Splash!)
+    for (const en of G.enemies) {
+      if (en.hp <= 0 || bl.hitIds.has(en.id)) continue;
+      if (Math.abs(bl.z - en.z) < 0.05 && Math.abs(bl.x - en.x) < en.r + 0.06) {
+        bl.hitIds.add(en.id);
+        damageEnemy(en, bl.dmg, bl.crit);
+        if (bl.splash > 0) {
+          for (const oth of G.enemies) {
+            if (oth !== en && oth.hp > 0 && Math.hypot(oth.x - en.x, oth.z - en.z) < bl.splash) {
+              damageEnemy(oth, bl.dmg * 0.55, false);
+            }
+          }
+        }
+        if (bl.pierce > 0) {
+          bl.pierce--;
+        } else {
+          consumed = true;
+          break;
+        }
+      }
+    }
+    if (!consumed) nextBullets.push(bl);
+  }
+  G.bullets = nextBullets;
+
+  // Beams, Particles & Popups
+  for (const bm of G.beams) bm.t -= dt;
+  G.beams = G.beams.filter(bm => bm.t > 0);
+  for (const pt of G.particles) {
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 260 * dt; pt.life -= dt;
+  }
+  G.particles = G.particles.filter(p => p.life > 0);
+  for (const pp of G.popups) { pp.y += pp.vy * dt; pp.life -= dt; }
+  G.popups = G.popups.filter(p => p.life > 0);
+
+  // Sync HUD
+  $('h-score').textContent = LAN.fmt(G.score);
+  $('h-kills').textContent = G.kills;
+  $('h-prog').style.width = Math.round(G.progress * 100) + '%';
+  $('h-wave-lbl').textContent = G.boss ? '☠️ BOSS SIEGE' : `WAVE ${G.waveIdx}/3`;
+  const ub = $('btn-ult');
+  ub.classList.toggle('ready', G.ultCharge >= 100);
+  $('ult-pct').textContent = G.ultTimer > 0 ? 'ACTIVE' : G.ultCharge >= 100 ? 'READY!' : Math.floor(G.ultCharge) + '%';
+  if (G.boss) {
+    $('boss-hp-fill').style.width = Math.max(0, (G.boss.hp / G.boss.maxHp) * 100) + '%';
+    $('boss-hp-txt').textContent = `${LAN.fmt(G.boss.hp)} HP`;
+  }
+}
+
+/* ============================================================================
+   GLORIOUS AAA 3D-PERSPECTIVE RENDERER (60fps High-DPI Procedural Shaders)
+   ============================================================================ */
+function drawScene() {
+  const bm = G.mode === 'play' ? G.biome : biomeFor(selectedStage);
+  ctx.save();
+  if (G.shake > 0.2) {
+    ctx.translate((Math.random() - 0.5) * G.shake, (Math.random() - 0.5) * G.shake);
+  }
+
+  // 1. Multi-stop Atmospheric Skybox + Starfield / Aurora + Volumetric God-Rays
+  const horY = H * 0.24;
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, horY + H * 0.16);
+  skyGrad.addColorStop(0, bm.skyTop);
+  skyGrad.addColorStop(0.52, bm.skyMid);
+  skyGrad.addColorStop(1, bm.skyLow);
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle volumetric aurora / energy clouds in upper sky
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 3; i++) {
+    const cx = W * (0.2 + i * 0.3) + Math.sin(G.t * 0.35 + i * 1.9) * 32;
+    const cy = horY * (0.35 + (i % 2) * 0.28);
+    const cg = ctx.createRadialGradient(cx, cy, 4, cx, cy, W * 0.36);
+    cg.addColorStop(0, bm.accent + '28');
+    cg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.ellipse(cx, cy, W * 0.38, horY * 0.45, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // Dramatic sun/moon orb + radiating god-rays behind the horizon citadel
+  const orbX = W * 0.5, orbY = horY - 26;
+  const orbG = ctx.createRadialGradient(orbX, orbY, 4, orbX, orbY, W * 0.46);
+  orbG.addColorStop(0, '#ffffffcc');
+  orbG.addColorStop(0.16, bm.accent + 'dd');
+  orbG.addColorStop(0.45, bm.accent + '33');
+  orbG.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = orbG;
+  ctx.fillRect(0, 0, W, horY + H * 0.25);
+
+  // Diagonal volumetric light shafts streaming down
+  for (let r = -2; r <= 2; r++) {
+    const spread = r * W * 0.16 + Math.sin(G.t * 0.4 + r) * 14;
+    const rg = ctx.createLinearGradient(orbX, orbY, orbX + spread * 1.8, horY + H * 0.26);
+    rg.addColorStop(0, bm.accent + '22');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = rg;
+    ctx.beginPath();
+    ctx.moveTo(orbX - 10, orbY); ctx.lineTo(orbX + 10, orbY);
+    ctx.lineTo(orbX + spread * 1.9 + 46, horY + H * 0.26);
+    ctx.lineTo(orbX + spread * 1.9 - 46, horY + H * 0.26);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Layered Parallax Mountain Ridges (back + foreground)
+  ctx.fillStyle = bm.skyMid;
+  ctx.beginPath();
+  ctx.moveTo(0, horY + 14);
+  ctx.lineTo(W * 0.11, horY - 72); ctx.lineTo(W * 0.24, horY - 28);
+  ctx.lineTo(W * 0.37, horY - 94); ctx.lineTo(W * 0.50, horY - 42);
+  ctx.lineTo(W * 0.64, horY - 98); ctx.lineTo(W * 0.78, horY - 26);
+  ctx.lineTo(W * 0.90, horY - 76); ctx.lineTo(W, horY + 14);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = bm.skyTop;
+  ctx.beginPath();
+  ctx.moveTo(0, horY + 14);
+  ctx.lineTo(W * 0.06, horY - 44); ctx.lineTo(W * 0.18, horY - 12);
+  ctx.lineTo(W * 0.29, horY - 58); ctx.lineTo(W * 0.42, horY - 16);
+  ctx.lineTo(W * 0.58, horY - 16); ctx.lineTo(W * 0.71, horY - 56);
+  ctx.lineTo(W * 0.84, horY - 14); ctx.lineTo(W * 0.94, horY - 48);
+  ctx.lineTo(W, horY + 14);
+  ctx.closePath();
+  ctx.fill();
+
+  // Abyss Chasm with Shimmering Lava / Frozen Fjord / Void Energy River
+  const chasmG = ctx.createLinearGradient(0, horY, 0, H);
+  chasmG.addColorStop(0, bm.skyLow);
+  chasmG.addColorStop(0.45, bm.skyTop);
+  chasmG.addColorStop(1, bm.chasm + '88');
+  ctx.fillStyle = chasmG;
+  ctx.fillRect(0, horY, W, H - horY);
+
+  // Shimmering chasm energy currents along left & right gorges
+  ctx.save();
+  ctx.globalAlpha = 0.24;
+  ctx.strokeStyle = bm.chasm;
+  ctx.lineWidth = 2;
+  for (let c = 0; c < 6; c++) {
+    const cy = horY + ((c / 6 + (G.scroll * 0.06)) % 1) * (H - horY);
+    ctx.beginPath();
+    ctx.moveTo(0, cy);
+    ctx.quadraticCurveTo(W * 0.14, cy + Math.sin(G.t * 2 + c) * 8, W * 0.28, cy);
+    ctx.moveTo(W * 0.72, cy);
+    ctx.quadraticCurveTo(W * 0.86, cy - Math.sin(G.t * 2 + c) * 8, W, cy);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 2. Perspective Stone Causeway Deck & Cast Shadow
+  const farL = proj(-1.05, 1.0), farR = proj(1.05, 1.0);
+  const nearL = proj(-1.05, -0.14), nearR = proj(1.05, -0.14);
+
+  // Under-bridge stone drop shadow into the chasm
+  ctx.fillStyle = 'rgba(0,0,0,0.52)';
+  ctx.beginPath();
+  ctx.moveTo(farL.x - 10, farL.y + 8); ctx.lineTo(farR.x + 10, farR.y + 8);
+  ctx.lineTo(nearR.x + 30, nearR.y + 24); ctx.lineTo(nearL.x - 30, nearL.y + 24);
+  ctx.closePath();
+  ctx.fill();
+
+  // Main deck gradient (brighter near camera, misted near horizon)
+  const deckGrad = ctx.createLinearGradient(0, farL.y, 0, nearL.y);
+  deckGrad.addColorStop(0, bm.skyLow);
+  deckGrad.addColorStop(0.25, bm.stoneB);
+  deckGrad.addColorStop(1, bm.stoneA);
+  ctx.fillStyle = deckGrad;
+  ctx.beginPath();
+  ctx.moveTo(farL.x, farL.y); ctx.lineTo(farR.x, farR.y);
+  ctx.lineTo(nearR.x, nearR.y); ctx.lineTo(nearL.x, nearL.y);
+  ctx.closePath();
+  ctx.fill();
+
+  // Scrolling Perspective Masonry Flagstones + Side Trim + Center Runes + Braziers
+  const bands = 14;
+  const off = G.scroll % 1;
+  const bandBase = Math.floor(G.scroll);
+  for (let i = 0; i < bands; i++) {
+    const z1 = 1 - ((i + off) / bands) * 1.14;
+    const z0 = 1 - ((i + 1 + off) / bands) * 1.14;
+    if (z1 < -0.14 || z0 > 1.02) continue;
+    const idx = i + bandBase;
+    const p1L = proj(-1.02, z1), p1R = proj(1.02, z1);
+    const p0L = proj(-1.02, z0), p0R = proj(1.02, z0);
+
+    // Alternating stone tile shade
+    if (idx % 2 === 0) {
+      ctx.fillStyle = 'rgba(255,255,255,0.032)';
+      ctx.beginPath();
+      ctx.moveTo(p1L.x, p1L.y); ctx.lineTo(p1R.x, p1R.y);
+      ctx.lineTo(p0R.x, p0R.y); ctx.lineTo(p0L.x, p0L.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Crisp beveled mortar line + subtle top highlight
+    ctx.strokeStyle = 'rgba(0,0,0,0.42)';
+    ctx.lineWidth = Math.max(1, p0L.scale * 2.2);
+    ctx.beginPath(); ctx.moveTo(p0L.x, p0L.y); ctx.lineTo(p0R.x, p0R.y); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = Math.max(0.7, p0L.scale * 1.0);
+    ctx.beginPath(); ctx.moveTo(p0L.x, p0L.y + 1.5); ctx.lineTo(p0R.x, p0R.y + 1.5); ctx.stroke();
+
+    // Vertical masonry brick seams (staggered per row!)
+    const cols = idx % 2 === 0 ? [-0.52, 0, 0.52] : [-0.72, -0.25, 0.25, 0.72];
+    ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+    ctx.lineWidth = Math.max(0.8, p0L.scale * 1.4);
+    for (const cx of cols) {
+      const a = proj(cx, z1), b = proj(cx, z0);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+
+    // Glowing carved diamond rune along the center line!
+    if (idx % 2 === 0 && z0 > -0.05 && z0 < 0.92) {
+      const mid = proj(0, (z0 + z1) * 0.5);
+      const rs = 6 * mid.scale;
+      ctx.fillStyle = bm.accent + '66';
+      ctx.beginPath();
+      ctx.moveTo(mid.x, mid.y - rs * 0.65); ctx.lineTo(mid.x + rs, mid.y);
+      ctx.lineTo(mid.x, mid.y + rs * 0.65); ctx.lineTo(mid.x - rs, mid.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 3D Stone Battlement Merlons + Roaring Twin-Layer Torch Braziers!
+    if (idx % 3 === 0 && z0 > 0.0 && z0 < 0.94) {
+      for (const side of [-1.07, 1.07]) {
+        const bp = proj(side, z0);
+        const br = 9.5 * bp.scale;
+        // Dynamic warm torch light pool across bridge stone
+        const fg = ctx.createRadialGradient(bp.x, bp.y - br * 1.6, 1, bp.x, bp.y - br * 1.6, br * 6.0);
+        fg.addColorStop(0, 'rgba(255, 220, 110, 0.52)');
+        fg.addColorStop(0.35, bm.accent + '2c');
+        fg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.arc(bp.x, bp.y - br * 1.6, br * 6.0, 0, Math.PI * 2); ctx.fill();
+
+        // Stone turret pillar + iron brazier bowl
+        ctx.fillStyle = bm.wall;
+        ctx.fillRect(bp.x - br * 0.68, bp.y - br * 1.8, br * 1.36, br * 2.0);
+        ctx.fillStyle = 'rgba(255,255,255,0.2)';
+        ctx.fillRect(bp.x - br * 0.68, bp.y - br * 1.8, br * 0.35, br * 2.0);
+        ctx.fillStyle = '#181322';
+        ctx.beginPath();
+        ctx.moveTo(bp.x - br * 0.82, bp.y - br * 2.1);
+        ctx.lineTo(bp.x + br * 0.82, bp.y - br * 2.1);
+        ctx.lineTo(bp.x + br * 0.55, bp.y - br * 1.6);
+        ctx.lineTo(bp.x - br * 0.55, bp.y - br * 1.6);
+        ctx.closePath();
+        ctx.fill();
+
+        // Roaring outer + inner flame tongues
+        const f1 = Math.sin(G.t * 16 + idx * 1.7) * br * 0.28;
+        const f2 = Math.cos(G.t * 21 + idx * 2.3) * br * 0.2;
+        ctx.fillStyle = '#ff6a1a';
+        ctx.beginPath();
+        ctx.moveTo(bp.x - br * 0.62, bp.y - br * 2.05);
+        ctx.quadraticCurveTo(bp.x - br * 0.3, bp.y - br * 3.4, bp.x + f1, bp.y - br * 4.1);
+        ctx.quadraticCurveTo(bp.x + br * 0.3, bp.y - br * 3.3, bp.x + br * 0.62, bp.y - br * 2.05);
+        ctx.fill();
+        ctx.fillStyle = '#fff3a1';
+        ctx.beginPath();
+        ctx.moveTo(bp.x - br * 0.32, bp.y - br * 2.05);
+        ctx.lineTo(bp.x + f2, bp.y - br * 3.3);
+        ctx.lineTo(bp.x + br * 0.32, bp.y - br * 2.05);
+        ctx.fill();
+      }
+    }
+  }
+
+  // Glowing side kerb inlays + 3D Parapet Walls
+  for (const s of [-1, 1]) {
+    const oFar = proj(s * 1.15, 1.0), iFar = proj(s * 1.01, 1.0);
+    const oNear = proj(s * 1.15, -0.14), iNear = proj(s * 1.01, -0.14);
+    ctx.fillStyle = bm.wall;
+    ctx.beginPath();
+    ctx.moveTo(iFar.x, iFar.y - 7); ctx.lineTo(oFar.x, oFar.y - 7);
+    ctx.lineTo(oNear.x, oNear.y - 20); ctx.lineTo(iNear.x, iNear.y - 20);
+    ctx.closePath();
+    ctx.fill();
+    // Side vertical wall face
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.beginPath();
+    ctx.moveTo(iFar.x, iFar.y - 7); ctx.lineTo(iNear.x, iNear.y - 20);
+    ctx.lineTo(iNear.x, iNear.y); ctx.lineTo(iFar.x, iFar.y);
+    ctx.closePath();
+    ctx.fill();
+    // Specular rim highlight
+    ctx.strokeStyle = bm.accent + '66';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(iFar.x, iFar.y - 7); ctx.lineTo(iNear.x, iNear.y - 20); ctx.stroke();
+  }
+
+  // Boss Telegraph Danger Lane Warning!
+  if (G.boss && G.boss.warnT > 0 && G.boss.warnLane !== 0) {
+    const x0 = G.boss.warnLane < 0 ? -1.0 : 0.02;
+    const x1 = G.boss.warnLane < 0 ? -0.02 : 1.0;
+    const aL = proj(x0, G.boss.z), aR = proj(x1, G.boss.z);
+    const bL = proj(x0, -0.08), bR = proj(x1, -0.08);
+    const pulse = 0.24 + 0.24 * Math.abs(Math.sin(G.t * 18));
+    ctx.fillStyle = `rgba(255, 25, 65, ${pulse})`;
+    ctx.beginPath();
+    ctx.moveTo(aL.x, aL.y); ctx.lineTo(aR.x, aR.y);
+    ctx.lineTo(bR.x, bR.y); ctx.lineTo(bL.x, bL.y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#ff5a7a'; ctx.lineWidth = 2; ctx.stroke();
+  }
+
+  // Grand Gothic Fortress Citadel Keep at the Horizon!
+  const archL = proj(-1.05, 1.0), archR = proj(1.05, 1.0);
+  const archW = archR.x - archL.x;
+  const cxA = (archL.x + archR.x) * 0.5;
+  // Twin Keep Towers
+  for (const tx of [archL.x - 18, archR.x - 6]) {
+    ctx.fillStyle = bm.wall;
+    ctx.fillRect(tx, archL.y - 72, 24, 74);
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.fillRect(tx + 14, archL.y - 72, 10, 74);
+    // Spire roof
+    ctx.fillStyle = bm.skyTop;
+    ctx.beginPath();
+    ctx.moveTo(tx - 3, archL.y - 72); ctx.lineTo(tx + 12, archL.y - 102); ctx.lineTo(tx + 27, archL.y - 72);
+    ctx.closePath(); ctx.fill();
+    // Glowing arched window slit
+    ctx.fillStyle = bm.accent;
+    ctx.fillRect(tx + 9, archL.y - 54, 6, 16);
+  }
+  // Gatehouse lintel + battlements
+  ctx.fillStyle = bm.wall;
+  ctx.fillRect(archL.x - 14, archL.y - 56, archW + 28, 16);
+  for (let m = 0; m < 7; m++) {
+    const mx = archL.x - 10 + (m / 6) * (archW + 10);
+    ctx.fillRect(mx, archL.y - 64, 10, 9);
+  }
+  // Glowing citadel portal crest
+  ctx.fillStyle = bm.accent;
+  ctx.beginPath();
+  ctx.moveTo(cxA, archL.y - 54); ctx.lineTo(cxA + 8, archL.y - 47);
+  ctx.lineTo(cxA, archL.y - 40); ctx.lineTo(cxA - 8, archL.y - 47);
+  ctx.closePath(); ctx.fill();
+
+  // 3. Ambient Biome Particles
+  for (const p of G.ambients) {
+    ctx.fillStyle = bm.particle === 'snow' ? 'rgba(220,248,255,0.8)' : bm.particle === 'ember' ? '#ffae38' : bm.accent;
+    ctx.globalAlpha = 0.65;
+    ctx.beginPath(); ctx.arc(p.x * W, p.y * H, p.s, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // 4. Depth-Sorted 3D Entities (far -> near)
+  const renderList = [];
+  if (G.mode === 'lobby') {
+    renderList.push({ z: 0.60, fn: () => drawGate({ z: 0.60, lane: -1, op: 'mul', val: 2, hitFlash: 0, shootable: false }) });
+    renderList.push({ z: 0.60, fn: () => drawGate({ z: 0.60, lane: 1, op: 'add', val: -15, hitFlash: 0, shootable: true }) });
+  } else {
+    for (const g of G.gates) renderList.push({ z: g.z, fn: () => drawGate(g) });
+    for (const b of G.barrels) renderList.push({ z: b.z, fn: () => drawBarrel(b) });
+    for (const en of G.enemies) renderList.push({ z: en.z, fn: () => drawEnemy(en) });
+    if (G.boss && G.boss.hp > 0) renderList.push({ z: G.boss.z, fn: () => drawBoss(G.boss) });
+  }
+  renderList.sort((a, b) => b.z - a.z);
+  for (const item of renderList) item.fn();
+
+  // 5. Orbital / Rail Beams & Glowing Tracer Bolts (additive bloom)
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const bmObj of G.beams) {
+    const a = bmObj.t / bmObj.maxT;
+    const p0 = proj(bmObj.x, bmObj.z0), p1 = proj(bmObj.x, bmObj.z1);
+    ctx.strokeStyle = bmObj.color;
+    ctx.globalAlpha = a * 0.85;
+    ctx.lineWidth = bmObj.width * a;
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y - 44); ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = bmObj.width * 0.35 * a;
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y - 44); ctx.stroke();
+  }
+  for (const bl of G.bullets) {
+    const p1 = proj(bl.x, bl.z);
+    const p0 = proj(bl.x - bl.vx * 0.036, bl.z - bl.vz * 0.038);
+    // Outer halo
+    ctx.strokeStyle = bl.color;
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = (bl.crit ? 8.5 : 6.0) * p1.scale;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y - 16 * p0.scale); ctx.lineTo(p1.x, p1.y - 16 * p1.scale); ctx.stroke();
+    // Bright white-hot plasma core
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = (bl.crit ? 3.2 : 2.1) * p1.scale;
+    ctx.beginPath(); ctx.moveTo(p0.x, p0.y - 16 * p0.scale); ctx.lineTo(p1.x, p1.y - 16 * p1.scale); ctx.stroke();
+  }
+  ctx.restore();
+
+  // 6. Articulated Armored Squad + Hero Commander
+  drawSquad();
+
+  // 7. Sparks & Floating Popups
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const pt of G.particles) {
+    ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+
+  for (const pp of G.popups) {
+    const a = Math.min(1, (pp.life / pp.maxLife) * 1.4);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = `800 ${Math.round(16 * pp.scale)}px "Chakra Petch", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 4.5;
+    ctx.strokeStyle = 'rgba(5,2,14,0.9)';
+    ctx.strokeText(pp.text, pp.x, pp.y);
+    ctx.fillStyle = pp.color;
+    ctx.fillText(pp.text, pp.x, pp.y);
+    ctx.restore();
+  }
+
+  // 8. Cinematic Post-Processing (Impact Flashes + Vignette)
+  if (G.redFlash > 0) {
+    ctx.fillStyle = `rgba(255, 25, 65, ${G.redFlash * 0.36})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (G.goldFlash > 0) {
+    ctx.fillStyle = `rgba(255, 227, 110, ${G.goldFlash * 0.28})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  const vig = ctx.createRadialGradient(W * 0.5, H * 0.52, W * 0.3, W * 0.5, H * 0.52, W * 0.85);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, G.ultTimer > 0 ? 'rgba(255, 200, 45, 0.26)' : 'rgba(2, 0, 10, 0.42)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+function drawGate(g) {
+  const xL = g.lane < 0 ? -0.96 : 0.04;
+  const xR = g.lane < 0 ? -0.04 : 0.96;
+  const pL = proj(xL, g.z), pR = proj(xR, g.z);
+  const w = pR.x - pL.x;
+  const h = 76 * pL.scale;
+  const yTop = pL.y - h;
+  const isGood = (g.op === 'mul') || (g.op === 'add' && g.val >= 0);
+  const col = g.hitFlash > 0 ? '#ffffff' : isGood ? '#1ef59b' : '#ff2957';
+  const colDeep = isGood ? '#0a7a62' : '#8a0b28';
+
+  // Ground reflection pool beneath energy portal
+  ctx.fillStyle = isGood ? 'rgba(30,245,155,0.22)' : 'rgba(255,41,87,0.22)';
+  ctx.beginPath();
+  ctx.ellipse((pL.x + pR.x) * 0.5, pL.y + 4 * pL.scale, w * 0.52, 8 * pL.scale, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Holographic Glass Curtain with multi-stop energy depth
+  const grad = ctx.createLinearGradient(0, yTop, 0, pL.y);
+  grad.addColorStop(0, g.hitFlash > 0 ? 'rgba(255,255,255,0.68)' : isGood ? 'rgba(30,245,155,0.44)' : 'rgba(255,41,87,0.46)');
+  grad.addColorStop(0.55, isGood ? 'rgba(15,180,220,0.26)' : 'rgba(180,15,50,0.28)');
+  grad.addColorStop(1, isGood ? 'rgba(37,232,255,0.58)' : 'rgba(255,41,87,0.62)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(pL.x, yTop, w, h);
+
+  // Diagonal frosted-glass specular sheen
+  ctx.save();
+  ctx.beginPath(); ctx.rect(pL.x, yTop, w, h); ctx.clip();
+  ctx.fillStyle = 'rgba(255,255,255,0.13)';
+  ctx.beginPath();
+  ctx.moveTo(pL.x + w * 0.1, yTop); ctx.lineTo(pL.x + w * 0.34, yTop);
+  ctx.lineTo(pL.x + w * 0.14, pL.y); ctx.lineTo(pL.x - w * 0.1, pL.y);
+  ctx.closePath(); ctx.fill();
+  // Animated rising scan beam
+  const scanY = pL.y - ((G.t * 58 + g.lane * 24) % Math.max(8, h));
+  ctx.fillStyle = 'rgba(255,255,255,0.34)';
+  ctx.fillRect(pL.x, scanY, w, Math.max(1.5, 3.2 * pL.scale));
+  ctx.restore();
+
+  // 3D Steel Gateposts with Crystal Finials + Glowing Top Header
+  const pw = Math.max(3.5, 7.5 * pL.scale);
+  for (const gx of [pL.x, pR.x]) {
+    ctx.fillStyle = '#253147';
+    ctx.fillRect(gx - pw * 0.5, yTop - pw * 0.4, pw, h + pw * 0.4);
+    ctx.fillStyle = '#c8dff5';
+    ctx.fillRect(gx - pw * 0.5, yTop - pw * 0.4, pw * 0.38, h + pw * 0.4);
+    // Glowing diamond crystal atop each post
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(gx, yTop - pw * 2.1); ctx.lineTo(gx + pw * 0.72, yTop - pw * 0.9);
+    ctx.lineTo(gx, yTop + pw * 0.1); ctx.lineTo(gx - pw * 0.72, yTop - pw * 0.9);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = colDeep;
+  ctx.fillRect(pL.x - pw * 0.5, yTop - pw * 1.1, w + pw, pw * 1.2);
+  ctx.fillStyle = col;
+  ctx.fillRect(pL.x - pw * 0.4, yTop - pw * 0.95, w + pw * 0.8, pw * 0.55);
+
+  // Crisp Bold Chrome-Outlined Math Typography
+  const lbl = g.op === 'mul' ? `×${g.val}` : g.op === 'div' ? `÷${g.val}` : (g.val >= 0 ? `+${g.val}` : `${g.val}`);
+  ctx.save();
+  ctx.font = `800 ${Math.max(14, Math.round(32 * pL.scale))}px "Chakra Petch", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = Math.max(2.5, 5.5 * pL.scale);
+  ctx.strokeStyle = 'rgba(5,2,14,0.92)';
+  ctx.strokeText(lbl, (pL.x + pR.x) * 0.5, yTop + h * 0.46);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(lbl, (pL.x + pR.x) * 0.5, yTop + h * 0.46);
+
+  if (g.shootable && !isGood && pL.scale > 0.42) {
+    ctx.font = `800 ${Math.max(8, Math.round(10 * pL.scale))}px "Chakra Petch", sans-serif`;
+    ctx.fillStyle = '#ffe36e';
+    ctx.strokeText('▲ SHOOT TO FLIP', (pL.x + pR.x) * 0.5, yTop + h * 0.82);
+    ctx.fillText('▲ SHOOT TO FLIP', (pL.x + pR.x) * 0.5, yTop + h * 0.82);
+  }
+  ctx.restore();
+}
+
+function drawBarrel(b) {
+  const pt = proj(b.x, b.z);
+  const r = 24 * pt.scale;
+  ctx.fillStyle = 'rgba(0,0,0,0.48)';
+  ctx.beginPath(); ctx.ellipse(pt.x, pt.y + 2, r * 1.15, r * 0.36, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.translate(pt.x, pt.y - r * 0.95);
+  // Glowing outer energy aura
+  const bg = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.65);
+  bg.addColorStop(0, b.color + '88'); bg.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(0, 0, r * 1.65, 0, Math.PI * 2); ctx.fill();
+  // Armored cylindrical supply crate
+  ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : '#1b2236';
+  ctx.strokeStyle = b.color; ctx.lineWidth = Math.max(1.6, 2.4 * pt.scale);
+  ctx.beginPath(); ctx.roundRect(-r * 0.88, -r * 0.9, r * 1.76, r * 1.75, 6 * pt.scale); ctx.fill(); ctx.stroke();
+  // Diagonal glowing power stripe
+  ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : b.color;
+  ctx.fillRect(-r * 0.72, -r * 0.25, r * 1.44, r * 0.55);
+  // HP Bar + Label
+  const bw = r * 2.2;
+  ctx.fillStyle = 'rgba(5,2,14,0.88)';
+  ctx.fillRect(-bw * 0.5, -r - 13 * pt.scale, bw, 6.5 * pt.scale);
+  ctx.fillStyle = '#ffe36e';
+  ctx.fillRect(-bw * 0.5, -r - 13 * pt.scale, bw * Math.max(0, b.hp / b.maxHp), 6.5 * pt.scale);
+  ctx.font = `800 ${Math.max(9, Math.round(10.5 * pt.scale))}px "Chakra Petch", sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.strokeStyle = 'rgba(5,2,14,0.9)'; ctx.lineWidth = 3;
+  ctx.strokeText(b.label, 0, 3 * pt.scale);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(b.label, 0, 3 * pt.scale);
+  ctx.restore();
+}
+
+function drawEnemy(en) {
+  const pt = proj(en.x, en.z);
+  const sc = pt.scale * (en.kind === 'goblin' ? 1.05 : en.kind === 'shield' ? 1.32 : 1.54);
+  const stride = Math.sin(G.t * 13 + en.phase);
+  const bob = Math.abs(stride) * 4.2 * sc;
+  const y = pt.y - bob;
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.48)';
+  ctx.beginPath(); ctx.ellipse(pt.x, pt.y + 1, 12 * sc, 4.2 * sc, 0, 0, Math.PI * 2); ctx.fill();
+
+  const bodyCol = en.hitFlash > 0 ? '#ffffff' : en.slowT > 0 ? '#38e8ff'
+    : en.kind === 'goblin' ? '#c8143c' : en.kind === 'shield' ? '#5b21b6' : '#d9480f';
+  const hiCol = en.hitFlash > 0 ? '#ffffff' : en.kind === 'goblin' ? '#ff6b8b' : en.kind === 'shield' ? '#a78bfa' : '#ffba3b';
+
+  // Articulated running boots
+  ctx.fillStyle = '#120d1c';
+  ctx.fillRect(pt.x - 6 * sc, y - 5 * sc + stride * 2.5 * sc, 4.2 * sc, 6.5 * sc);
+  ctx.fillRect(pt.x + 2 * sc, y - 5 * sc - stride * 2.5 * sc, 4.2 * sc, 6.5 * sc);
+
+  // Armored Torso + Shoulder Pauldrons
+  ctx.fillStyle = bodyCol;
+  ctx.beginPath();
+  ctx.moveTo(pt.x - 10 * sc, y - 18 * sc); ctx.lineTo(pt.x + 10 * sc, y - 18 * sc);
+  ctx.lineTo(pt.x + 7.5 * sc, y - 4 * sc); ctx.lineTo(pt.x - 7.5 * sc, y - 4 * sc);
+  ctx.closePath(); ctx.fill();
+  // Chest specular armor plate
+  ctx.fillStyle = hiCol;
+  ctx.beginPath();
+  ctx.moveTo(pt.x - 6 * sc, y - 17 * sc); ctx.lineTo(pt.x + 6 * sc, y - 17 * sc);
+  ctx.lineTo(pt.x + 3 * sc, y - 10 * sc); ctx.lineTo(pt.x - 3 * sc, y - 10 * sc);
+  ctx.closePath(); ctx.fill();
+
+  // Horned Iron Helmet + Glowing Eyes
+  ctx.fillStyle = en.hitFlash > 0 ? '#ffffff' : '#261a33';
+  ctx.beginPath(); ctx.arc(pt.x, y - 23 * sc, 6.6 * sc, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = hiCol;
+  ctx.beginPath();
+  ctx.moveTo(pt.x - 5 * sc, y - 26 * sc); ctx.lineTo(pt.x - 10 * sc, y - 33 * sc); ctx.lineTo(pt.x - 2 * sc, y - 28 * sc);
+  ctx.moveTo(pt.x + 5 * sc, y - 26 * sc); ctx.lineTo(pt.x + 10 * sc, y - 33 * sc); ctx.lineTo(pt.x + 2 * sc, y - 28 * sc);
+  ctx.fill();
+  ctx.fillStyle = '#ffe36e';
+  ctx.fillRect(pt.x - 4 * sc, y - 24 * sc, 2.8 * sc, 2.2 * sc);
+  ctx.fillRect(pt.x + 1.2 * sc, y - 24 * sc, 2.8 * sc, 2.2 * sc);
+
+  // Class-specific weapons & gear
+  if (en.kind === 'shield') {
+    // Gleaming riveted tower shield
+    ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.5 * sc;
+    ctx.beginPath(); ctx.roundRect(pt.x - 15 * sc, y - 22 * sc, 8.5 * sc, 19 * sc, 2 * sc); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#a78bfa'; ctx.fillRect(pt.x - 12 * sc, y - 16 * sc, 2.5 * sc, 7 * sc);
+  } else if (en.kind === 'brute') {
+    // Pulsing explosive molten core on chest
+    const glow = 0.65 + 0.35 * Math.sin(G.t * 14 + en.phase);
+    ctx.fillStyle = `rgba(255, 227, 110, ${glow})`;
+    ctx.beginPath(); ctx.arc(pt.x, y - 13 * sc, 4.8 * sc, 0, Math.PI * 2); ctx.fill();
+  } else {
+    // Jagged raider blade
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2.2 * sc;
+    ctx.beginPath(); ctx.moveTo(pt.x + 9 * sc, y - 12 * sc); ctx.lineTo(pt.x + 15 * sc, y - 21 * sc); ctx.stroke();
+  }
+
+  if (en.hp < en.maxHp) {
+    const bw = 22 * sc;
+    ctx.fillStyle = 'rgba(0,0,0,0.8)';
+    ctx.fillRect(pt.x - bw * 0.5, y - 37 * sc, bw, 3.6 * sc);
+    ctx.fillStyle = '#ff3b5c';
+    ctx.fillRect(pt.x - bw * 0.5, y - 37 * sc, bw * Math.max(0, en.hp / en.maxHp), 3.6 * sc);
+  }
+}
+
+function drawBoss(b) {
+  const pt = proj(b.x, b.z);
+  const sc = pt.scale * 2.55;
+  const bob = Math.sin(b.phase * 1.4) * 5 * pt.scale;
+  const y = pt.y - bob;
+
+  // Massive radiant boss aura + ground shadow
+  const ag = ctx.createRadialGradient(pt.x, pt.y - 26 * sc, 5, pt.x, pt.y - 26 * sc, 54 * sc);
+  ag.addColorStop(0, G.biome.accent + '88');
+  ag.addColorStop(0.5, '#ff1e4233');
+  ag.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = ag;
+  ctx.beginPath(); ctx.arc(pt.x, pt.y - 26 * sc, 54 * sc, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = 'rgba(0,0,0,0.6)';
+  ctx.beginPath(); ctx.ellipse(pt.x, pt.y + 2, 32 * sc, 10 * sc, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Heavy Armored Legs
+  ctx.fillStyle = '#140c20';
+  ctx.fillRect(pt.x - 16 * sc, y - 12 * sc, 11 * sc, 14 * sc);
+  ctx.fillRect(pt.x + 5 * sc, y - 12 * sc, 11 * sc, 14 * sc);
+
+  // Colossal Faceted Dreadnought Torso + Spiked Pauldrons
+  ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : '#1b1128';
+  ctx.strokeStyle = G.biome.accent; ctx.lineWidth = 2.4 * pt.scale;
+  ctx.beginPath();
+  ctx.moveTo(pt.x, y - 46 * sc);
+  ctx.lineTo(pt.x + 30 * sc, y - 32 * sc);
+  ctx.lineTo(pt.x + 21 * sc, y - 8 * sc);
+  ctx.lineTo(pt.x - 21 * sc, y - 8 * sc);
+  ctx.lineTo(pt.x - 30 * sc, y - 32 * sc);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  // Armored Pauldrons & Horns
+  ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : G.biome.accent;
+  ctx.beginPath();
+  ctx.moveTo(pt.x - 18 * sc, y - 36 * sc); ctx.lineTo(pt.x - 34 * sc, y - 54 * sc); ctx.lineTo(pt.x - 8 * sc, y - 42 * sc);
+  ctx.moveTo(pt.x + 18 * sc, y - 36 * sc); ctx.lineTo(pt.x + 34 * sc, y - 54 * sc); ctx.lineTo(pt.x + 8 * sc, y - 42 * sc);
+  ctx.fill();
+
+  // Crowned Dread Helm
+  ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : '#2a183f';
+  ctx.beginPath(); ctx.arc(pt.x, y - 45 * sc, 11 * sc, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Glowing Ribcage Energy Core + Fiery Eyes
+  const coreP = 0.72 + 0.28 * Math.sin(G.t * 12);
+  ctx.fillStyle = `rgba(255, 227, 110, ${coreP})`;
+  ctx.beginPath();
+  ctx.moveTo(pt.x, y - 32 * sc); ctx.lineTo(pt.x + 9 * sc, y - 21 * sc);
+  ctx.lineTo(pt.x, y - 11 * sc); ctx.lineTo(pt.x - 9 * sc, y - 21 * sc);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ff2957';
+  ctx.fillRect(pt.x - 7 * sc, y - 47 * sc, 5 * sc, 3.2 * sc);
+  ctx.fillRect(pt.x + 2 * sc, y - 47 * sc, 5 * sc, 3.2 * sc);
+}
+
+function drawSoldier(x, y, sc, color, trim, phase, isHero) {
+  const stride = Math.sin(G.t * 14 + phase);
+  const bob = Math.abs(stride) * 3.8 * sc;
+  const sy = y - bob;
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.44)';
+  ctx.beginPath(); ctx.ellipse(x, y + 1, (isHero ? 14 : 9) * sc, (isHero ? 5 : 3.2) * sc, 0, 0, Math.PI * 2); ctx.fill();
+
+  if (isHero) {
+    // Rotating golden/cyan command aura ring
+    ctx.strokeStyle = G.ultTimer > 0 ? '#ffe36e' : trim;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(x, y + 1, 18 * sc, 6.5 * sc, 0, 0, Math.PI * 2); ctx.stroke();
+    // Fluttering Hero Cape behind armor!
+    const wave = Math.sin(G.t * 10) * 5 * sc;
+    ctx.fillStyle = trim + 'cc';
+    ctx.beginPath();
+    ctx.moveTo(x - 8 * sc, sy - 20 * sc); ctx.lineTo(x + 8 * sc, sy - 20 * sc);
+    ctx.lineTo(x + 12 * sc + wave, sy - 2 * sc); ctx.lineTo(x - 12 * sc + wave, sy - 2 * sc);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // Animated armored legs
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(x - 5.2 * sc, sy - 6 * sc + stride * 2.4 * sc, 3.8 * sc, 7 * sc);
+  ctx.fillRect(x + 1.4 * sc, sy - 6 * sc - stride * 2.4 * sc, 3.8 * sc, 7 * sc);
+
+  // Layered 3D Chestplate + Shoulder Pauldrons
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath();
+  ctx.moveTo(x - 9.5 * sc, sy - 19 * sc); ctx.lineTo(x + 9.5 * sc, sy - 19 * sc);
+  ctx.lineTo(x + 6.5 * sc, sy - 5 * sc); ctx.lineTo(x - 6.5 * sc, sy - 5 * sc);
+  ctx.closePath(); ctx.fill();
+
+  // Bright Faction Armor Chest & Pauldrons
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(x - 8.5 * sc, sy - 19 * sc); ctx.lineTo(x + 8.5 * sc, sy - 19 * sc);
+  ctx.lineTo(x + 4.5 * sc, sy - 9 * sc); ctx.lineTo(x - 4.5 * sc, sy - 9 * sc);
+  ctx.closePath(); ctx.fill();
+  // Specular highlight bevel
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.fillRect(x - 5 * sc, sy - 18 * sc, 4 * sc, 3.5 * sc);
+
+  // Tactical Armored Helmet + Glowing Visor
+  ctx.fillStyle = '#334155';
+  ctx.beginPath(); ctx.arc(x, sy - 24 * sc, 6.2 * sc, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(x, sy - 25 * sc, 5.2 * sc, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(x - 3.8 * sc, sy - 25.5 * sc, 7.6 * sc, 2.4 * sc);
+
+  // Raised Plasma Carbine Barrel
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(x + 6.5 * sc, sy - 23 * sc, 2.8 * sc, 10 * sc);
+  if (G.mode === 'play' && (G.muzzleT || 0) > 0 && (isHero || Math.sin(phase * 7) > 0.2)) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = '#ffe36e';
+    ctx.beginPath(); ctx.arc(x + 7.9 * sc, sy - 24.5 * sc, (isHero ? 7.5 : 4.8) * sc, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  if (isHero) {
+    // Golden Commander Crown Chevron
+    ctx.fillStyle = trim;
+    ctx.beginPath();
+    ctx.moveTo(x, sy - 36 * sc); ctx.lineTo(x + 5.5 * sc, sy - 29 * sc); ctx.lineTo(x - 5.5 * sc, sy - 29 * sc);
+    ctx.closePath(); ctx.fill();
+  }
+}
+
+function drawSquad() {
+  const hero = (G.stats && G.stats.hero) || (S && S.stats && S.stats.hero) || { color: '#25e8ff', trim: '#ffe36e' };
+  const armyCount = G.mode === 'play' ? G.army : ((S && S.stats && S.stats.startSquad) || 8);
+  const vis = Math.min(48, Math.max(1, armyCount));
+  const cx = G.mode === 'play' ? G.px : Math.sin(G.t * 0.9) * 0.24;
+
+  const troopers = [];
+  for (let i = 1; i < vis; i++) {
+    const ring = Math.sqrt(i) * 0.062;
+    const ang = i * 2.39996;
+    const tx = Math.max(-0.92, Math.min(0.92, cx + Math.cos(ang) * ring * 1.38));
+    const tz = 0.02 - Math.abs(Math.sin(ang)) * ring * 0.42 - (i * 0.0014);
+    troopers.push({ x: tx, z: tz, ph: i * 1.1 });
+  }
+  troopers.sort((a, b) => b.z - a.z);
+
+  for (const tr of troopers) {
+    const pt = proj(tr.x, tr.z);
+    drawSoldier(pt.x, pt.y, pt.scale * 0.72, hero.color, hero.trim, tr.ph, false);
+  }
+
+  // Hero Commander Vanguard at the front!
+  const hp = proj(cx, 0.045);
+  drawSoldier(hp.x, hp.y, hp.scale * 1.05, hero.color, hero.trim, 0, true);
+
+  // Floating Squad Count Pill
+  const pillY = hp.y - 48 * hp.scale;
+  const pillTxt = `⚔️ ${armyCount}`;
+  ctx.font = '800 14px "Chakra Petch", sans-serif';
+  const tw = Math.max(58, ctx.measureText(pillTxt).width + 20);
+  ctx.fillStyle = 'rgba(8, 5, 22, 0.9)';
+  ctx.strokeStyle = hero.trim;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.roundRect(hp.x - tw * 0.5, pillY - 12, tw, 24, 99);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(pillTxt, hp.x, pillY + 0.5);
+}
+
+/* ---------- 60fps Animation Loop ---------- */
+let lastTs = performance.now();
+function frame(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000);
+  lastTs = ts;
+  stepGame(dt);
+  drawScene();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+LAN.onAuth(() => loadState());
+LAN.refreshMe().then(loadState);
+</script>
+</body>
+</html>

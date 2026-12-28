@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Reshape the Night · OMACON LAN</title>
 <link rel="stylesheet" href="/assets/fonts.css">
-<link rel="stylesheet" href="/assets/shared.css?v=9">
-<script src="/assets/icons.js?v=9"></script>
-<script src="/assets/sfx.js?v=9"></script>
+<link rel="stylesheet" href="/assets/shared.css?v=11">
+<script src="/assets/icons.js?v=11"></script>
+<script src="/assets/sfx.js?v=11"></script>
 <style>
 /* Sleek Low-Poly Oracle Prism Header Banner */
 .studio-hero {
@@ -261,6 +261,7 @@
     <button type="button" class="target-pill" data-target="farm">🌾 Night Farm <span class="cnt" id="cnt-farm" hidden>0</span></button>
     <button type="button" class="target-pill" data-target="vampire">🧛 Vampire Wars <span class="cnt" id="cnt-vampire" hidden>0</span></button>
     <button type="button" class="target-pill" data-target="pets">🥚 Pet Battle <span class="cnt" id="cnt-pets" hidden>0</span></button>
+    <button type="button" class="target-pill" data-target="siege">⚔️ Gate Siege <span class="cnt" id="cnt-siege" hidden>0</span></button>
   </div>
 
   <div class="wb-grid">
@@ -460,7 +461,7 @@
   </div>
 </main>
 
-<script src="/assets/shared.js?v=9"></script>
+<script src="/assets/shared.js?v=11"></script>
 <script>
 LAN.mountNav('/studio');
 if (window.LANIcons && document.getElementById('studio-scene-bg')) {
@@ -471,7 +472,7 @@ const sfx = (n) => { if (window.LANSfx) LANSfx.play(n); };
 
 let studio = null;
 let wsSyncTimer = null;
-const VALID_TARGETS = ['tv', 'blob', 'td', 'farm', 'vampire', 'pets'];
+const VALID_TARGETS = ['tv', 'blob', 'td', 'farm', 'vampire', 'pets', 'siege'];
 const urlTarget = new URLSearchParams(location.search).get('target');
 let activeTarget = VALID_TARGETS.includes(urlTarget) ? urlTarget : 'tv';
 
@@ -641,7 +642,7 @@ function renderStudio(players) {
 
   // Update target pill stack counters
   const gm = studio.gameMutators || {};
-  ['blob', 'td', 'farm', 'vampire', 'pets'].forEach(k => {
+  ['blob', 'td', 'farm', 'vampire', 'pets', 'siege'].forEach(k => {
     const cnt = (gm[k] && gm[k].stackDepth) || 0;
     const el = document.getElementById('cnt-' + k);
     if (el) {

@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 from app import auth, bend_judge, board, checkpoints, economy, game_mutators, laws, llm_wallboard
 from app.config import FRONTEND_DIR, settings
 from app.db import db_session, import_legacy_state_if_needed, init_db
-from app.games import blob_arena, farming, pet_battle, tower_defense, vampire_wars
+from app.games import blob_arena, farming, gate_siege, pet_battle, tower_defense, vampire_wars
 from app.ws_bridge import board_hub
 
 
@@ -40,6 +40,7 @@ async def lifespan(_app: FastAPI):
     board.register_summary_provider("farm", farming.summary)
     board.register_summary_provider("vampire", vampire_wars.summary)
     board.register_summary_provider("pets", pet_battle.summary)
+    board.register_summary_provider("siege", gate_siege.summary)
     board.register_summary_provider("laws", laws.summary)
     board.register_summary_provider("mutation", llm_wallboard.get_active_mutation)
     board.register_summary_provider("gameMutators", game_mutators.get_all_game_states)
@@ -551,6 +552,68 @@ def api_pets_battle(req: BattleReq, user: dict[str, Any] = Depends(auth.current_
     return pet_battle.battle(user, req.opponentId)
 
 
+# ---- Game 6: Gate Siege (The Fake Mobile Ad, Made Real) ----
+
+class SiegeUpgradeReq(BaseModel):
+    key: str
+
+
+class SiegeHeroReq(BaseModel):
+    hero: str
+
+
+class SiegeStartReq(BaseModel):
+    stage: int = Field(1, ge=1, le=999)
+
+
+class SiegeFinishReq(BaseModel):
+    runId: str
+    stage: int = Field(1, ge=1, le=999)
+    victory: bool = False
+    score: int = Field(0, ge=0)
+    peakArmy: int = Field(1, ge=1)
+    kills: int = Field(0, ge=0)
+    gatesFlipped: int = Field(0, ge=0)
+    bossKilled: bool = False
+    durationSecs: float = Field(0.0, ge=0.0)
+
+
+@app.get("/api/siege/state")
+def api_siege_state(user: dict[str, Any] = Depends(auth.current_user_required)):
+    return gate_siege.get_siege_state(user)
+
+
+@app.post("/api/siege/upgrade")
+def api_siege_upgrade(req: SiegeUpgradeReq, user: dict[str, Any] = Depends(auth.current_user_required)):
+    return gate_siege.buy_upgrade(user, req.key)
+
+
+@app.post("/api/siege/hero")
+def api_siege_hero(req: SiegeHeroReq, user: dict[str, Any] = Depends(auth.current_user_required)):
+    return gate_siege.buy_or_equip_hero(user, req.hero)
+
+
+@app.post("/api/siege/start")
+def api_siege_start(req: SiegeStartReq, user: dict[str, Any] = Depends(auth.current_user_required)):
+    return gate_siege.start_run(user, req.stage)
+
+
+@app.post("/api/siege/finish")
+def api_siege_finish(req: SiegeFinishReq, user: dict[str, Any] = Depends(auth.current_user_required)):
+    return gate_siege.finish_run(
+        user,
+        run_id=req.runId,
+        stage=req.stage,
+        victory=req.victory,
+        score=req.score,
+        peak_army=req.peakArmy,
+        kills=req.kills,
+        gates_flipped=req.gatesFlipped,
+        boss_killed=req.bossKilled,
+        duration_secs=req.durationSecs,
+    )
+
+
 # ---- Host-Only Moderation & Checkpoints (/api/admin/*) ----
 
 class CheckpointCreateReq(BaseModel):
@@ -759,6 +822,11 @@ def page_vampire():
 @app.get("/pets")
 def page_pets():
     return _page("pets.html")
+
+
+@app.get("/siege")
+def page_siege():
+    return _page("siege.html")
 
 
 @app.get("/studio")

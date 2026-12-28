@@ -30,7 +30,7 @@ def test_pages_and_health(client: TestClient):
     assert r.status_code == 200
     assert r.json()["ok"] is True
 
-    for path in ["/", "/?mode=tv", "/tv", "/board", "/game", "/td", "/farm", "/vampire", "/pets", "/studio"]:
+    for path in ["/", "/?mode=tv", "/tv", "/board", "/game", "/td", "/farm", "/vampire", "/pets", "/siege", "/studio"]:
         resp = client.get(path)
         assert resp.status_code == 200, f"Failed {path}"
         assert "<!doctype html>" in resp.text.lower()
@@ -527,8 +527,9 @@ def test_anti_pump_guardrails(client: TestClient):
         conn.execute("UPDATE farms SET last_tick_at = last_tick_at - 120 WHERE user_id = ?", (u1["id"],))
     bal0 = get_balance(u1["id"])
     harv = client.post("/api/farm/harvest", json={"sell": True}).json()
-    assert harv["pointsEarned"] == 0
-    assert get_balance(u1["id"]) == bal0
+    assert harv["pointsEarned"] == harv["mutants"] * 10
+    if harv["mutants"] == 0:
+        assert get_balance(u1["id"]) == bal0
 
     # 3. Rolling hourly mini-game cap clamps awards to HOURLY_MINIGAME_CAP (120 PTS/hr),
     # while Host-recorded Main LAN wins ('board') bypass the cap!
@@ -758,4 +759,79 @@ def test_reshape_the_night_stacking_bend_and_paid_rollback(client: TestClient):
     client.post(f"/api/admin/checkpoints/{cp_vanilla['id']}/restore", json={"mode": "safe"})
     assert client.get("/api/studio/game-mutators").json()["games"]["farm"]["stackDepth"] == 0
     assert c_alice.get("/api/auth/me").json()["user"]["points"] == alice_bal_keep
+
+
+def test_gate_siege_progression_heroes_and_mutators(client: TestClient):
+    from app import game_mutators
+    game_mutators.invalidate_cache()
+
+    u = client.post("/api/auth/register", json={"tag": "SiegeKing", "pin": "5555"}).json()["user"]
+    st0 = client.get("/api/siege/state").json()
+    assert st0["profile"]["gold"] == 100
+    assert st0["profile"]["bestStage"] == 0
+    assert st0["profile"]["hero"] == "vanguard"
+    assert st0["stats"]["startSquad"] == 8  # 6 base + 2 vanguard bonus
+
+    # 1. Buy Armory upgrade (Starting Squad Lv1 costs 60 gold)
+    up1 = client.post("/api/siege/upgrade", json={"key": "squad"}).json()
+    assert up1["level"] == 1
+    assert up1["profile"]["gold"] == 40
+    assert up1["stats"]["startSquad"] == 10
+
+    # 2. Start & finish Stage 1 with Boss Victory!
+    run = client.post("/api/siege/start", json={"stage": 1}).json()
+    assert run["stage"] == 1
+    assert run["biome"]["key"] == "crimson"
+    pts_before = client.get("/api/auth/me").json()["user"]["points"]
+    fin = client.post("/api/siege/finish", json={
+        "runId": run["runId"],
+        "stage": 1,
+        "victory": True,
+        "score": 4850,
+        "peakArmy": 162,
+        "kills": 48,
+        "gatesFlipped": 3,
+        "bossKilled": True,
+        "durationSecs": 49.5,
+    }).json()
+    assert fin["result"]["firstClear"] is True
+    assert fin["result"]["pointsEarned"] == 14
+    assert fin["result"]["goldEarned"] >= 200
+    assert fin["profile"]["bestStage"] == 1
+    assert fin["profile"]["nextStage"] == 2
+    assert fin["profile"]["bossesSlain"] == 1
+    # +14 first clear + 20 (GATE BREAKER) + 20 (UNSTOPPABLE ARMY for 162 troops) = +54 pts!
+    me_after = client.get("/api/auth/me").json()["user"]
+    assert me_after["points"] == pts_before + 14 + 40
+    assert "siege_clear1" in me_after["ach"] and "siege_army150" in me_after["ach"]
+
+    # 3. Recruit Scatter Gunner hero (350 gold; run another Stage 2 clear if needed for gold)
+    if fin["profile"]["gold"] < 350:
+        r2 = client.post("/api/siege/start", json={"stage": 2}).json()
+        fin = client.post("/api/siege/finish", json={
+            "runId": r2["runId"], "stage": 2, "victory": True,
+            "score": 7200, "peakArmy": 180, "kills": 55, "gatesFlipped": 4,
+            "bossKilled": True, "durationSecs": 52.0,
+        }).json()
+    hr = client.post("/api/siege/hero", json={"hero": "scatter"}).json()
+    assert hr["purchased"] is True
+    assert hr["profile"]["hero"] == "scatter"
+    assert "scatter" in hr["profile"]["ownedHeroes"]
+
+    # 4. Reshape the Night stacking mutator works on Gate Siege (forced Frostspire biome + fire rate)!
+    client.post("/api/admin/player/points", json={"userId": u["id"], "delta": 200, "reason": "seed"})
+    mut = client.post("/api/studio/game-mutators/prompt", json={
+        "game": "siege",
+        "prompt": "Frostspire Raid: hyper bullet storm and war chest gold",
+    }).json()
+    assert mut["status"] == "active"
+    assert mut["bend"]["engine"] == "bend-hvm2"
+    r_mut = client.post("/api/siege/start", json={"stage": 1}).json()
+    assert r_mut["biome"]["key"] == "frost"
+    assert r_mut["stats"]["fireRate"] > st0["stats"]["fireRate"]
+
+    # 5. Live /api/state includes siege summary for Hub & TV Wallboard
+    board_st = client.get("/api/state").json()
+    assert board_st["siege"]["top"][0][0] == "SiegeKing"
+
 

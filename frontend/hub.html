@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>OMACON LAN Gaming Hub</title>
 <link rel="stylesheet" href="/assets/fonts.css">
-<link rel="stylesheet" href="/assets/shared.css?v=9">
-<script src="/assets/icons.js?v=9"></script>
-<script src="/assets/sfx.js?v=9"></script>
+<link rel="stylesheet" href="/assets/shared.css?v=11">
+<script src="/assets/icons.js?v=11"></script>
+<script src="/assets/sfx.js?v=11"></script>
 <style>
 /* Compact Xbox-style Top Identity Bar */
 .id-bar {
@@ -381,7 +381,7 @@
   <!-- Segmented Workspace Pill Switcher -->
   <div class="ws-bar">
     <div class="ws-pills" role="tablist" aria-label="Hub sections">
-      <button type="button" class="ws-tab on" data-ws="games" role="tab" aria-selected="true"><span>Games &amp; Studio (6)</span></button>
+      <button type="button" class="ws-tab on" data-ws="games" role="tab" aria-selected="true"><span>Games &amp; Studio (7)</span></button>
       <button type="button" class="ws-tab" data-ws="leaderboard" role="tab" aria-selected="false"><span>Leaderboard (<span id="tab-lb-cnt">0</span>)</span></button>
       <button type="button" class="ws-tab" data-ws="laws" role="tab" aria-selected="false"><span>Laws &amp; Feed</span></button>
       <button type="button" class="ws-tab" data-ws="points" role="tab" aria-selected="false"><span>Points &amp; Ledger</span></button>
@@ -395,6 +395,21 @@
   <!-- Tab 1: Games & Studio (6 Low-Poly Scene Cards) -->
   <section id="pane-games">
     <div class="grid-3">
+      <article class="card lp-card">
+        <div class="lp-art" data-lp="siege">
+          <div class="lp-art-top">
+            <span class="badge red">NEW · 3D BRIDGE SIEGE</span>
+            <span class="lp-rule-chip" id="nr-chip-siege" hidden></span>
+          </div>
+          <div class="lp-art-title">Gate Siege</div>
+        </div>
+        <div class="lp-body">
+          <div class="small muted">The fake mobile ad — made real! Blast &amp; flip math gates, grow a 3D armored army, upgrade Heroes &amp; Armory, and crush Stage Bosses.</div>
+          <div class="g-stat" id="st-siege">Lead your army across the bridge!</div>
+          <a class="btn hot" href="/siege">Deploy to Gate Siege</a>
+        </div>
+      </article>
+
       <article class="card lp-card">
         <div class="lp-art" data-lp="farm">
           <div class="lp-art-top">
@@ -540,7 +555,7 @@
   </section>
 </main>
 
-<script src="/assets/shared.js?v=9"></script>
+<script src="/assets/shared.js?v=11"></script>
 <script>
 LAN.mountNav('/');
 
@@ -873,7 +888,7 @@ function renderState() {
     const d = gm[k] && gm[k].stackDepth;
     return d ? ` · ⚡ ${d} Night Rule${d > 1 ? 's' : ''}` : '';
   };
-  ['farm', 'vampire', 'blob', 'td', 'pets'].forEach(k => {
+  ['farm', 'vampire', 'blob', 'td', 'pets', 'siege'].forEach(k => {
     const chip = document.getElementById('nr-chip-' + k);
     const d = gm[k] && gm[k].stackDepth;
     if (chip) {
@@ -915,6 +930,9 @@ function renderState() {
 
   const p = state.pets || {};
   document.getElementById('st-pets').textContent = (p.top && p.top[0] ? `Champ: ${p.top[0][1]} ${p.top[0][0]} (${p.top[0][3]}W)` : 'Adopt your starter egg!') + gmNote('pets');
+
+  const sg = state.siege || {};
+  document.getElementById('st-siege').textContent = (sg.top && sg.top[0] ? `Leader: ${sg.top[0][1]} ${sg.top[0][0]} (Stage ${sg.top[0][2]} · ${LAN.fmt(sg.top[0][4])} troops)` : 'Flip red math gates & smash the boss!') + gmNote('siege');
 
   /* Unified Leaderboard with signed-in self highlight & Top 3 Medals */
   const myId = LAN.me && LAN.me.id;
