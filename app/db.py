@@ -73,6 +73,7 @@ CREATE TABLE IF NOT EXISTS users (
     farm_score INTEGER NOT NULL DEFAULT 0,
     vampire_score INTEGER NOT NULL DEFAULT 0,
     pet_score INTEGER NOT NULL DEFAULT 0,
+    siege_score INTEGER NOT NULL DEFAULT 0,
     achievements_json TEXT NOT NULL DEFAULT '[]',
     meta_json TEXT NOT NULL DEFAULT '{}',
     created_at REAL NOT NULL,
@@ -249,12 +250,31 @@ CREATE TABLE IF NOT EXISTS pet_battles (
     reward_points INTEGER NOT NULL DEFAULT 0,
     created_at REAL NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS siege_profiles (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    gold INTEGER NOT NULL DEFAULT 100,
+    best_stage INTEGER NOT NULL DEFAULT 0,
+    best_score INTEGER NOT NULL DEFAULT 0,
+    max_army INTEGER NOT NULL DEFAULT 6,
+    bosses_slain INTEGER NOT NULL DEFAULT 0,
+    runs_played INTEGER NOT NULL DEFAULT 0,
+    hero TEXT NOT NULL DEFAULT 'vanguard',
+    owned_heroes_json TEXT NOT NULL DEFAULT '["vanguard"]',
+    upgrades_json TEXT NOT NULL DEFAULT '{}',
+    last_pts_at REAL NOT NULL DEFAULT 0,
+    updated_at REAL NOT NULL
+);
 """
 
 
 def init_db() -> None:
     with db_session() as conn:
         conn.executescript(SCHEMA_SQL)
+        # Safe online migration for existing databases missing newer columns
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(users)").fetchall()}
+        if "siege_score" not in cols:
+            conn.execute("ALTER TABLE users ADD COLUMN siege_score INTEGER NOT NULL DEFAULT 0")
 
 
 def kv_get(conn: sqlite3.Connection, key: str, default: Any = None) -> Any:

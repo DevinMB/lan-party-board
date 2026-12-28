@@ -6,8 +6,8 @@
 <title>OMACON LAN Wallboard</title>
 <link rel="stylesheet" href="/assets/fonts.css">
 <script src="/assets/qrcode.min.js"></script>
-<script src="/assets/icons.js?v=9"></script>
-<script src="/assets/sfx.js?v=9"></script>
+<script src="/assets/icons.js?v=11"></script>
+<script src="/assets/sfx.js?v=11"></script>
 <style>
 :root{
   --bg:#090910; --text:#f3f4f8; --muted:#9198b0; --accent:#38e8ff; --accent2:#f5c451;
@@ -1007,7 +1007,7 @@ function renderGames(){
 }
 
 function renderSideGames(){
-  const a = S.arena || {}, t = S.td || {}, f = S.farm || {}, v = S.vampire || {}, p = S.pets || {};
+  const a = S.arena || {}, t = S.td || {}, f = S.farm || {}, v = S.vampire || {}, p = S.pets || {}, sg = S.siege || {};
   const blobMeta = a.phase === 'play' ? `Round ${a.round} · ${a.humans} playing` : 'Idle · Classic Arena';
   const blobSub = a.people && a.people.length ? a.people.slice(0,3).map(x => `${x[0]} (${fmtNum(x[2])})`).join(' · ') : (a.last ? `Last win: ${a.last.name}` : 'Classic Blob Arena at /game');
 
@@ -1023,8 +1023,12 @@ function renderSideGames(){
   const petMeta = 'Tamagotchi Arena';
   const petSub = p.top && p.top.length ? p.top.slice(0,2).map(x => `${x[1]} ${x[0]} (${x[2]}, ${x[3]}W)`).join(' · ') : 'Adopt & battle pets at /pets';
 
+  const siegeMeta = sg.top && sg.top[0] ? `Best: Stage ${sg.top[0][2]}` : '3D Bridge Runner';
+  const siegeSub = sg.top && sg.top.length ? sg.top.slice(0,2).map(x => `${x[1]} ${x[0]} (Stg ${x[2]}, ${fmtNum(x[3])})`).join(' · ') : 'Blast math gates & bosses at /siege';
+
   const sgIcon = k => window.LANIcons ? LANIcons.ico(k, 18) : '';
   $('ag-body').innerHTML = [
+    ['siege', 'GATE SIEGE', siegeMeta, siegeSub, !!(sg.top && sg.top.length)],
     ['blob', 'BLOB ARENA', blobMeta, blobSub, a.phase === 'play'],
     ['td', 'TOWER DEFENSE', tdMeta, tdSub, t.phase === 'play'],
     ['farm', 'NIGHT FARM', farmMeta, farmSub, false],

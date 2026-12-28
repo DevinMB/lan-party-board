@@ -11,6 +11,7 @@ window.LANIcons = (() => {
     farm: `<path d="M12 20V9M12 14L6 10.5L9 7L12 14Zm0-2L18 8.5L15 5L12 12Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="currentColor" fill-opacity=".16"/><path d="M5 20h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>`,
     vampire: `<polygon points="3,10 8,7.5 12,10.5 16,7.5 21,10 17.5,16.5 12,13.5 6.5,16.5" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="currentColor" fill-opacity=".18"/>`,
     pets: `<polygon points="12,3 18.5,9 16.5,19.5 7.5,19.5 5.5,9" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="currentColor" fill-opacity=".15"/><path d="M8.5 12.5l2.2-2.2 1.8 2 2-2.5 1.2 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+    siege: `<path d="M4.5 19.5L15 9M15 9l4.5-4.5M12.5 6.5l5 5M19.5 19.5L9 9M9 9L4.5 4.5M11.5 6.5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><polygon points="12,13.5 15.5,17 12,20.5 8.5,17" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="1.4"/>`,
     studio: `<polygon points="12,2.5 20,7.5 20,16.5 12,21.5 4,16.5 4,7.5" stroke="currentColor" stroke-width="1.7" fill="currentColor" fill-opacity=".15"/><polygon points="12,2.5 16,12 12,21.5 8,12" stroke="currentColor" stroke-width="1.3" opacity=".7"/>`,
     shield: `<path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" fill="currentColor" fill-opacity=".14"/><path d="M9 12l2 2 4.2-4.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
     coin: `<polygon points="12,3 20,7.5 20,16.5 12,21 4,16.5 4,7.5" stroke="currentColor" stroke-width="1.8" fill="currentColor" fill-opacity=".18"/><path d="M12 7.5v9M14.5 9.6c-.5-.7-1.4-1.1-2.5-1.1-1.4 0-2.3.7-2.3 1.7 0 2.1 5 1.2 5 3.6 0 1.1-1 1.8-2.6 1.8-1.2 0-2.2-.4-2.8-1.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>`,
@@ -161,6 +162,26 @@ window.LANIcons = (() => {
         <polygon points="248,54 236,96 224,68" fill="#0284c7"/>
         <polygon points="200,54 212,96 224,68" fill="#0369a1"/>
         <polygon points="150,52 170,62 152,72 166,84 146,72 162,62" fill="#ffe36e"/>`,
+      siege: `
+        <rect width="320" height="128" fill="#120514"/>
+        <polygon points="0,0 160,0 105,64 0,56" fill="#26091c"/>
+        <polygon points="160,0 320,0 320,56 215,64" fill="#3a0d22"/>
+        <polygon points="160,12 204,46 160,64 116,46" fill="#ff5a2b" fill-opacity=".55"/>
+        <polygon points="0,68 48,22 96,68" fill="#1d0d24"/>
+        <polygon points="224,68 272,20 320,68" fill="#1d0d24"/>
+        <polygon points="0,68 122,60 66,128 0,128" fill="#6e1612"/>
+        <polygon points="320,68 198,60 254,128 320,128" fill="#6e1612"/>
+        <polygon points="122,60 198,60 264,128 56,128" fill="#2a2038"/>
+        <polygon points="104,78 216,78 238,100 82,100" fill="#362848"/>
+        <polygon points="94,40 156,40 156,88 94,88" fill="#22f09a" fill-opacity=".35" stroke="#5ef29a" stroke-width="2"/>
+        <polygon points="164,40 226,40 226,88 164,88" fill="#ff2e5b" fill-opacity=".35" stroke="#ff5a7a" stroke-width="2"/>
+        <text x="125" y="71" text-anchor="middle" fill="#ffffff" font-family="'Chakra Petch',sans-serif" font-weight="800" font-size="22">×2</text>
+        <text x="195" y="71" text-anchor="middle" fill="#ffffff" font-family="'Chakra Petch',sans-serif" font-weight="800" font-size="20">-15</text>
+        <polygon points="124,96 136,112 124,122 112,112" fill="#25e8ff"/>
+        <polygon points="124,96 136,112 124,110" fill="#a5f8ff"/>
+        <polygon points="102,106 112,118 92,118" fill="#38bdf8"/>
+        <polygon points="146,106 156,118 136,118" fill="#38bdf8"/>
+        <line x1="124" y1="96" x2="124" y2="52" stroke="#ffe36e" stroke-width="2.5"/>`,
       studio: `
         <rect width="320" height="128" fill="#0e0621"/>
         <polygon points="0,0 160,0 160,128 0,128" fill="#170933"/>

@@ -7,7 +7,7 @@ from app.db import db_session
 
 STARTER_POINTS = 25
 HOURLY_MINIGAME_CAP = 120  # Rolling 60-minute max Wallboard PTS earned from mini-games per player
-CAPPED_SOURCES = {"farm", "vampire", "pet", "blob", "td", "achievement"}
+CAPPED_SOURCES = {"farm", "vampire", "pet", "blob", "td", "siege", "achievement"}
 
 POINT_COSTS = {
     "llm_vibe": 75,         # Custom LLM prompt to mutate TV wallboard theme/effects/ticker
@@ -28,10 +28,11 @@ EARNING_RULES = [
     {"game": "Night Farm", "icon": "🌾", "how": "Match & overnight crops (+1–18 pts), Night Market orders (+10–25 pts), mutants (+10 pts), water friends (+2 pts / 15m)"},
     {"game": "Vampire Wars", "icon": "🧛", "how": "Missions (+1–6 pts), PvP wins (+10 pts / 15m per rival), Hitlist kills (+10 pts), Level up (+15 pts)"},
     {"game": "Pet Battle", "icon": "🥚", "how": "PvP duel wins (+12 pts), PvE arena wins (+3–10 pts / 3m), Pet evolution (+20 pts)"},
+    {"game": "Gate Siege", "icon": "⚔️", "how": "First-clear stage bosses (+12–22 pts), repeat bridge runs (+3–8 pts / 2m), Armory & Hero progression"},
     {"game": "Hourly Pace Cap", "icon": "⚖️", "how": f"Mini-games award up to {HOURLY_MINIGAME_CAP} PTS per rolling hour (in-game Gold/Blood/XP stay unlimited!)"},
 ]
 
-SCORE_COLUMNS = {"blob_best", "td_score", "farm_score", "vampire_score", "pet_score"}
+SCORE_COLUMNS = {"blob_best", "td_score", "farm_score", "vampire_score", "pet_score", "siege_score"}
 
 
 class InsufficientPointsError(Exception):

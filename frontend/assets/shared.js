@@ -75,11 +75,12 @@ window.LAN = (() => {
     ['/farm', 'farm', 'Farm', 'Night Farm'],
     ['/vampire', 'vampire', 'Vampire', 'Vampire Wars'],
     ['/pets', 'pets', 'Pets', 'Pet Battle Arena'],
+    ['/siege', 'siege', 'Siege', 'Gate Siege — 3D Bridge Runner'],
     ['/studio', 'studio', 'Studio', 'LLM Wallboard Studio & Immutable Bend Laws'],
   ];
 
   const NAV_FALLBACK = {
-    hub: '🏠', tv: '📺', blob: '🫧', td: '🗼', farm: '🌾', vampire: '🧛', pets: '🥚', studio: '🔮', shield: '🛡️', coin: '🪙'
+    hub: '🏠', tv: '📺', blob: '🫧', td: '🗼', farm: '🌾', vampire: '🧛', pets: '🥚', siege: '⚔️', studio: '🔮', shield: '🛡️', coin: '🪙'
   };
   const navIcon = (k, sz = 15) => (window.LANIcons ? window.LANIcons.ico(k, sz) : `<span class="emo">${NAV_FALLBACK[k] || '•'}</span>`);
 
