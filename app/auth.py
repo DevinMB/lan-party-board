@@ -19,6 +19,8 @@ SESSION_TTL_SECS = 30 * 24 * 3600  # 30 days (full LAN weekend + beyond)
 TAG_MAX = 22
 EMOJI_MAX = 8
 PLAYER_EMOJIS = ["🦊", "🐸", "🦖", "🐙", "👾", "🤖", "🐺", "🦝", "🐻", "🦄", "🐲", "🦅", "🐗", "🦈"]
+BEE_EMOJI = "🐝"
+RESTRICTED_EMOJIS = [BEE_EMOJI]
 COLORS = [
     "#00d8ff", "#ff2e63", "#ffb020", "#7dff6a", "#b06bff", "#ff7ad9",
     "#25e8b0", "#ff7a00", "#5b8cff", "#ffe14d", "#ff4d4d", "#9cff2e",
@@ -115,17 +117,31 @@ def clear_session_cookie(response: Response) -> None:
     response.delete_cookie(key=SESSION_COOKIE, path="/")
 
 
+def _validate_emoji_access(emoji: str, icon_password: str = "", current_emoji: str = "") -> None:
+    """Enforce special password gate for restricted VIP player icons (🐝)."""
+    if BEE_EMOJI in (emoji or ""):
+        # Allow a user who already owns the Bee icon to keep it when editing other profile fields (e.g. color)
+        if current_emoji and BEE_EMOJI in current_emoji and emoji == current_emoji:
+            return
+        expected = settings.bee_icon_password
+        supplied = str(icon_password or "").strip()
+        if not expected or not hmac.compare_digest(supplied, expected):
+            raise HTTPException(403, "Special password required to use the 🐝 Bee icon")
+
+
 def register_user(
     tag: str,
     pin: str,
     emoji: str = "",
     color_idx: int | None = None,
     admin_pin: str = "",
+    icon_password: str = "",
     device_label: str = "",
 ) -> tuple[dict[str, Any], str]:
     tag_clean = clean_tag(tag)
     pin_clean = clean_pin(pin)
     emo = " ".join(str(emoji or "").split())[:EMOJI_MAX] or random.choice(PLAYER_EMOJIS)
+    _validate_emoji_access(emo, icon_password=icon_password)
     cidx = int(color_idx) % len(COLORS) if isinstance(color_idx, int) else random.randrange(len(COLORS))
     now = time.time()
 
@@ -224,12 +240,18 @@ def get_user_by_tag(tag: str) -> dict[str, Any] | None:
         return user_public(row) if row else None
 
 
-def update_profile(user_id: str, emoji: str | None = None, color_idx: int | None = None) -> dict[str, Any]:
+def update_profile(
+    user_id: str,
+    emoji: str | None = None,
+    color_idx: int | None = None,
+    icon_password: str = "",
+) -> dict[str, Any]:
     with db_session() as conn:
         row = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
         if row is None:
             raise HTTPException(404, "User not found")
         new_emo = (" ".join(str(emoji).split())[:EMOJI_MAX] or row["emoji"]) if emoji is not None else row["emoji"]
+        _validate_emoji_access(new_emo, icon_password=icon_password, current_emoji=row["emoji"])
         new_cidx = int(color_idx) % len(COLORS) if isinstance(color_idx, int) else row["color_idx"]
         conn.execute("UPDATE users SET emoji = ?, color_idx = ? WHERE id = ?", (new_emo, new_cidx, user_id))
         updated = conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()

@@ -835,3 +835,41 @@ def test_gate_siege_progression_heroes_and_mutators(client: TestClient):
     assert board_st["siege"]["top"][0][0] == "SiegeKing"
 
 
+def test_bee_icon_requires_atlas_password(client: TestClient):
+    # /api/auth/me exposes restrictedEmojis containing 🐝 without polluting random public emojis
+    me0 = client.get("/api/auth/me").json()
+    assert "🐝" in me0["restrictedEmojis"]
+    assert "🐝" not in me0["emojis"]
+
+    # 1. Registering with 🐝 without password or with wrong password is rejected (403)
+    r_no_pw = client.post("/api/auth/register", json={"tag": "NoBee", "pin": "1234", "emoji": "🐝"})
+    assert r_no_pw.status_code == 403
+    r_bad_pw = client.post("/api/auth/register", json={"tag": "BadBee", "pin": "1234", "emoji": "🐝", "iconPassword": "wrong"})
+    assert r_bad_pw.status_code == 403
+    # Cannot smuggle 🐝 inside a combined emoji string either
+    r_smuggle = client.post("/api/auth/register", json={"tag": "SneakyBee", "pin": "1234", "emoji": "🐝✨"})
+    assert r_smuggle.status_code == 403
+
+    # 2. Registering with special password "atlas" succeeds!
+    r_ok = client.post("/api/auth/register", json={"tag": "QueenBee", "pin": "1234", "emoji": "🐝", "iconPassword": "atlas"})
+    assert r_ok.status_code == 200
+    assert r_ok.json()["user"]["emoji"] == "🐝"
+
+    # Keeping 🐝 when updating only color does not require re-entering the password
+    r_col = client.post("/api/auth/profile", json={"emoji": "🐝", "colorIdx": 3})
+    assert r_col.status_code == 200
+    assert r_col.json()["user"]["emoji"] == "🐝"
+    assert r_col.json()["user"]["colorIdx"] == 3
+
+    # 3. Existing normal player switching to 🐝 via profile requires "atlas"
+    c2 = TestClient(client.app)
+    r_norm = c2.post("/api/auth/register", json={"tag": "FoxPlayer", "pin": "4321", "emoji": "🦊"})
+    assert r_norm.status_code == 200
+    assert c2.post("/api/auth/profile", json={"emoji": "🐝"}).status_code == 403
+    assert c2.post("/api/auth/profile", json={"emoji": "🐝", "iconPassword": "nope"}).status_code == 403
+    r_upgrade = c2.post("/api/auth/profile", json={"emoji": "🐝", "iconPassword": "atlas"})
+    assert r_upgrade.status_code == 200
+    assert r_upgrade.json()["user"]["emoji"] == "🐝"
+
+
+
