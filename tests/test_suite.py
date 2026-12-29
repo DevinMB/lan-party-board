@@ -834,6 +834,27 @@ def test_gate_siege_progression_heroes_and_mutators(client: TestClient):
     board_st = client.get("/api/state").json()
     assert board_st["siege"]["top"][0][0] == "SiegeKing"
 
+    # 6. Neuro-Juice progression fields: Win Streak, Mastery Grade, Loot Goblin Gold, Next Goal & LAN Rival
+    r_nj = client.post("/api/siege/start", json={"stage": 2}).json()
+    fin_nj = client.post("/api/siege/finish", json={
+        "runId": r_nj["runId"], "stage": 2, "victory": True,
+        "score": 18500, "peakArmy": 92, "kills": 95, "gatesFlipped": 3,
+        "bossKilled": True, "durationSecs": 50.0,
+        "grazes": 3, "goblinsSlain": 1, "noHitBoss": True,
+        "maxCombo": 115, "relicName": "CHAIN LIGHTNING",
+    }).json()
+    assert fin_nj["result"]["grade"] == "S+"
+    assert fin_nj["result"]["winStreak"] >= 2
+    assert fin_nj["result"]["streakGoldMult"] >= 1.10
+    assert fin_nj["result"]["goblinBonusGold"] == 65 + 2 * 25
+    assert fin_nj["nextGoal"] is not None
+    # A second player sees SiegeKing as their nextRival!
+    c_riv = TestClient(client.app)
+    c_riv.post("/api/auth/register", json={"tag": "Challenger", "pin": "1234"})
+    st_riv = c_riv.get("/api/siege/state").json()
+    assert st_riv["nextRival"] is not None
+    assert st_riv["nextRival"]["tag"] == "SiegeKing"
+
 
 def test_bee_icon_requires_atlas_password(client: TestClient):
     # /api/auth/me exposes restrictedEmojis containing 🐝 without polluting random public emojis
