@@ -254,7 +254,10 @@ def _load_or_create_profile(conn: Any, user_id: str, now: float) -> dict[str, An
     owned = json.loads(row["owned_heroes_json"] or '["vanguard"]')
     if "vanguard" not in owned:
         owned.insert(0, "vanguard")
-    upgrades = json.loads(row["upgrades_json"] or "{}")
+    raw_up = json.loads(row["upgrades_json"] or "{}")
+    win_streak = int(raw_up.get("_winStreak", 0))
+    best_streak = int(raw_up.get("_bestStreak", 0))
+    upgrades = {k: int(v) for k, v in raw_up.items() if not str(k).startswith("_")}
     hero_key = row["hero"] if row["hero"] in HEROES and row["hero"] in owned else "vanguard"
 
     return {
@@ -266,9 +269,13 @@ def _load_or_create_profile(conn: Any, user_id: str, now: float) -> dict[str, An
         "maxArmy": int(row["max_army"]),
         "bossesSlain": int(row["bosses_slain"]),
         "runsPlayed": int(row["runs_played"]),
+        "winStreak": win_streak,
+        "bestStreak": best_streak,
+        "streakGoldMult": round(1.0 + min(5, max(0, win_streak)) * 0.05, 2),
         "hero": hero_key,
         "ownedHeroes": owned,
         "upgrades": upgrades,
+        "_rawUpgrades": raw_up,
         "lastPtsAt": float(row["last_pts_at"]),
     }
 
@@ -338,14 +345,65 @@ def get_siege_state(user: dict[str, Any]) -> dict[str, Any]:
             "nextCost": upgrade_cost(k, lv) if lv < u["maxLv"] else None,
         }
 
+    # Compute closest next progression goal (Endowed Goal-Gradient bar on result screen!)
+    candidates: list[dict[str, Any]] = []
+    for k, u in up_shop.items():
+        if u["nextCost"] is not None:
+            cost = int(u["nextCost"])
+            candidates.append({
+                "type": "upgrade",
+                "key": k,
+                "name": f"{u['name']} Lv{u['level'] + 1}",
+                "cost": cost,
+                "gold": prof["gold"],
+                "pct": min(100, int(round((prof["gold"] / max(1, cost)) * 100))),
+                "ready": prof["gold"] >= cost,
+            })
+    for hk, h in HEROES.items():
+        if hk not in prof["ownedHeroes"]:
+            cost = int(h["cost"])
+            candidates.append({
+                "type": "hero",
+                "key": hk,
+                "name": h["name"],
+                "cost": cost,
+                "gold": prof["gold"],
+                "pct": min(100, int(round((prof["gold"] / max(1, cost)) * 100))),
+                "ready": prof["gold"] >= cost,
+            })
+    # Pick highest progress (or cheapest ready goal; prefer next hero if >= 65% funded!)
+    next_goal = None
+    if candidates:
+        hero_close = [c for c in candidates if c["type"] == "hero" and c["pct"] >= 65]
+        if hero_close:
+            hero_close.sort(key=lambda c: (-c["pct"], c["cost"]))
+            next_goal = hero_close[0]
+        else:
+            candidates.sort(key=lambda c: (-c["pct"], c["cost"]))
+            next_goal = candidates[0]
+
+    # Compute next LAN Rival directly above this player on the leaderboard (Social Comparison!)
+    next_rival = None
+    my_idx = next((i for i, r in enumerate(leaders) if r["id"] == user["id"]), None)
+    if my_idx is not None and my_idx > 0:
+        next_rival = leaders[my_idx - 1]
+    elif my_idx is None and leaders:
+        # Not yet ranked in top 12 -> target the bottom-most ranked rival with a nonzero score
+        other_leaders = [r for r in leaders if r["id"] != user["id"] and r["bestScore"] > 0]
+        if other_leaders:
+            next_rival = other_leaders[-1]
+
+    pub_prof = {k: v for k, v in prof.items() if not k.startswith("_")}
     stats = _compute_combat_stats(prof, nr["effective"])
     return {
-        "profile": prof,
+        "profile": pub_prof,
         "stats": stats,
         "heroes": HEROES,
         "upgrades": up_shop,
         "biomes": BIOMES,
         "leaderboard": leaders,
+        "nextGoal": next_goal,
+        "nextRival": next_rival,
         "nightRules": nr,
         "now": now,
     }
@@ -365,10 +423,11 @@ def buy_upgrade(user: dict[str, Any], key: str) -> dict[str, Any]:
         if prof["gold"] < cost:
             raise HTTPException(400, f"Need {cost} Siege Gold (have {prof['gold']})")
         prof["gold"] -= cost
-        prof["upgrades"][key] = lv + 1
+        raw_up = dict(prof.get("_rawUpgrades") or prof["upgrades"])
+        raw_up[key] = lv + 1
         conn.execute(
             "UPDATE siege_profiles SET gold = ?, upgrades_json = ?, updated_at = ? WHERE user_id = ?",
-            (prof["gold"], json.dumps(prof["upgrades"]), now, user["id"]),
+            (prof["gold"], json.dumps(raw_up), now, user["id"]),
         )
     return {"upgraded": key, "level": lv + 1, **get_siege_state(user)}
 
@@ -442,6 +501,12 @@ def finish_run(
     gates_flipped: int,
     boss_killed: bool,
     duration_secs: float,
+    grazes: int = 0,
+    goblins_slain: int = 0,
+    boss_hp_pct_left: int = 0,
+    no_hit_boss: bool = False,
+    max_combo: int = 0,
+    relic_name: str = "",
 ) -> dict[str, Any]:
     now = time.time()
     run = _ACTIVE_RUNS.pop(run_id, None)
@@ -459,16 +524,43 @@ def finish_run(
     c_army = max(1, min(int(peak_army), 1500))
     c_gates = max(0, min(int(gates_flipped), 60))
     c_score = max(0, min(int(score), 500000 + actual_stage * 60000))
+    c_grazes = max(0, min(int(grazes), 50))
+    c_goblins = max(0, min(int(goblins_slain), 2))
+    c_boss_pct = max(0, min(int(boss_hp_pct_left), 100))
+    c_combo = max(0, min(int(max_combo), 500))
     c_boss = bool(victory and boss_killed)
+    c_relic = " ".join(str(relic_name or "").split())[:40]
 
-    gold_mult = float(run.get("goldMult", 1.0))
-    base_gold = 22 + actual_stage * 18 + c_kills * 2 + c_gates * 8 + (90 + actual_stage * 40 if victory else 0)
-    gold_earned = max(15, int(round(base_gold * gold_mult)))
+    # Mastery Grade (rewards skill expression & near-miss mastery!)
+    if victory and (no_hit_boss or c_combo >= 80 or c_grazes >= 2):
+        grade = "S+"
+    elif victory and (c_combo >= 40 or c_army >= 60):
+        grade = "S"
+    elif victory:
+        grade = "A"
+    elif c_boss_pct > 0 and c_boss_pct <= 35:
+        grade = "B"
+    else:
+        grade = "C"
 
     pts_earned = 0
     first_clear = False
+    goblin_bonus_gold = c_goblins * (65 + actual_stage * 25)
     with db_session() as conn:
         prof = _load_or_create_profile(conn, user["id"], now)
+        prev_best_score = prof["bestScore"]
+        new_streak = (prof["winStreak"] + 1) if victory else 0
+        best_streak = max(prof["bestStreak"], new_streak)
+        streak_mult = round(1.0 + min(5, new_streak) * 0.05, 2) if victory else 1.0
+
+        gold_mult = float(run.get("goldMult", 1.0)) * streak_mult
+        base_gold = (
+            22 + actual_stage * 18 + c_kills * 2 + c_gates * 8
+            + c_grazes * 6 + goblin_bonus_gold
+            + (90 + actual_stage * 40 if victory else 0)
+        )
+        gold_earned = max(15, int(round(base_gold * gold_mult)))
+
         if victory and actual_stage > prof["bestStage"]:
             first_clear = True
             prof["bestStage"] = actual_stage
@@ -490,14 +582,19 @@ def finish_run(
         if pts_earned > 0:
             prof["lastPtsAt"] = now
 
+        raw_up = dict(prof.get("_rawUpgrades") or prof["upgrades"])
+        raw_up["_winStreak"] = new_streak
+        raw_up["_bestStreak"] = best_streak
+
         conn.execute(
             """UPDATE siege_profiles
                SET gold=?, best_stage=?, best_score=?, max_army=?, bosses_slain=?,
-                   runs_played=?, last_pts_at=?, updated_at=?
+                   runs_played=?, upgrades_json=?, last_pts_at=?, updated_at=?
                WHERE user_id=?""",
             (
                 prof["gold"], prof["bestStage"], prof["bestScore"], prof["maxArmy"],
-                prof["bossesSlain"], prof["runsPlayed"], prof["lastPtsAt"], now, user["id"],
+                prof["bossesSlain"], prof["runsPlayed"], json.dumps(raw_up),
+                prof["lastPtsAt"], now, user["id"],
             ),
         )
 
@@ -514,7 +611,7 @@ def finish_run(
             if first_clear:
                 biome = _biome_for_stage(actual_stage)
                 push_event(
-                    f"⚔️ {user['tag']} crushed Stage {actual_stage} ({biome['bossName']}) in Gate Siege with {c_army} troops! (+{pts_earned} pts)",
+                    f"⚔️ {user['tag']} crushed Stage {actual_stage} ({biome['bossName']}) in Gate Siege with {c_army} troops! [{grade}] (+{pts_earned} pts)",
                     category="siege",
                     conn=conn,
                 )
@@ -531,10 +628,20 @@ def finish_run(
             "stage": actual_stage,
             "victory": victory,
             "firstClear": first_clear,
+            "newPersonalBest": c_score > prev_best_score and prev_best_score > 0,
             "score": c_score,
             "peakArmy": c_army,
             "kills": c_kills,
             "gatesFlipped": c_gates,
+            "grazes": c_grazes,
+            "goblinsSlain": c_goblins,
+            "goblinBonusGold": goblin_bonus_gold,
+            "bossHpPctLeft": 0 if victory else c_boss_pct,
+            "maxCombo": c_combo,
+            "relicName": c_relic,
+            "grade": grade,
+            "winStreak": new_streak,
+            "streakGoldMult": streak_mult,
             "goldEarned": gold_earned,
             "pointsEarned": pts_earned,
         },

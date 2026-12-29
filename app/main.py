@@ -585,6 +585,12 @@ class SiegeFinishReq(BaseModel):
     gatesFlipped: int = Field(0, ge=0)
     bossKilled: bool = False
     durationSecs: float = Field(0.0, ge=0.0)
+    grazes: int = Field(0, ge=0)
+    goblinsSlain: int = Field(0, ge=0)
+    bossHpPctLeft: int = Field(0, ge=0, le=100)
+    noHitBoss: bool = False
+    maxCombo: int = Field(0, ge=0)
+    relicName: str = ""
 
 
 @app.get("/api/siege/state")
@@ -620,6 +626,12 @@ def api_siege_finish(req: SiegeFinishReq, user: dict[str, Any] = Depends(auth.cu
         gates_flipped=req.gatesFlipped,
         boss_killed=req.bossKilled,
         duration_secs=req.durationSecs,
+        grazes=req.grazes,
+        goblins_slain=req.goblinsSlain,
+        boss_hp_pct_left=req.bossHpPctLeft,
+        no_hit_boss=req.noHitBoss,
+        max_combo=req.maxCombo,
+        relic_name=req.relicName,
     )
 
 

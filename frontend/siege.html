@@ -101,10 +101,54 @@ body.in-run .canvas-box {
   border-radius: 9px; padding: 7px 11px;
   z-index: 6; pointer-events: none;
 }
+.boss-bar-hud.execute {
+  border-color: #ffe36e;
+  box-shadow: 0 0 32px rgba(255, 227, 110, .72);
+  animation: execPulse .42s ease-in-out infinite alternate;
+}
+@keyframes execPulse {
+  from { transform: translateX(-50%) scale(1); }
+  to { transform: translateX(-50%) scale(1.03); }
+}
 .boss-bar-hud[hidden] { display: none; }
 .boss-bar-title { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 800; letter-spacing: .1em; color: #ff8aa4; margin-bottom: 4px; }
 .boss-hp-track { height: 10px; border-radius: 99px; background: rgba(255,255,255,.14); overflow: hidden; }
 .boss-hp-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ff1e42, #ff882e, #ffe36e); transition: width .08s linear; }
+
+/* Live LAN Rival / Personal Best Pill (mirrors combo-hud on left) */
+.rival-hud {
+  position: absolute; top: 62px; left: 12px; z-index: 6; pointer-events: none;
+  background: rgba(14, 6, 28, .82); border: 1.5px solid rgba(37, 232, 255, .42);
+  border-radius: 8px; padding: 5px 9px; max-width: 175px;
+  backdrop-filter: blur(8px); transition: top .18s ease, border-color .2s;
+}
+.rival-hud.under-boss { top: 118px; }
+.rival-hud.beaten {
+  border-color: #5ef29a;
+  background: linear-gradient(135deg, rgba(30, 245, 155, .25), rgba(37, 232, 255, .18));
+  box-shadow: 0 0 18px rgba(94, 242, 154, .45);
+}
+.rival-hud[hidden] { display: none; }
+.rival-hud .rk { font-size: 9px; font-weight: 800; letter-spacing: .11em; color: var(--muted); text-transform: uppercase; }
+.rival-hud .rv { font-size: 12px; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Mystery Relic 0.6s Anticipation Roulette Banner */
+.relic-roulette {
+  position: absolute; top: 116px; left: 50%; transform: translateX(-50%);
+  z-index: 7; pointer-events: none;
+  background: linear-gradient(135deg, rgba(36, 10, 68, .94), rgba(14, 6, 28, .94));
+  border: 2px solid #d946ef;
+  box-shadow: 0 0 32px rgba(217, 70, 239, .65);
+  border-radius: 12px; padding: 8px 16px; text-align: center; min-width: 215px;
+}
+.relic-roulette.locked {
+  border-color: #ffe36e;
+  box-shadow: 0 0 38px rgba(255, 227, 110, .85);
+}
+.relic-roulette[hidden] { display: none; }
+.relic-roulette .rr-k { font-size: 9.5px; font-weight: 800; letter-spacing: .14em; color: #f0abfc; text-transform: uppercase; }
+.relic-roulette .rr-v { font-family: var(--head-font); font-size: 16px; font-weight: 800; color: #ffe36e; margin-top: 2px; }
+.relic-roulette .rr-d { font-size: 11px; color: rgba(255,255,255,.85); margin-top: 1px; }
 
 /* Weapon & Ult Bottom Controls */
 .hud-bottom {
@@ -119,7 +163,8 @@ body.in-run .canvas-box {
   backdrop-filter: blur(8px);
 }
 .weapon-chip b { color: var(--accent2); display: block; font-size: 12.5px; }
-.aegis-tag { display: inline-block; margin-top: 3px; font-size: 10.5px; font-weight: 800; color: #38f6ff; letter-spacing: .06em; }
+.aegis-tag { display: inline-block; margin-top: 3px; font-size: 10.5px; font-weight: 800; color: #38f6ff; letter-spacing: .06em; margin-right: 6px; }
+.relic-tag { display: inline-block; margin-top: 3px; font-size: 10.5px; font-weight: 800; color: #f0abfc; letter-spacing: .05em; }
 .combo-hud {
   position: absolute; top: 62px; right: 12px; z-index: 6; pointer-events: none;
   background: rgba(14, 6, 28, .82); border: 1.5px solid rgba(255, 227, 110, .45);
@@ -188,11 +233,45 @@ body.in-run .canvas-box {
 }
 .result-ov[hidden] { display: none; }
 .result-box {
-  width: 100%; max-width: 380px;
+  position: relative;
+  width: 100%; max-width: 396px;
   background: var(--panel); border: 2px solid var(--accent2);
   border-radius: 12px; padding: 20px; text-align: center;
   box-shadow: 0 20px 60px rgba(0, 0, 0, .7);
 }
+.grade-seal {
+  position: absolute; top: -14px; right: -12px;
+  width: 56px; height: 56px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--head-font); font-size: 24px; font-weight: 900;
+  border: 2.5px solid #ffe36e; background: radial-gradient(circle at 30% 30%, #ffe36e, #ff5a2b 80%);
+  color: #19071f; box-shadow: 0 0 26px rgba(255, 227, 110, .7);
+  transform: rotate(10deg);
+}
+.grade-seal.g-s { background: radial-gradient(circle at 30% 30%, #38f6ff, #2563eb 80%); border-color: #93f5ff; color: #051126; box-shadow: 0 0 22px rgba(56, 246, 255, .6); }
+.grade-seal.g-a { background: radial-gradient(circle at 30% 30%, #5ef29a, #059669 80%); border-color: #a7f3d0; color: #052014; box-shadow: 0 0 18px rgba(94, 242, 154, .5); }
+.grade-seal.g-b { background: radial-gradient(circle at 30% 30%, #f0abfc, #7e22ce 80%); border-color: #f5d0fe; color: #fff; box-shadow: 0 0 18px rgba(217, 70, 239, .5); }
+.grade-seal.g-c { background: #1e293b; border-color: #64748b; color: #cbd5e1; box-shadow: none; }
+.nearmiss-banner {
+  margin: 10px 0 4px; padding: 7px 10px; border-radius: 8px;
+  background: linear-gradient(135deg, rgba(255, 59, 92, .22), rgba(255, 174, 56, .2));
+  border: 1px solid rgba(255, 138, 60, .65);
+  font-size: 12px; font-weight: 800; color: #ffe36e; letter-spacing: .04em;
+}
+.nearmiss-banner.streak {
+  background: linear-gradient(135deg, rgba(30, 245, 155, .2), rgba(255, 227, 110, .2));
+  border-color: rgba(94, 242, 154, .65);
+  color: #5ef29a;
+}
+.nearmiss-banner[hidden] { display: none; }
+.goal-card {
+  margin: 10px 0 12px; padding: 9px 11px; border-radius: 9px; text-align: left;
+  background: rgba(255, 255, 255, .045); border: 1px solid rgba(255, 227, 110, .35);
+}
+.goal-card[hidden] { display: none; }
+.goal-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; margin-bottom: 5px; }
+.goal-bar { height: 7px; border-radius: 99px; background: rgba(255,255,255,.12); overflow: hidden; }
+.goal-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #25e8ff, #ffe36e); transition: width .45s ease; }
 .result-box h2 { margin: 0 0 4px; font-size: 22px; justify-content: center; }
 .res-grid {
   display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0;
@@ -254,7 +333,8 @@ body.in-run .canvas-box {
   .hud-pill { padding: 5px 7px; font-size: 11px; }
   .hud-pill b { font-size: 13.5px; }
   .hud-prog-wrap { padding: 5px 8px; }
-  .combo-hud.under-boss { top: 114px; }
+  .combo-hud.under-boss, .rival-hud.under-boss { top: 114px; }
+  .rival-hud { max-width: 138px; padding: 4px 7px; }
 }
 </style>
 </head>
@@ -303,16 +383,30 @@ body.in-run .canvas-box {
             <div class="boss-hp-track"><div class="boss-hp-fill" id="boss-hp-fill" style="width:100%"></div></div>
           </div>
 
+          <div class="rival-hud" id="rival-hud" hidden>
+            <div class="rk" id="rival-lbl">LAN RIVAL</div>
+            <div class="rv" id="rival-val">—</div>
+          </div>
+
           <div class="combo-hud" id="combo-hud" hidden>
             <div class="cv" id="combo-val">12×</div>
             <div class="cl" id="combo-lbl">STREAK</div>
+          </div>
+
+          <div class="relic-roulette" id="relic-roulette" hidden>
+            <div class="rr-k" id="rr-k">🎁 DECODING MYSTERY RELIC...</div>
+            <div class="rr-v" id="rr-v">⚡ CHAIN LIGHTNING</div>
+            <div class="rr-d" id="rr-d"></div>
           </div>
 
           <div class="hud-bottom" id="hud-bottom" hidden>
             <div class="weapon-chip">
               <span class="k" style="font-size:9.5px;color:var(--muted);letter-spacing:.12em">ARMAMENT</span>
               <b id="h-weapon">Pulse Carbine</b>
-              <span class="aegis-tag" id="h-aegis" hidden>🛡️ AEGIS ×0</span>
+              <div>
+                <span class="aegis-tag" id="h-aegis" hidden>🛡️ AEGIS ×0</span>
+                <span class="relic-tag" id="h-relic" hidden></span>
+              </div>
             </div>
             <button type="button" class="ult-btn" id="btn-ult" title="Orbital Barrage (Spacebar)">
               <span class="u-ico">⚡</span>
@@ -322,10 +416,11 @@ body.in-run .canvas-box {
 
           <!-- Pre-Run Deploy Overlay -->
           <div class="deploy-ov" id="deploy-ov">
-            <div class="row" style="justify-content:space-between">
+            <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px">
               <span class="badge gold" id="ov-gold">💰 100 GOLD</span>
               <span class="badge" id="ov-hero-badge">🛡️ VANGUARD KNIGHT</span>
               <span class="badge green" id="ov-best">BEST: STAGE 0</span>
+              <span class="badge purple" id="ov-streak" hidden>🔥 0-WIN STREAK</span>
             </div>
 
             <div style="margin-top:auto;display:flex;flex-direction:column;gap:10px">
@@ -347,15 +442,24 @@ body.in-run .canvas-box {
           <!-- End-of-Run Summary Overlay -->
           <div class="result-ov" id="result-ov" hidden>
             <div class="result-box">
+              <div class="grade-seal" id="res-grade">S+</div>
               <h2 id="res-title">🏆 VICTORY!</h2>
               <div class="small muted" id="res-sub">Stage 1 Boss Destroyed</div>
+              <div class="nearmiss-banner" id="res-nearmiss" hidden></div>
               <div class="res-grid">
                 <div class="res-stat"><div class="k">SIEGE GOLD</div><div class="v" style="color:#ffe36e" id="res-gold">+0</div></div>
                 <div class="res-stat"><div class="k">WALLBOARD PTS</div><div class="v" style="color:#5ef29a" id="res-pts">+0</div></div>
                 <div class="res-stat"><div class="k">PEAK ARMY</div><div class="v" style="color:#25e8ff" id="res-army">0</div></div>
                 <div class="res-stat"><div class="k">SCORE</div><div class="v" id="res-score">0</div></div>
               </div>
-              <div class="small muted" id="res-meta" style="margin-bottom:14px"></div>
+              <div class="goal-card" id="res-goal" hidden>
+                <div class="goal-head">
+                  <span id="res-goal-txt" style="color:#ffe36e">🎯 Next Upgrade</span>
+                  <button type="button" class="btn gold sm" id="res-goal-btn" hidden style="padding:3px 9px;font-size:11px">⚡ Buy Now</button>
+                </div>
+                <div class="goal-bar"><div class="goal-fill" id="res-goal-fill" style="width:0%"></div></div>
+              </div>
+              <div class="small muted" id="res-meta" style="margin-bottom:12px"></div>
               <div class="row" style="justify-content:center">
                 <button type="button" class="btn gold" id="res-next" style="flex:1">▶ Next Stage</button>
                 <button type="button" class="btn ghost" id="res-lobby">⚒️ Armory</button>
@@ -411,9 +515,10 @@ let S = null;          // server /api/siege/state
 let selectedStage = 1; // chosen stage to deploy
 let deckTab = 'armory';
 
-/* ---------- Procedural Web Audio Battle SFX (respects global LANSfx mute) ---------- */
+/* ---------- Procedural Web Audio Battle SFX (Caudate Anticipation → NAc Harmonic Resolution) ---------- */
 const SiegeSfx = (() => {
-  let ac = null, lastShot = 0, lastHit = 0, lastFlip = 0;
+  let ac = null, lastShot = 0, lastHit = 0, lastFlip = 0, lastKill = 0;
+  const PENTA = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
   function ctxAudio() {
     if (window.LANSfx && LANSfx.isMuted()) return null;
     try {
@@ -428,12 +533,15 @@ const SiegeSfx = (() => {
     const o = c.createOscillator(), g = c.createGain();
     o.type = type;
     o.frequency.setValueAtTime(freq, t0);
-    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(35, slide), t0 + dur);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(28, slide), t0 + dur);
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.linearRampToValueAtTime(vol, t0 + 0.006);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     o.connect(g); g.connect(c.destination);
     o.start(t0); o.stop(t0 + dur + 0.02);
+  }
+  function subDrop(vol = 0.11, dur = 0.36) {
+    beep(82, dur, 'sine', vol, 30);
   }
   return {
     shoot(weapon) {
@@ -444,6 +552,13 @@ const SiegeSfx = (() => {
       else if (weapon === 'pyro') beep(260, 0.08, 'triangle', 0.045, 90);
       else if (weapon === 'scatter') beep(420, 0.045, 'square', 0.025, 160);
       else beep(680, 0.042, 'triangle', 0.028, 280);
+    },
+    killScale(combo, fever) {
+      const n = performance.now();
+      if (n - lastKill < 58) return;
+      lastKill = n;
+      const f = PENTA[combo % PENTA.length] * (fever ? 1.5 : 1.0);
+      beep(f, 0.055, 'sine', 0.032, f * 1.06);
     },
     gateTick(val) {
       const n = performance.now();
@@ -470,7 +585,33 @@ const SiegeSfx = (() => {
       beep(140, 0.18, 'sawtooth', 0.08, 38);
       beep(85, 0.22, 'triangle', 0.07, 30);
     },
+    subDrop,
+    graze() {
+      beep(1046.5, 0.07, 'sine', 0.065, 1568);
+      setTimeout(() => beep(1568, 0.11, 'triangle', 0.055, 2093), 42);
+    },
+    rouletteTick(i) {
+      const f = PENTA[i % PENTA.length] * 1.12;
+      beep(f, 0.038, 'triangle', 0.048, f * 1.08);
+    },
+    relicDrop() {
+      subDrop(0.11, 0.34);
+      [523.25, 659.25, 783.99, 1174.66].forEach((f, idx) =>
+        setTimeout(() => beep(f, 0.28, 'triangle', 0.065, f * 1.02), idx * 24)
+      );
+    },
+    jackpot() {
+      subDrop(0.10, 0.28);
+      [587.33, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, idx) =>
+        setTimeout(() => beep(f, 0.14, 'sine', 0.068, f * 1.08), idx * 45)
+      );
+    },
+    overtake() {
+      beep(659.25, 0.11, 'triangle', 0.075, 783.99);
+      setTimeout(() => beep(987.77, 0.18, 'sine', 0.08, 1318.51), 75);
+    },
     ult() {
+      subDrop(0.13, 0.42);
       beep(220, 0.32, 'sawtooth', 0.08, 880);
       setTimeout(() => beep(660, 0.42, 'sine', 0.09, 1320), 90);
     },
@@ -478,13 +619,21 @@ const SiegeSfx = (() => {
     saw() { beep(150, 0.09, 'sawtooth', 0.065, 95); },
     coin() { beep(1180, 0.05, 'sine', 0.032, 1560); },
     fever() {
+      subDrop(0.11, 0.34);
       beep(523, 0.09, 'triangle', 0.08, 659);
-      setTimeout(() => beep(784, 0.12, 'triangle', 0.08, 1046), 70);
-      setTimeout(() => beep(1046, 0.18, 'sine', 0.085, 1568), 140);
+      setTimeout(() => beep(784, 0.12, 'triangle', 0.08, 1046), 65);
+      setTimeout(() => beep(1046, 0.22, 'sine', 0.09, 1568), 130);
     },
     bossRoar() {
+      subDrop(0.12, 0.48);
       beep(115, 0.45, 'sawtooth', 0.095, 42);
       setTimeout(() => beep(82, 0.42, 'triangle', 0.09, 34), 120);
+    },
+    bossShatter() {
+      subDrop(0.15, 0.55);
+      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, idx) =>
+        setTimeout(() => beep(f, 0.34, 'triangle', 0.075, f * 1.03), idx * 55)
+      );
     },
     victory() { if (window.LANSfx) LANSfx.play('fanfare'); },
     defeat() { beep(240, 0.22, 'sawtooth', 0.08, 120); setTimeout(() => beep(150, 0.35, 'sawtooth', 0.08, 65), 180); },
@@ -545,6 +694,14 @@ function renderLobby() {
   $('ov-gold').textContent = `💰 ${LAN.fmt(p.gold)} GOLD`;
   $('ov-hero-badge').textContent = `⚔️ ${h.name.toUpperCase()}`;
   $('ov-best').textContent = `BEST: STAGE ${p.bestStage}`;
+  const stEl = $('ov-streak');
+  if (p.winStreak >= 1) {
+    stEl.hidden = false;
+    const bonusPct = Math.min(25, p.winStreak * 5);
+    stEl.textContent = `🔥 ${p.winStreak}-WIN STREAK (+${bonusPct}% GOLD)`;
+  } else {
+    stEl.hidden = true;
+  }
   $('st-squad').textContent = st.startSquad;
   $('st-dmg').textContent = Math.round(st.damage);
   $('st-rate').textContent = st.fireRate.toFixed(1);
@@ -673,6 +830,16 @@ function proj(xNorm, zNorm) {
   return { x, y, scale, halfW, depth };
 }
 
+/* ---------- Mystery Relic Pool (6 Run-Defining Neuro-Curiosity Augments) ---------- */
+const RELIC_POOL = [
+  { key: 'lightning', ico: '⚡', name: 'CHAIN LIGHTNING', desc: 'Every 4th bolt arcs lightning to 2 nearby foes', color: '#38f6ff' },
+  { key: 'vampiric',  ico: '🧛', name: 'VAMPIRIC SQUAD',  desc: 'Every 10 kills recruits +1 fresh trooper',      color: '#ff3b5c' },
+  { key: 'explosive', ico: '💥', name: 'EXPLOSIVE CRITS', desc: 'Every Critical Hit triggers a 60% AoE blast',   color: '#ff882e' },
+  { key: 'nanoAegis', ico: '🛡️', name: 'NANO-AEGIS',      desc: '+2 Aegis now & +1 regenerating shield / 12s',   color: '#25e8ff' },
+  { key: 'echo',      ico: '🌀', name: 'TWIN-SHOT ECHO',  desc: 'Every 3rd volley fires a phantom echo salvo',   color: '#d946ef' },
+  { key: 'midas',     ico: '💰', name: 'MIDAS ROUNDS',    desc: '2× magnet gold coins & +30% score on kills',    color: '#ffe36e' },
+];
+
 /* ---------- Game State ---------- */
 const G = {
   mode: 'lobby', // 'lobby' | 'play' | 'over'
@@ -690,7 +857,23 @@ const G = {
   peakArmy: 8,
   aegis: 0,       // Aegis shield charges (absorbs next N hits!)
   combo: 0,       // Kill/flip streak
+  maxCombo: 0,
   fever: false,   // True when combo >= 25
+  grazes: 0,      // Close-call dodges
+  goblinsSlain: 0,
+  bossHitsTaken: 0,
+  bossExecute: false,
+  relic: null,    // Active Mystery Relic object
+  roulette: null, // { t, tickCd, idx, chosen, lockHold }
+  nanoAegisT: 0,
+  vampKillAcc: 0,
+  volleyCount: 0,
+  echoQueueT: 0,
+  bulletSeq: 0,
+  rivalTarget: null, // { tag, emoji, score }
+  rivalBeaten: false,
+  pbTarget: 0,
+  pbBeaten: false,
   score: 0,
   kills: 0,
   gatesFlipped: 0,
@@ -703,6 +886,7 @@ const G = {
   bonusPierce: 0,
   bonusSplash: 0,
   cryoSlow: false,
+  overclocked: false,
   fireCd: 0,
   archonBeamCd: 4.5,
   muzzleT: 0,
@@ -716,13 +900,14 @@ const G = {
   events: [],
   boss: null,
   // Entities
-  gates: [],      // {id, z, lane(-1|1), op, val, lockHp, maxLockHp, hits, hitFlash, flipStep, triggered, shootable}
+  gates: [],      // {id, z, lane(-1|1), op, val, maxVal, lockHp, maxLockHp, flipAcc, hitFlash, triggered, shootable}
   barrels: [],    // {id, x, z, hp, maxHp, kind, label, color, hitFlash}
-  saws: [],       // {id, x, baseX, amp, freq, ph, z, r, hitCd}
+  saws: [],       // {id, x, baseX, amp, freq, ph, z, r, hitCd, grazed}
   mortars: [],    // {id, x, z, t, maxT, r, fromX, fromZ, color}
   enemies: [],    // {id, x, z, hp, maxHp, kind, speed, r, hitFlash, slowT, phase, shootCd}
-  bullets: [],    // {x, z, vx, vz, dmg, crit, pierce, splash, color, cryo, hitIds}
+  bullets: [],    // {x, z, vx, vz, dmg, crit, pierce, splash, color, cryo, chain, hitIds}
   beams: [],      // {x, z0, z1, t, maxT, color, width}
+  arcs: [],       // {x0, y0, x1, y1, t, maxT, color}
   rings: [],      // {x, y, r, maxR, t, maxT, color}
   coins: [],      // {x, y, vx, vy, life}
   particles: [],  // {x, y, vx, vy, r, life, maxLife, color, kind}
@@ -730,8 +915,10 @@ const G = {
   ambients: [],   // background embers / snow / stars
   shake: 0,
   hitStop: 0,
+  slowMoT: 0,
   redFlash: 0,
   goldFlash: 0,
+  cyanFlash: 0,
 };
 
 function initAmbients() {
@@ -764,11 +951,12 @@ function buildStageTimeline(stage) {
   add(8.4, 'horde', { count: 10 + stage * 2, kind: 'goblin', hp: 31 * hpScale, spread: 0.78 });
   add(9.8, 'horde', { count: 2 + Math.floor(stage / 2), kind: 'mortar', hp: 52 * hpScale, spread: 0.65 });
 
-  // WAVE 2: Shield-Locked ×2 Multiplier Gamble + Shieldbearers + Sawblade Gauntlet + Aegis Barrel
+  // WAVE 2: Shield-Locked ×2 Multiplier Gamble + Mystery Relic Crate + Shieldbearers + Sawblade + Aegis + Rare Golden Loot Goblin!
   add(12.8, 'gatePair', {
     left: { op: 'mul', val: 2, shootable: false, lockHp: Math.round(170 * hpScale) },
     right: { op: 'add', val: 9 + stage, maxVal: 16 + stage * 2, shootable: true },
   });
+  add(14.4, 'barrel', { x: 0.0, hp: 115 * hpScale, kind: 'relic', label: '? RELIC', color: '#d946ef' });
   add(15.4, 'horde', { count: 6 + stage * 2, kind: 'shield', hp: 84 * hpScale, spread: 0.76 });
   add(16.8, 'saw', { x: 0.42, amp: 0.40, freq: 2.1, r: 0.16 });
   add(18.0, 'horde', { count: 3 + Math.floor(stage / 2), kind: 'brute', hp: 118 * hpScale, spread: 0.62 });
@@ -777,10 +965,13 @@ function buildStageTimeline(stage) {
     left: { op: 'add', val: -(10 + stage * 3), maxVal: 12 + stage, shootable: true },
     right: { op: 'add', val: -(5 + stage * 2), maxVal: 10 + stage, shootable: true },
   });
+  if (window.__forceGoblin || Math.random() < 0.50) {
+    add(22.4, 'lootGoblin', { hp: 210 * hpScale });
+  }
   add(23.6, 'horde', { count: 13 + stage * 2, kind: 'goblin', hp: 42 * hpScale, spread: 0.82 });
   add(24.4, 'horde', { count: 3 + Math.floor(stage / 2), kind: 'mortar', hp: 70 * hpScale, spread: 0.72 });
 
-  // WAVE 3: Brutal Final Push — Sawblades + Locked High-Bonus vs ÷2 Trap + Armored Vanguard + Weapon Barrel
+  // WAVE 3: Brutal Final Push — Sawblades + Locked High-Bonus vs High-Stakes OVERCLOCK Gamble + Armored Vanguard + Weapon Barrel
   add(27.5, 'barrel', { x: 0.0, hp: 220 * hpScale, kind: 'plasma', label: 'PLASMA DMG', color: '#ff2bd6' });
   add(28.8, 'saw', { x: -0.5, amp: 0.32, freq: 2.3, r: 0.16 });
   add(29.9, 'saw', { x: 0.5, amp: 0.32, freq: 2.3, r: 0.16 });
@@ -788,7 +979,7 @@ function buildStageTimeline(stage) {
   add(32.2, 'horde', { count: 4 + Math.floor(stage / 2), kind: 'brute', hp: 145 * hpScale, spread: 0.68 });
   add(34.8, 'gatePair', {
     left: { op: 'add', val: 16 + stage * 2, maxVal: 24 + stage * 2, shootable: true, lockHp: Math.round(240 * hpScale) },
-    right: { op: 'div', val: 2, shootable: false },
+    right: { op: 'overclock', val: 35, shootable: false },
   });
   add(36.8, 'barrel', { x: 0.46, hp: 250 * hpScale, kind: 'cryo', label: 'CRYO RAIL', color: '#38e8ff' });
   add(37.6, 'horde', { count: 12 + stage * 2, kind: 'goblin', hp: 48 * hpScale, spread: 0.84 });
@@ -823,19 +1014,28 @@ async function startRun(stageNum) {
     G.px = 0; G.targetX = 0;
     G.army = res.stats.startSquad;
     G.peakArmy = G.army;
-    G.aegis = 0; G.combo = 0; G.fever = false;
+    G.aegis = 0; G.combo = 0; G.maxCombo = 0; G.fever = false;
+    G.grazes = 0; G.goblinsSlain = 0; G.bossHitsTaken = 0; G.bossExecute = false;
+    G.relic = null; G.roulette = null; G.nanoAegisT = 0; G.vampKillAcc = 0;
+    G.volleyCount = 0; G.echoQueueT = 0; G.bulletSeq = 0;
+    G.rivalTarget = (S && S.nextRival && S.nextRival.bestScore > 0)
+      ? { tag: S.nextRival.tag, emoji: S.nextRival.emoji || '⚔️', score: S.nextRival.bestScore }
+      : null;
+    G.rivalBeaten = false;
+    G.pbTarget = (S && S.profile && S.profile.bestScore > 0) ? S.profile.bestScore : 0;
+    G.pbBeaten = false;
     G.score = 0; G.kills = 0; G.gatesFlipped = 0; G.bossKilled = false;
     G.weaponName = res.stats.hero.name;
     G.bonusSpread = 0; G.bonusDmgMult = 1.0; G.bonusRateMult = 1.0;
-    G.bonusPierce = 0; G.bonusSplash = 0; G.cryoSlow = false;
+    G.bonusPierce = 0; G.bonusSplash = 0; G.cryoSlow = false; G.overclocked = false;
     G.fireCd = 0; G.archonBeamCd = 4.0; G.muzzleT = 0;
     G.ultCharge = 25; G.ultTimer = 0;
     G.progress = 0; G.waveIdx = 1; G.spawnCursor = 0;
     G.events = buildStageTimeline(res.stage);
     G.boss = null;
     G.gates = []; G.barrels = []; G.saws = []; G.mortars = []; G.enemies = []; G.bullets = [];
-    G.beams = []; G.rings = []; G.coins = []; G.particles = []; G.popups = [];
-    G.shake = 0; G.hitStop = 0; G.redFlash = 0; G.goldFlash = 0;
+    G.beams = []; G.arcs = []; G.rings = []; G.coins = []; G.particles = []; G.popups = [];
+    G.shake = 0; G.hitStop = 0; G.slowMoT = 0; G.redFlash = 0; G.goldFlash = 0; G.cyanFlash = 0;
 
     document.body.classList.add('in-run');
     resizeCanvas();
@@ -844,8 +1044,24 @@ async function startRun(stageNum) {
     $('hud-top').hidden = false;
     $('hud-bottom').hidden = false;
     $('boss-hud').hidden = true;
+    $('boss-hud').classList.remove('execute');
     $('combo-hud').hidden = true;
+    $('relic-roulette').hidden = true;
     $('h-aegis').hidden = true;
+    $('h-relic').hidden = true;
+    const rh = $('rival-hud');
+    rh.classList.remove('beaten', 'under-boss');
+    if (G.rivalTarget) {
+      rh.hidden = false;
+      $('rival-lbl').textContent = '🏆 LAN RIVAL';
+      $('rival-val').textContent = `${G.rivalTarget.emoji} ${G.rivalTarget.tag} · ${LAN.fmt(G.rivalTarget.score)}`;
+    } else if (G.pbTarget > 0) {
+      rh.hidden = false;
+      $('rival-lbl').textContent = '⭐ PERSONAL BEST';
+      $('rival-val').textContent = `${LAN.fmt(G.pbTarget)} PTS`;
+    } else {
+      rh.hidden = true;
+    }
     $('h-stage-lbl').textContent = `STAGE ${G.stage} · ${G.biome.name.toUpperCase()}`;
     $('h-weapon').textContent = G.weaponName;
     if (window.LANSfx) LANSfx.play('ready');
@@ -854,6 +1070,23 @@ async function startRun(stageNum) {
   } finally {
     $('btn-deploy').disabled = false;
   }
+}
+
+function animateCount(el, target, prefix = '', dur = 520) {
+  const t0 = performance.now();
+  let lastBeep = 0;
+  function step(now) {
+    const p = Math.min(1, (now - t0) / dur);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = prefix + LAN.fmt(Math.round(target * eased));
+    if (p < 1) {
+      if (now - lastBeep > 75 && target > 0) { lastBeep = now; SiegeSfx.coin(); }
+      requestAnimationFrame(step);
+    } else {
+      el.textContent = prefix + LAN.fmt(target);
+    }
+  }
+  requestAnimationFrame(step);
 }
 
 async function endRun(victory) {
@@ -865,6 +1098,13 @@ async function endRun(victory) {
   $('hud-bottom').hidden = true;
   $('boss-hud').hidden = true;
   $('combo-hud').hidden = true;
+  $('rival-hud').hidden = true;
+  $('relic-roulette').hidden = true;
+
+  const bossHpPctLeft = (G.boss && G.boss.hp > 0 && G.boss.maxHp > 0)
+    ? Math.max(1, Math.round((G.boss.hp / G.boss.maxHp) * 100))
+    : 0;
+  const noHitBoss = !!(victory && G.boss && G.bossHitsTaken === 0);
 
   try {
     const res = await LAN.api('/api/siege/finish', {
@@ -877,19 +1117,91 @@ async function endRun(victory) {
       gatesFlipped: G.gatesFlipped,
       bossKilled: G.bossKilled,
       durationSecs: Number(G.runElapsed.toFixed(2)),
+      grazes: G.grazes,
+      goblinsSlain: G.goblinsSlain,
+      bossHpPctLeft,
+      noHitBoss,
+      maxCombo: G.maxCombo,
+      relicName: G.relic ? G.relic.name : '',
     });
     S = res;
     const r = res.result;
+
+    // Chrome Mastery Grade Seal (S+ / S / A / B / C)
+    const gs = $('res-grade');
+    const gKey = (r.grade || 'A').toLowerCase().replace('+', 'plus');
+    gs.textContent = r.grade || 'A';
+    gs.className = 'grade-seal ' + (gKey === 'splus' ? '' : gKey === 's' ? 'g-s' : gKey === 'a' ? 'g-a' : gKey === 'b' ? 'g-b' : 'g-c');
+
     $('res-title').textContent = victory ? (r.firstClear ? '👑 STAGE CONQUERED!' : '⚔️ VICTORY!') : '💀 SQUAD OVERRUN';
     $('res-title').style.color = victory ? '#ffe36e' : '#ff5a7a';
     $('res-sub').textContent = victory
       ? `Stage ${r.stage} ${G.biome.bossName} shattered!`
       : `Fell on Stage ${r.stage} · Spend Gold in the Armory & strike back!`;
-    $('res-gold').textContent = `+${LAN.fmt(r.goldEarned)}`;
+
+    // Near-Miss Defeat Framing OR Win-Streak / Rival Overtake Celebration!
+    const nm = $('res-nearmiss');
+    nm.classList.remove('streak');
+    if (!victory && r.bossHpPctLeft > 0) {
+      nm.hidden = false;
+      nm.textContent = `🔥 SO CLOSE! ${G.biome.bossName} HAD ONLY ${r.bossHpPctLeft}% HP LEFT!`;
+    } else if (!victory && G.waveIdx >= 3) {
+      nm.hidden = false;
+      nm.textContent = `🔥 ALMOST THERE! Reached Wave 3 — 1 upgrade tips the scale!`;
+    } else if (victory && r.winStreak >= 2) {
+      nm.hidden = false;
+      nm.classList.add('streak');
+      const bonusPct = Math.round((r.streakGoldMult - 1) * 100);
+      nm.textContent = `🔥 ${r.winStreak}-WIN STREAK! (+${bonusPct}% BONUS GOLD)${G.rivalBeaten ? ' · 🏆 RIVAL PASSED!' : ''}`;
+    } else if (G.rivalBeaten && G.rivalTarget) {
+      nm.hidden = false;
+      nm.classList.add('streak');
+      nm.textContent = `🏆 OVERTAKEN! You beat ${G.rivalTarget.emoji} ${G.rivalTarget.tag}'s score!`;
+    } else {
+      nm.hidden = true;
+    }
+
+    // Animated Gold & Score Count-Up!
+    animateCount($('res-gold'), r.goldEarned, '+', 520);
     $('res-pts').textContent = r.pointsEarned > 0 ? `+${r.pointsEarned} PTS` : '+0 (2m CD)';
     $('res-army').textContent = LAN.fmt(r.peakArmy);
-    $('res-score').textContent = LAN.fmt(r.score);
-    $('res-meta').textContent = `${r.kills} enemies slain · ${r.gatesFlipped} red gates flipped`;
+    animateCount($('res-score'), r.score, '', 560);
+
+    // Endowed Next-Goal Progress Bar (eliminates post-reward dopamine drop!)
+    const ng = res.nextGoal;
+    const gc = $('res-goal');
+    if (ng) {
+      gc.hidden = false;
+      $('res-goal-fill').style.width = `${ng.pct}%`;
+      const gbtn = $('res-goal-btn');
+      if (ng.ready) {
+        $('res-goal-txt').textContent = `⚡ READY: ${ng.name} (💰 ${LAN.fmt(ng.cost)}g)`;
+        gbtn.hidden = false;
+        gbtn.textContent = ng.type === 'hero' ? '🦸 Recruit' : '⚒️ Upgrade';
+        gbtn.onclick = async () => {
+          gbtn.disabled = true;
+          try {
+            if (ng.type === 'hero') await window.pickHero(ng.key);
+            else await window.buyUp(ng.key);
+            gbtn.textContent = '✓ BOUGHT!';
+            $('res-goal-fill').style.width = '100%';
+          } finally { gbtn.disabled = false; }
+        };
+      } else {
+        $('res-goal-txt').textContent = `🎯 ${LAN.fmt(ng.gold)} / ${LAN.fmt(ng.cost)}g (${ng.pct}%) → ${ng.name}`;
+        gbtn.hidden = true;
+      }
+    } else {
+      gc.hidden = true;
+    }
+
+    const tags = [`${r.kills} slain`];
+    if (r.grazes > 0) tags.push(`⚡ ${r.grazes} Close Call${r.grazes > 1 ? 's' : ''}`);
+    if (r.goblinsSlain > 0) tags.push(`💰 Loot Goblin (+${r.goblinBonusGold}g)`);
+    if (r.relicName) tags.push(`🎁 ${r.relicName}`);
+    if (r.gatesFlipped > 0) tags.push(`${r.gatesFlipped} flipped`);
+    $('res-meta').textContent = tags.join(' · ');
+
     $('res-next').textContent = victory ? `▶ Stage ${r.stage + 1}` : `↻ Retry Stage ${r.stage}`;
     selectedStage = victory ? Math.min(S.profile.nextStage, r.stage + 1) : r.stage;
     $('result-ov').hidden = false;
@@ -910,6 +1222,8 @@ function exitToLobby() {
   $('hud-bottom').hidden = true;
   $('boss-hud').hidden = true;
   $('combo-hud').hidden = true;
+  $('rival-hud').hidden = true;
+  $('relic-roulette').hidden = true;
   $('deploy-ov').hidden = false;
   renderLobby();
 }
@@ -971,6 +1285,7 @@ function spawnCoins(x, y, count = 2) {
 function bumpCombo(n = 1) {
   const wasFever = G.fever;
   G.combo += n;
+  G.maxCombo = Math.max(G.maxCombo, G.combo);
   if (!wasFever && G.combo >= 25) {
     G.fever = true;
     G.goldFlash = Math.max(G.goldFlash, 0.45);
@@ -978,8 +1293,47 @@ function bumpCombo(n = 1) {
     addPopup(W * 0.5, H * 0.40, '🔥 FEVER OVERDRIVE! (+25% RATE)', '#ffe36e', 1.3);
   }
 }
+function triggerGraze(gx, gz, label = '⚡ CLOSE CALL!') {
+  if (G.mode !== 'play') return;
+  G.grazes++;
+  G.slowMoT = Math.max(G.slowMoT, 0.085);
+  G.cyanFlash = Math.max(G.cyanFlash, 0.45);
+  G.ultCharge = Math.min(100, G.ultCharge + 10);
+  G.score += 120;
+  bumpCombo(5);
+  SiegeSfx.graze();
+  const pt = proj(gx, gz);
+  addRing(pt.x, pt.y - 12, 54, '#38f6ff', 0.34);
+  spawnBurst(pt.x, pt.y - 12, '#38f6ff', 10, 145);
+  addPopup(pt.x, pt.y - 46, `${label} +10% ULT`, '#38f6ff', 1.15);
+}
+function startRelicRoulette() {
+  const pool = RELIC_POOL.filter(r => !G.relic || r.key !== G.relic.key);
+  const chosen = pool[Math.floor(Math.random() * pool.length)] || RELIC_POOL[0];
+  G.roulette = { t: 0.62, tickCd: 0, idx: 0, chosen, lockHold: 1.15, locked: false };
+  const box = $('relic-roulette');
+  box.hidden = false;
+  box.classList.remove('locked');
+  $('rr-k').textContent = '🎁 DECODING MYSTERY RELIC...';
+  $('rr-d').textContent = '50/50 Quantum Roll...';
+}
+function applyRelic(rel) {
+  G.relic = rel;
+  const tag = $('h-relic');
+  tag.hidden = false;
+  tag.textContent = `${rel.ico} ${rel.name}`;
+  tag.style.color = rel.color;
+  if (rel.key === 'nanoAegis') {
+    G.aegis = Math.min(5, G.aegis + 2);
+    G.nanoAegisT = 12.0;
+  }
+  G.goldFlash = Math.max(G.goldFlash, 0.42);
+  SiegeSfx.relicDrop();
+  addPopup(W * 0.5, H * 0.38, `${rel.ico} ${rel.name}!`, rel.color, 1.32);
+}
 function damageSquad(loss, label = '') {
   if (loss <= 0 || G.ultTimer > 0) return;
+  if (G.boss && G.boss.hp > 0) G.bossHitsTaken++;
   const pt = proj(G.px, 0.04);
   if (G.aegis > 0) {
     G.aegis--;
@@ -1080,8 +1434,22 @@ function spawnEvent(ev) {
       x: ev.data.x, baseX: ev.data.x,
       amp: ev.data.amp || 0.35, freq: ev.data.freq || 2.0,
       ph: Math.random() * 6.28,
-      z: 1.0, r: ev.data.r || 0.16, hitCd: 0,
+      z: 1.0, r: ev.data.r || 0.16, hitCd: 0, grazed: false,
     });
+  } else if (ev.type === 'lootGoblin') {
+    const startSide = Math.random() < 0.5 ? -0.78 : 0.78;
+    G.enemies.push({
+      id: eidSeq++,
+      x: startSide, z: 0.96,
+      hp: ev.data.hp, maxHp: ev.data.hp,
+      kind: 'lootGoblin', speed: 0.085,
+      r: 0.135, hitFlash: 0, slowT: 0,
+      phase: Math.random() * 6.28,
+      vxDir: -Math.sign(startSide),
+      trailCd: 0,
+    });
+    SiegeSfx.overtake();
+    addPopup(W * 0.5, H * 0.32, '👑 GOLDEN LOOT GOBLIN! FOCUS FIRE!', '#ffe36e', 1.28);
   } else if (ev.type === 'horde') {
     spawnHorde(ev.data.count, ev.data.kind, ev.data.hp, ev.data.spread);
   } else if (ev.type === 'boss') {
@@ -1117,14 +1485,41 @@ function damageEnemy(en, dmg, isCrit) {
   if (G.cryoSlow) en.slowT = 1.6;
   if (en.hp <= 0) {
     G.kills++;
-    bumpCombo(1);
-    const feverMult = G.fever ? 1.5 : 1.0;
-    const basePts = en.kind === 'goblin' ? 28 : en.kind === 'mortar' ? 65 : en.kind === 'shield' ? 60 : 95;
+    bumpCombo(en.kind === 'lootGoblin' ? 6 : 1);
+    const hasMidas = G.relic && G.relic.key === 'midas';
+    const feverMult = (G.fever ? 1.5 : 1.0) * (hasMidas ? 1.3 : 1.0);
+    const basePts = en.kind === 'lootGoblin' ? 600 : en.kind === 'goblin' ? 28 : en.kind === 'mortar' ? 65 : en.kind === 'shield' ? 60 : 95;
     G.score += Math.round(basePts * feverMult);
-    G.ultCharge = Math.min(100, G.ultCharge + (en.kind === 'goblin' ? 1.8 : 4.0));
+    G.ultCharge = Math.min(100, G.ultCharge + (en.kind === 'lootGoblin' ? 25 : en.kind === 'goblin' ? 1.8 : 4.0));
     const pt = proj(en.x, en.z);
-    spawnBurst(pt.x, pt.y, en.kind === 'brute' ? '#ff882e' : en.kind === 'mortar' ? '#c084fc' : '#ff3b5c', en.kind === 'brute' ? 22 : 9, en.kind === 'brute' ? 220 : 120);
-    spawnCoins(pt.x, pt.y - 8, en.kind === 'goblin' ? 1 : 2);
+
+    // Vampiric Squad Relic: every 10 kills recruits +1 fresh soldier!
+    if (G.relic && G.relic.key === 'vampiric') {
+      G.vampKillAcc++;
+      if (G.vampKillAcc >= 10) {
+        G.vampKillAcc = 0;
+        G.army = Math.min(999, G.army + 1);
+        G.peakArmy = Math.max(G.peakArmy, G.army);
+        const hpPt = proj(G.px, 0.04);
+        addPopup(hpPt.x, hpPt.y - 34, '🧛 +1 RECRUIT!', '#ff5a7a', 0.95);
+      }
+    }
+
+    if (en.kind === 'lootGoblin') {
+      G.goblinsSlain++;
+      G.shake = Math.max(G.shake, 16);
+      G.goldFlash = Math.max(G.goldFlash, 0.8);
+      SiegeSfx.jackpot();
+      addRing(pt.x, pt.y - 10, 105, '#ffe36e', 0.48);
+      spawnBurst(pt.x, pt.y - 10, '#ffe36e', 38, 280);
+      spawnCoins(pt.x, pt.y - 12, 24);
+      addPopup(pt.x, pt.y - 34, '👑 JACKPOT! +BONUS GOLD!', '#ffe36e', 1.45);
+    } else {
+      SiegeSfx.killScale(G.combo, G.fever);
+      spawnBurst(pt.x, pt.y, en.kind === 'brute' ? '#ff882e' : en.kind === 'mortar' ? '#c084fc' : '#ff3b5c', en.kind === 'brute' ? 22 : 9, en.kind === 'brute' ? 220 : 120);
+      spawnCoins(pt.x, pt.y - 8, (en.kind === 'goblin' ? 1 : 2) * (hasMidas ? 2 : 1));
+    }
+
     if (isCrit) {
       addRing(pt.x, pt.y - 8, 28, '#ffe36e', 0.25);
       addPopup(pt.x, pt.y - 12, `CRIT ${Math.round(dmg)}!`, '#ffe36e', 0.92);
@@ -1170,6 +1565,15 @@ function damageBoss(dmg, isCrit) {
     addPopup(W * 0.5, H * 0.34, '🔥 BOSS ENRAGED!', '#ff2957', 1.38);
   }
 
+  // Phase Trigger 3: <= 15% HP -> FINISH-LINE EXECUTE SURGE! (Goal-Gradient Dopamine Ramp)
+  if (!G.bossExecute && hpPct <= 0.15 && b.hp > 0) {
+    G.bossExecute = true;
+    $('boss-hud').classList.add('execute');
+    $('boss-name').textContent = `🎯 EXECUTE! ${b.name}`;
+    SiegeSfx.overtake();
+    addPopup(W * 0.5, H * 0.34, '🎯 FINISH IT! EXECUTE!', '#ffe36e', 1.42);
+  }
+
   if (isCrit && Math.random() < 0.28) {
     const pt = proj(b.x + (Math.random() - 0.5) * 0.25, b.z);
     addPopup(pt.x, pt.y - 44, `CRIT ${Math.round(dmg)}!`, '#ffe36e', 1.0);
@@ -1177,22 +1581,23 @@ function damageBoss(dmg, isCrit) {
   if (b.hp <= 0) {
     G.bossKilled = true;
     G.score += 1400 + G.stage * 450 + G.army * 18;
-    G.shake = 24;
-    G.hitStop = 0.16;
-    G.goldFlash = 0.9;
+    G.shake = 26;
+    G.hitStop = 0.08;
+    G.slowMoT = 0.24;
+    G.goldFlash = 0.95;
     const pt = proj(b.x, b.z);
-    addRing(pt.x, pt.y - 24, 150, '#ffe36e', 0.55);
-    addRing(pt.x, pt.y - 24, 110, '#ff3b5c', 0.45);
-    spawnBurst(pt.x, pt.y - 20, '#ffe36e', 48, 340);
-    spawnBurst(pt.x, pt.y - 20, '#ff3b5c', 38, 280);
-    spawnCoins(pt.x, pt.y - 20, 14);
-    SiegeSfx.boom();
-    addPopup(pt.x, pt.y - 36, '💥 BOSS SHATTERED!', '#ffe36e', 1.6);
-    setTimeout(() => endRun(true), 750);
+    addRing(pt.x, pt.y - 24, 175, '#ffe36e', 0.62);
+    addRing(pt.x, pt.y - 24, 125, '#ff3b5c', 0.50);
+    spawnBurst(pt.x, pt.y - 20, '#ffe36e', 56, 360);
+    spawnBurst(pt.x, pt.y - 20, '#ff3b5c', 42, 300);
+    spawnCoins(pt.x, pt.y - 20, 24);
+    SiegeSfx.bossShatter();
+    addPopup(pt.x, pt.y - 36, '💥 BOSS SHATTERED!', '#ffe36e', 1.65);
+    setTimeout(() => endRun(true), 880);
   }
 }
 
-function fireVolley() {
+function fireVolley(isEcho = false) {
   const st = G.stats, h = st.hero;
   const ultBoost = G.ultTimer > 0 ? 1.40 : 1.0;
   // Sublinear army scaling: massive armies feel awesome without 1-framing bosses!
@@ -1201,9 +1606,17 @@ function fireVolley() {
   const totalSpread = h.spread + G.bonusSpread;
   // Hero innate spread is already balanced via hero dmgMult/rateMult; scale barrel bonus spread sublinearly
   const spreadDiv = Math.pow(h.spread, 0.38) * Math.pow(totalSpread / h.spread, 0.72);
-  const perBulletDmg = (st.damage * G.bonusDmgMult * ultBoost * armyFactor) / (streams * spreadDiv);
+  const echoScale = isEcho ? 0.65 : 1.0;
+  const perBulletDmg = (st.damage * G.bonusDmgMult * ultBoost * armyFactor * echoScale) / (streams * spreadDiv);
   const pierce = h.pierce + G.bonusPierce + (G.ultTimer > 0 ? 1 : 0);
   const splash = h.splash + G.bonusSplash;
+
+  if (!isEcho) {
+    G.volleyCount++;
+    if (G.relic && G.relic.key === 'echo' && G.volleyCount % 3 === 0) {
+      G.echoQueueT = 0.11;
+    }
+  }
 
   SiegeSfx.shoot(h.weapon);
   G.muzzleT = 0.07;
@@ -1211,14 +1624,16 @@ function fireVolley() {
     const off = streams === 1 ? 0 : ((s / (streams - 1)) * 2 - 1) * Math.min(0.32, 0.055 * Math.sqrt(G.army));
     const bx = Math.max(-0.92, Math.min(0.92, G.px + off));
     for (let k = 0; k < totalSpread; k++) {
+      G.bulletSeq++;
       const ang = totalSpread === 1 ? 0 : ((k / (totalSpread - 1)) - 0.5) * 0.28;
       const isCrit = Math.random() < st.critChance;
+      const chain = !!(G.relic && G.relic.key === 'lightning' && G.bulletSeq % 4 === 0);
       G.bullets.push({
         x: bx, z: 0.05,
         vx: ang * 1.15, vz: h.weapon === 'rail' ? 2.55 : 1.95,
         dmg: perBulletDmg * (isCrit ? st.critMult : 1.0),
-        crit: isCrit, pierce, splash,
-        color: (G.ultTimer > 0 || G.fever) ? '#ffe36e' : G.cryoSlow ? '#38e8ff' : h.color,
+        crit: isCrit, pierce, splash, chain,
+        color: isEcho ? '#f0abfc' : G.overclocked ? '#ff2bd6' : (G.ultTimer > 0 || G.fever) ? '#ffe36e' : G.cryoSlow ? '#38e8ff' : h.color,
         cryo: G.cryoSlow,
         hitIds: new Set(),
       });
@@ -1250,12 +1665,71 @@ function stepGame(dt) {
   if (G.mode !== 'play') return;
   if (G.hitStop > 0) { G.hitStop = Math.max(0, G.hitStop - dt); return; }
 
+  // Micro bullet-time slow-mo on Close-Call Graze & Boss Shatter!
+  let rawDt = dt;
+  if (G.slowMoT > 0) {
+    G.slowMoT = Math.max(0, G.slowMoT - dt);
+    dt = dt * 0.28;
+  }
+
   G.runElapsed += dt;
-  G.shake = Math.max(0, G.shake - dt * 28);
-  G.redFlash = Math.max(0, G.redFlash - dt * 2.5);
-  G.goldFlash = Math.max(0, G.goldFlash - dt * 2.0);
-  G.muzzleT = Math.max(0, (G.muzzleT || 0) - dt);
+  G.shake = Math.max(0, G.shake - rawDt * 28);
+  G.redFlash = Math.max(0, G.redFlash - rawDt * 2.5);
+  G.goldFlash = Math.max(0, G.goldFlash - rawDt * 2.0);
+  G.cyanFlash = Math.max(0, G.cyanFlash - rawDt * 3.0);
+  G.muzzleT = Math.max(0, (G.muzzleT || 0) - rawDt);
   if (G.ultTimer > 0) G.ultTimer = Math.max(0, G.ultTimer - dt);
+
+  // Mystery Relic 0.6s Anticipation Roulette Banner!
+  if (G.roulette) {
+    const rl = G.roulette;
+    if (!rl.locked) {
+      rl.t -= rawDt;
+      rl.tickCd -= rawDt;
+      if (rl.tickCd <= 0) {
+        rl.tickCd = 0.068;
+        rl.idx = (rl.idx + 1) % RELIC_POOL.length;
+        const preview = RELIC_POOL[rl.idx];
+        $('rr-v').textContent = `${preview.ico} ${preview.name}`;
+        SiegeSfx.rouletteTick(rl.idx);
+      }
+      if (rl.t <= 0) {
+        rl.locked = true;
+        const box = $('relic-roulette');
+        box.classList.add('locked');
+        $('rr-k').textContent = '✨ MYSTERY RELIC UNLOCKED!';
+        $('rr-v').textContent = `${rl.chosen.ico} ${rl.chosen.name}`;
+        $('rr-d').textContent = rl.chosen.desc;
+        applyRelic(rl.chosen);
+      }
+    } else {
+      rl.lockHold -= rawDt;
+      if (rl.lockHold <= 0) {
+        G.roulette = null;
+        $('relic-roulette').hidden = true;
+      }
+    }
+  }
+
+  // Nano-Aegis Relic passive shield regen (every 12s up to 3 shields)
+  if (G.relic && G.relic.key === 'nanoAegis') {
+    G.nanoAegisT -= dt;
+    if (G.nanoAegisT <= 0) {
+      G.nanoAegisT = 12.0;
+      if (G.aegis < 3) {
+        G.aegis++;
+        const pt = proj(G.px, 0.04);
+        addRing(pt.x, pt.y - 16, 44, '#38f6ff', 0.34);
+        addPopup(pt.x, pt.y - 40, '🛡️ NANO-AEGIS +1', '#38f6ff', 0.95);
+      }
+    }
+  }
+
+  // Twin-Shot Echo queued volley
+  if (G.echoQueueT > 0) {
+    G.echoQueueT -= dt;
+    if (G.echoQueueT <= 0) fireVolley(true);
+  }
 
   // Keyboard steering
   const keySpeed = 1.85;
@@ -1315,6 +1789,24 @@ function stepGame(dt) {
           continue;
         }
         const before = G.army;
+        if (g.op === 'overclock') {
+          // High-Stakes Risk/Reward Gamble Gate: sacrifice 20% army for +35% weapon DMG!
+          const sac = Math.max(2, Math.floor(G.army * 0.20));
+          G.army = Math.max(1, G.army - sac);
+          G.bonusDmgMult = Math.min(2.8, G.bonusDmgMult * 1.35);
+          G.overclocked = true;
+          G.weaponName = '⚡ Overclocked Plasma';
+          $('h-weapon').textContent = G.weaponName;
+          SiegeSfx.relicDrop();
+          bumpCombo(4);
+          G.goldFlash = Math.max(G.goldFlash, 0.5);
+          G.ultCharge = Math.min(100, G.ultCharge + 18);
+          G.score += 320;
+          addRing(pt.x, pt.y - 14, 64, '#d946ef', 0.42);
+          spawnBurst(pt.x, pt.y - 18, '#d946ef', 24, 195);
+          addPopup(pt.x, pt.y - 38, `⚡ OVERCLOCK +35% DMG (-${sac})!`, '#f0abfc', 1.25);
+          continue;
+        }
         if (g.op === 'add') G.army = Math.round(G.army + g.val);
         else if (g.op === 'mul') G.army = Math.round(G.army + Math.min(60, G.army * (g.val - 1)));
         else if (g.op === 'div') G.army = Math.max(1, Math.floor(G.army / Math.max(2, g.val)));
@@ -1343,23 +1835,28 @@ function stepGame(dt) {
   }
   G.gates = G.gates.filter(g => g.z > -0.14 && !g.triggered);
 
-  // Advance Spinning Sawblade Hazards!
+  // Advance Spinning Sawblade Hazards (+ Close-Call Graze detection!)
   for (const sw of G.saws) {
     sw.z -= 0.255 * dt;
     sw.x = Math.max(-0.84, Math.min(0.84, sw.baseX + Math.sin(G.t * sw.freq + sw.ph) * sw.amp));
     if (sw.hitCd > 0) sw.hitCd -= dt;
     if (sw.z <= 0.08 && sw.z >= -0.05 && sw.hitCd <= 0) {
-      if (Math.abs(sw.x - G.px) < sw.r + 0.16) {
+      const dist = Math.abs(sw.x - G.px);
+      if (dist < sw.r + 0.16) {
         sw.hitCd = 0.28;
+        sw.grazed = true;
         SiegeSfx.saw();
         damageSquad(Math.max(2, Math.round(G.army * 0.18)), '⚙️ SAW');
         if (G.mode !== 'play') return;
+      } else if (!sw.grazed && sw.z <= 0.02 && dist < sw.r + 0.36) {
+        sw.grazed = true;
+        triggerGraze(G.px, 0.04, '⚡ SAW GRAZE!');
       }
     }
   }
   G.saws = G.saws.filter(sw => sw.z > -0.12);
 
-  // Advance Telegraphed Plasma Mortars!
+  // Advance Telegraphed Plasma Mortars (+ Close-Call Graze detection!)
   for (const mt of G.mortars) {
     mt.t -= dt;
     if (mt.t <= 0) {
@@ -1368,9 +1865,12 @@ function stepGame(dt) {
       spawnBurst(pt.x, pt.y, mt.color, 18, 180);
       SiegeSfx.boom();
       G.shake = Math.max(G.shake, 8);
-      if (Math.abs(mt.x - G.px) < mt.r + 0.14 && mt.z < 0.18) {
+      const dist = Math.abs(mt.x - G.px);
+      if (dist < mt.r + 0.14 && mt.z < 0.18) {
         damageSquad(Math.max(2, Math.round(G.army * 0.20)), '🔥 BLAST');
         if (G.mode !== 'play') return;
+      } else if (mt.z < 0.18 && dist < mt.r + 0.34) {
+        triggerGraze(G.px, 0.04, '⚡ BLAST GRAZE!');
       }
     }
   }
@@ -1383,13 +1883,31 @@ function stepGame(dt) {
   }
   G.barrels = G.barrels.filter(b => b.z > -0.05 && b.hp > 0);
 
-  // Advance Enemies (including Ranged Mortar Gunners!)
+  // Advance Enemies (including Ranged Mortar Gunners & Golden Loot Goblins!)
   for (const en of G.enemies) {
     if (en.hp <= 0) continue;
     if (en.hitFlash > 0) en.hitFlash = Math.max(0, en.hitFlash - dt * 6);
     if (en.slowT > 0) en.slowT = Math.max(0, en.slowT - dt);
     const sp = en.speed * (en.slowT > 0 ? 0.52 : 1.0);
     en.z -= sp * dt;
+
+    if (en.kind === 'lootGoblin') {
+      // Golden Loot Goblin sprints zig-zag across the bridge dropping glittering coin sparks!
+      en.x += (en.vxDir || 1) * dt * 0.62;
+      if (en.x > 0.80) { en.x = 0.80; en.vxDir = -1; }
+      if (en.x < -0.80) { en.x = -0.80; en.vxDir = 1; }
+      en.trailCd = (en.trailCd || 0) - dt;
+      if (en.trailCd <= 0) {
+        en.trailCd = 0.16;
+        const gpt = proj(en.x, en.z);
+        spawnBurst(gpt.x, gpt.y - 10, '#ffe36e', 2, 55);
+      }
+      if (en.z < -0.06) {
+        en.hp = 0;
+        addPopup(W * 0.5, H * 0.45, '💨 LOOT GOBLIN ESCAPED!', '#ffae38', 1.05);
+      }
+      continue;
+    }
 
     if (en.kind === 'mortar' && en.z < 0.88 && en.z > 0.22) {
       en.shootCd -= dt;
@@ -1449,6 +1967,8 @@ function stepGame(dt) {
           if (hit) {
             damageSquad(Math.max(4, Math.round(G.army * 0.28)), '☠️ SLAM');
             if (G.mode !== 'play') return;
+          } else if (Math.abs(G.px) < 0.34) {
+            triggerGraze(G.px, 0.05, '⚡ SLAM GRAZE!');
           }
           b.warnLane = 0;
         }
@@ -1557,13 +2077,14 @@ function stepGame(dt) {
           addRing(pt.x, pt.y - 12, 58, bar.color, 0.38);
           spawnBurst(pt.x, pt.y, bar.color, 24, 210);
           spawnCoins(pt.x, pt.y, 5);
-          if (bar.kind === 'spread') { G.bonusSpread = Math.min(3, G.bonusSpread + 1); G.weaponName = 'Tri-Spread Surge'; }
+          if (bar.kind === 'relic') { startRelicRoulette(); }
+          else if (bar.kind === 'spread') { G.bonusSpread = Math.min(3, G.bonusSpread + 1); G.weaponName = 'Tri-Spread Surge'; }
           else if (bar.kind === 'rapid') { G.bonusRateMult = Math.min(2.0, G.bonusRateMult * 1.25); G.weaponName = 'Overclocked Volley'; }
           else if (bar.kind === 'plasma') { G.bonusDmgMult = Math.min(2.4, G.bonusDmgMult * 1.30); G.bonusSplash = Math.max(G.bonusSplash, 0.14); G.weaponName = 'Plasma Barrage'; }
           else if (bar.kind === 'cryo') { G.cryoSlow = true; G.bonusPierce = Math.min(3, G.bonusPierce + 1); G.weaponName = 'Cryo Rail-Rounds'; }
           else if (bar.kind === 'aegis') { G.aegis = Math.min(5, G.aegis + 3); }
           $('h-weapon').textContent = G.weaponName;
-          addPopup(pt.x, pt.y - 26, `⚡ ${bar.label}!`, bar.color, 1.25);
+          if (bar.kind !== 'relic') addPopup(pt.x, pt.y - 26, `⚡ ${bar.label}!`, bar.color, 1.25);
         }
         consumed = true;
         break;
@@ -1580,16 +2101,34 @@ function stepGame(dt) {
       continue;
     }
 
-    // 4. Enemy hits (with Pierce + AoE Splash!)
+    // 4. Enemy hits (with Pierce + AoE Splash + Explosive Crits + Chain Lightning Relics!)
     for (const en of G.enemies) {
       if (en.hp <= 0 || bl.hitIds.has(en.id)) continue;
       if (Math.abs(bl.z - en.z) < 0.05 && Math.abs(bl.x - en.x) < en.r + 0.06) {
         bl.hitIds.add(en.id);
         damageEnemy(en, bl.dmg, bl.crit);
-        if (bl.splash > 0) {
+        const effSplash = Math.max(bl.splash, (bl.crit && G.relic && G.relic.key === 'explosive') ? 0.24 : 0);
+        if (effSplash > 0) {
+          if (bl.crit && G.relic && G.relic.key === 'explosive') {
+            const ept = proj(en.x, en.z);
+            addRing(ept.x, ept.y - 10, 44 * ept.scale, '#ff882e', 0.26);
+          }
           for (const oth of G.enemies) {
-            if (oth !== en && oth.hp > 0 && Math.hypot(oth.x - en.x, oth.z - en.z) < bl.splash) {
-              damageEnemy(oth, bl.dmg * 0.55, false);
+            if (oth !== en && oth.hp > 0 && Math.hypot(oth.x - en.x, oth.z - en.z) < effSplash) {
+              damageEnemy(oth, bl.dmg * 0.60, false);
+            }
+          }
+        }
+        if (bl.chain) {
+          const p0 = proj(en.x, en.z);
+          let chained = 0;
+          for (const oth of G.enemies) {
+            if (chained >= 2) break;
+            if (oth !== en && oth.hp > 0 && Math.hypot(oth.x - en.x, oth.z - en.z) < 0.42) {
+              chained++;
+              const p1 = proj(oth.x, oth.z);
+              G.arcs.push({ x0: p0.x, y0: p0.y - 14, x1: p1.x, y1: p1.y - 14, t: 0.16, maxT: 0.16, color: '#38f6ff' });
+              damageEnemy(oth, bl.dmg * 0.65, false);
             }
           }
         }
@@ -1623,12 +2162,14 @@ function stepGame(dt) {
   }
   G.coins = G.coins.filter(c => c.life > 0);
 
-  // Shockwave Rings, Beams, Particles & Popups
+  // Shockwave Rings, Lightning Arcs, Beams, Particles & Popups
   for (const rg of G.rings) {
     rg.t -= dt;
     rg.r = rg.maxR * (1 - Math.max(0, rg.t / rg.maxT));
   }
   G.rings = G.rings.filter(rg => rg.t > 0);
+  for (const ar of G.arcs) ar.t -= rawDt;
+  G.arcs = G.arcs.filter(ar => ar.t > 0);
   for (const bm of G.beams) bm.t -= dt;
   G.beams = G.beams.filter(bm => bm.t > 0);
   for (const pt of G.particles) {
@@ -1637,6 +2178,28 @@ function stepGame(dt) {
   G.particles = G.particles.filter(p => p.life > 0);
   for (const pp of G.popups) { pp.y += pp.vy * dt; pp.life -= dt; }
   G.popups = G.popups.filter(p => p.life > 0);
+
+  // Live LAN Rival & Personal Best Overtake Detection (Social Ventral Striatum Spike!)
+  const rh = $('rival-hud');
+  const bossUp = !!(G.boss && G.boss.hp > 0);
+  rh.classList.toggle('under-boss', bossUp);
+  if (G.rivalTarget && !G.rivalBeaten && G.score > G.rivalTarget.score) {
+    G.rivalBeaten = true;
+    rh.classList.add('beaten');
+    $('rival-lbl').textContent = '👑 RIVAL PASSED!';
+    $('rival-val').textContent = `BEAT ${G.rivalTarget.emoji} ${G.rivalTarget.tag}!`;
+    G.goldFlash = Math.max(G.goldFlash, 0.55);
+    SiegeSfx.overtake();
+    addPopup(W * 0.5, H * 0.36, `🏆 PASSED ${G.rivalTarget.tag.toUpperCase()}!`, '#5ef29a', 1.35);
+  } else if (!G.rivalTarget && G.pbTarget > 0 && !G.pbBeaten && G.score > G.pbTarget) {
+    G.pbBeaten = true;
+    rh.classList.add('beaten');
+    $('rival-lbl').textContent = '⭐ NEW RECORD!';
+    $('rival-val').textContent = `${LAN.fmt(G.score)} PTS`;
+    G.goldFlash = Math.max(G.goldFlash, 0.48);
+    SiegeSfx.overtake();
+    addPopup(W * 0.5, H * 0.36, '⭐ NEW PERSONAL BEST!', '#ffe36e', 1.32);
+  }
 
   // Sync HUD
   $('h-score').textContent = LAN.fmt(G.score);
@@ -1647,7 +2210,7 @@ function stepGame(dt) {
   if (G.combo >= 5) {
     ch.hidden = false;
     ch.classList.toggle('fever', G.fever);
-    ch.classList.toggle('under-boss', !!(G.boss && G.boss.hp > 0));
+    ch.classList.toggle('under-boss', bossUp);
     $('combo-val').textContent = `${G.combo}×`;
     $('combo-lbl').textContent = G.fever ? '🔥 FEVER!' : 'STREAK';
   } else {
@@ -2043,9 +2606,21 @@ function drawScene() {
   // 6. Articulated Armored Squad + Hero Commander
   drawSquad();
 
-  // 7. Shockwave Rings, Magnet Coins, Sparks & Floating Popups
+  // 7. Shockwave Rings, Chain Lightning Arcs, Magnet Coins, Sparks & Floating Popups
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
+  for (const ar of G.arcs) {
+    const a = Math.max(0, ar.t / ar.maxT);
+    const mx = (ar.x0 + ar.x1) * 0.5 + (Math.random() - 0.5) * 18;
+    const my = (ar.y0 + ar.y1) * 0.5 + (Math.random() - 0.5) * 18;
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = ar.color;
+    ctx.lineWidth = 4.2 * a;
+    ctx.beginPath(); ctx.moveTo(ar.x0, ar.y0); ctx.lineTo(mx, my); ctx.lineTo(ar.x1, ar.y1); ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.8 * a;
+    ctx.beginPath(); ctx.moveTo(ar.x0, ar.y0); ctx.lineTo(mx, my); ctx.lineTo(ar.x1, ar.y1); ctx.stroke();
+  }
   for (const rg of G.rings) {
     const a = Math.max(0, rg.t / rg.maxT);
     ctx.globalAlpha = a * 0.85;
@@ -2092,6 +2667,10 @@ function drawScene() {
     ctx.fillStyle = `rgba(255, 227, 110, ${G.goldFlash * 0.28})`;
     ctx.fillRect(0, 0, W, H);
   }
+  if (G.cyanFlash > 0) {
+    ctx.fillStyle = `rgba(56, 246, 255, ${G.cyanFlash * 0.26})`;
+    ctx.fillRect(0, 0, W, H);
+  }
   const vig = ctx.createRadialGradient(W * 0.5, H * 0.52, W * 0.3, W * 0.5, H * 0.52, W * 0.85);
   vig.addColorStop(0, 'rgba(0,0,0,0)');
   vig.addColorStop(1, G.ultTimer > 0 ? 'rgba(255, 200, 45, 0.26)' : 'rgba(2, 0, 10, 0.42)');
@@ -2107,21 +2686,22 @@ function drawGate(g) {
   const w = pR.x - pL.x;
   const h = 76 * pL.scale;
   const yTop = pL.y - h;
+  const isOverclock = g.op === 'overclock';
   const isGood = (g.op === 'mul') || (g.op === 'add' && g.val >= 0);
-  const col = g.hitFlash > 0 ? '#ffffff' : isGood ? '#1ef59b' : '#ff2957';
-  const colDeep = isGood ? '#0a7a62' : '#8a0b28';
+  const col = g.hitFlash > 0 ? '#ffffff' : isOverclock ? '#d946ef' : isGood ? '#1ef59b' : '#ff2957';
+  const colDeep = isOverclock ? '#581c87' : isGood ? '#0a7a62' : '#8a0b28';
 
   // Ground reflection pool beneath energy portal
-  ctx.fillStyle = isGood ? 'rgba(30,245,155,0.22)' : 'rgba(255,41,87,0.22)';
+  ctx.fillStyle = isOverclock ? 'rgba(217,70,239,0.28)' : isGood ? 'rgba(30,245,155,0.22)' : 'rgba(255,41,87,0.22)';
   ctx.beginPath();
   ctx.ellipse((pL.x + pR.x) * 0.5, pL.y + 4 * pL.scale, w * 0.52, 8 * pL.scale, 0, 0, Math.PI * 2);
   ctx.fill();
 
   // Holographic Glass Curtain with multi-stop energy depth
   const grad = ctx.createLinearGradient(0, yTop, 0, pL.y);
-  grad.addColorStop(0, g.hitFlash > 0 ? 'rgba(255,255,255,0.68)' : isGood ? 'rgba(30,245,155,0.44)' : 'rgba(255,41,87,0.46)');
-  grad.addColorStop(0.55, isGood ? 'rgba(15,180,220,0.26)' : 'rgba(180,15,50,0.28)');
-  grad.addColorStop(1, isGood ? 'rgba(37,232,255,0.58)' : 'rgba(255,41,87,0.62)');
+  grad.addColorStop(0, g.hitFlash > 0 ? 'rgba(255,255,255,0.68)' : isOverclock ? 'rgba(217,70,239,0.52)' : isGood ? 'rgba(30,245,155,0.44)' : 'rgba(255,41,87,0.46)');
+  grad.addColorStop(0.55, isOverclock ? 'rgba(255,227,110,0.25)' : isGood ? 'rgba(15,180,220,0.26)' : 'rgba(180,15,50,0.28)');
+  grad.addColorStop(1, isOverclock ? 'rgba(255,43,214,0.62)' : isGood ? 'rgba(37,232,255,0.58)' : 'rgba(255,41,87,0.62)');
   ctx.fillStyle = grad;
   ctx.fillRect(pL.x, yTop, w, h);
 
@@ -2159,18 +2739,23 @@ function drawGate(g) {
   ctx.fillRect(pL.x - pw * 0.4, yTop - pw * 0.95, w + pw * 0.8, pw * 0.55);
 
   // Crisp Bold Chrome-Outlined Math Typography
-  const lbl = g.op === 'mul' ? `×${g.val}` : g.op === 'div' ? `÷${g.val}` : (g.val >= 0 ? `+${g.val}` : `${g.val}`);
+  const lbl = isOverclock ? `⚡+${g.val}%` : g.op === 'mul' ? `×${g.val}` : g.op === 'div' ? `÷${g.val}` : (g.val >= 0 ? `+${g.val}` : `${g.val}`);
   ctx.save();
-  ctx.font = `800 ${Math.max(14, Math.round(32 * pL.scale))}px "Chakra Petch", sans-serif`;
+  ctx.font = `800 ${Math.max(13, Math.round((isOverclock ? 24 : 32) * pL.scale))}px "Chakra Petch", sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineWidth = Math.max(2.5, 5.5 * pL.scale);
   ctx.strokeStyle = 'rgba(5,2,14,0.92)';
-  ctx.strokeText(lbl, (pL.x + pR.x) * 0.5, yTop + h * 0.46);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(lbl, (pL.x + pR.x) * 0.5, yTop + h * 0.46);
+  ctx.strokeText(lbl, (pL.x + pR.x) * 0.5, yTop + h * 0.44);
+  ctx.fillStyle = isOverclock ? '#ffe36e' : '#ffffff';
+  ctx.fillText(lbl, (pL.x + pR.x) * 0.5, yTop + h * 0.44);
 
-  if (g.lockHp > 0 && g.maxLockHp > 0) {
+  if (isOverclock && pL.scale > 0.36) {
+    ctx.font = `800 ${Math.max(8, Math.round(9.5 * pL.scale))}px "Chakra Petch", sans-serif`;
+    ctx.fillStyle = '#f0abfc';
+    ctx.strokeText('DMG · -20% ARMY', (pL.x + pR.x) * 0.5, yTop + h * 0.80);
+    ctx.fillText('DMG · -20% ARMY', (pL.x + pR.x) * 0.5, yTop + h * 0.80);
+  } else if (g.lockHp > 0 && g.maxLockHp > 0) {
     // Gleaming Armored Shield Lock Bar across gate!
     const pct = Math.max(0, g.lockHp / g.maxLockHp);
     const barW = w * 0.78;
@@ -2265,6 +2850,40 @@ function drawBarrel(b) {
 
 function drawEnemy(en) {
   const pt = proj(en.x, en.z);
+  if (en.kind === 'lootGoblin') {
+    // 👑 Shimmering Golden Loot Goblin (Right-Tail Jackpot Event!)
+    const sc = pt.scale * 1.38;
+    const stride = Math.sin(G.t * 18 + en.phase);
+    const y = pt.y - Math.abs(stride) * 5 * sc;
+    // Radiant golden aura
+    const gg = ctx.createRadialGradient(pt.x, y - 16 * sc, 2, pt.x, y - 16 * sc, 32 * sc);
+    gg.addColorStop(0, 'rgba(255, 227, 110, 0.85)'); gg.addColorStop(1, 'rgba(255, 180, 0, 0)');
+    ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(pt.x, y - 16 * sc, 32 * sc, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,0.48)';
+    ctx.beginPath(); ctx.ellipse(pt.x, pt.y + 1, 14 * sc, 4.5 * sc, 0, 0, Math.PI * 2); ctx.fill();
+    // Bulging golden treasure sack on back
+    ctx.fillStyle = en.hitFlash > 0 ? '#ffffff' : '#f59e0b';
+    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.6 * sc;
+    ctx.beginPath(); ctx.arc(pt.x + 8 * sc, y - 17 * sc, 11 * sc, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Nimble golden goblin body + crown
+    ctx.fillStyle = en.hitFlash > 0 ? '#ffffff' : '#eab308';
+    ctx.beginPath(); ctx.roundRect(pt.x - 8 * sc, y - 20 * sc, 14 * sc, 16 * sc, 4 * sc); ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath(); ctx.arc(pt.x - 1 * sc, y - 24 * sc, 6.2 * sc, 0, Math.PI * 2); ctx.fill();
+    // Royal crown spikes
+    ctx.fillStyle = '#ffe36e';
+    ctx.beginPath();
+    ctx.moveTo(pt.x - 7 * sc, y - 29 * sc); ctx.lineTo(pt.x - 5 * sc, y - 36 * sc);
+    ctx.lineTo(pt.x - 1 * sc, y - 31 * sc); ctx.lineTo(pt.x + 3 * sc, y - 36 * sc);
+    ctx.lineTo(pt.x + 5 * sc, y - 29 * sc); ctx.closePath(); ctx.fill();
+    // HP bar + label
+    const bw = 28 * sc;
+    ctx.fillStyle = 'rgba(0,0,0,0.85)';
+    ctx.fillRect(pt.x - bw * 0.5, y - 42 * sc, bw, 4.5 * sc);
+    ctx.fillStyle = '#ffe36e';
+    ctx.fillRect(pt.x - bw * 0.5, y - 42 * sc, bw * Math.max(0, en.hp / en.maxHp), 4.5 * sc);
+    return;
+  }
   const sc = pt.scale * (en.kind === 'goblin' ? 1.05 : en.kind === 'shield' ? 1.32 : 1.54);
   const stride = Math.sin(G.t * 13 + en.phase);
   const bob = Math.abs(stride) * 4.2 * sc;
@@ -2396,6 +3015,25 @@ function drawBoss(b) {
   ctx.fillStyle = '#ff2957';
   ctx.fillRect(pt.x - 7 * sc, y - 47 * sc, 5 * sc, 3.2 * sc);
   ctx.fillRect(pt.x + 2 * sc, y - 47 * sc, 5 * sc, 3.2 * sc);
+
+  // 🎯 Execute Phase Rotating Crosshair Reticle (<= 15% Boss HP!)
+  if (G.bossExecute && b.introT <= 0) {
+    ctx.save();
+    ctx.translate(pt.x, y - 24 * sc);
+    ctx.rotate(G.t * 3.2);
+    const rr = 34 * sc + Math.sin(G.t * 14) * 4 * sc;
+    ctx.strokeStyle = '#ffe36e';
+    ctx.lineWidth = 2.6 * pt.scale;
+    ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke();
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * (rr - 9 * sc), Math.sin(a) * (rr - 9 * sc));
+      ctx.lineTo(Math.cos(a) * (rr + 8 * sc), Math.sin(a) * (rr + 8 * sc));
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
 }
 
 function drawSoldier(x, y, sc, color, trim, phase, isHero) {
