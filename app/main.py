@@ -73,6 +73,7 @@ class RegisterReq(BaseModel):
     emoji: str = ""
     colorIdx: int | None = None
     adminPin: str = ""
+    iconPassword: str = ""
 
 
 class LoginReq(BaseModel):
@@ -83,6 +84,7 @@ class LoginReq(BaseModel):
 class ProfileReq(BaseModel):
     emoji: str | None = None
     colorIdx: int | None = None
+    iconPassword: str = ""
 
 
 class RoleReq(BaseModel):
@@ -98,6 +100,7 @@ def api_me(user: dict[str, Any] | None = Depends(auth.current_user_optional)):
         "isHostAdmin": auth.is_host_admin(user),
         "colors": auth.COLORS,
         "emojis": auth.PLAYER_EMOJIS,
+        "restrictedEmojis": auth.RESTRICTED_EMOJIS,
     }
 
 
@@ -109,6 +112,7 @@ def api_register(req: RegisterReq, request: Request, response: Response):
         emoji=req.emoji,
         color_idx=req.colorIdx,
         admin_pin=req.adminPin,
+        icon_password=req.iconPassword,
         device_label=auth.device_label_from_request(request),
     )
     auth.set_session_cookie(response, token)
@@ -136,7 +140,12 @@ def api_logout(request: Request, response: Response):
 
 @app.post("/api/auth/profile")
 def api_profile(req: ProfileReq, user: dict[str, Any] = Depends(auth.current_user_required)):
-    updated = auth.update_profile(user["id"], emoji=req.emoji, color_idx=req.colorIdx)
+    updated = auth.update_profile(
+        user["id"],
+        emoji=req.emoji,
+        color_idx=req.colorIdx,
+        icon_password=req.iconPassword,
+    )
     board_hub.notify_sync("state")
     return {"user": updated}
 

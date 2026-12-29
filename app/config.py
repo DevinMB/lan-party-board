@@ -85,6 +85,11 @@ class Settings:
         return os.environ.get("ADMIN_ONLY_TAG", "").strip()
 
     @property
+    def bee_icon_password(self) -> str:
+        # Special admin password required to select the restricted 🐝 Bee player icon
+        return os.environ.get("BEE_ICON_PASSWORD", "atlas").strip()
+
+    @property
     def checkpoint_max_unpinned(self) -> int:
         return max(5, int(os.environ.get("CHECKPOINT_MAX", "40")))
 

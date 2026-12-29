@@ -8,6 +8,7 @@ window.LAN = (() => {
   let activeNavPath = '/';
   let colors = [];
   let emojis = ['🦊','🐸','🦖','🐙','👾','🤖','🐺','🦝','🐻','🦄','🐲','🦅','🐗','🦈'];
+  let restrictedEmojis = ['🐝'];
   const listeners = [];
 
   function toast(msg, kind = '') {
@@ -53,6 +54,7 @@ window.LAN = (() => {
       isHostAdmin = !!d.isHostAdmin;
       if (d.colors) colors = d.colors;
       if (d.emojis) emojis = d.emojis;
+      if (d.restrictedEmojis) restrictedEmojis = d.restrictedEmojis;
     } catch (_) {
       me = null;
       isHostAdmin = false;
@@ -337,9 +339,19 @@ window.LAN = (() => {
     bg.className = 'modal-bg';
     const isProfile = mode === 'profile' && me;
 
+    const allEmojis = () => [...emojis, ...restrictedEmojis.filter(e => !emojis.includes(e))];
+    const isRestricted = e => restrictedEmojis.includes(e);
+    const renderEmojiButtons = (picked, unlockedEmoji = '') => allEmojis().map(e => {
+      const vip = isRestricted(e);
+      const alreadyHas = vip && unlockedEmoji === e;
+      const tip = vip ? (alreadyHas ? 'Secret Bee Icon (unlocked)' : 'Secret Bee Icon — requires special password') : '';
+      return `<button type="button" data-emo="${esc(e)}" title="${esc(tip)}" class="emo ${e === picked ? 'on' : ''}${vip ? ' vip-emo' : ''}">${e}${vip ? `<span class="vip-badge">${alreadyHas ? '👑' : '🔒'}</span>` : ''}</button>`;
+    }).join('');
+
     if (isProfile) {
       let pickedEmoji = me.emoji;
       let pickedColor = me.colorIdx || 0;
+      const needsBeePw = () => isRestricted(pickedEmoji) && me.emoji !== pickedEmoji;
       bg.innerHTML = `
         <div class="modal">
           <div class="row" style="margin-bottom:12px">
@@ -354,14 +366,19 @@ window.LAN = (() => {
           </div>
           <div class="lbl">Avatar</div>
           <div class="emoji-grid" id="am-emos">
-            ${emojis.map(e => `<button type="button" class="emo ${e === pickedEmoji ? 'on' : ''}">${e}</button>`).join('')}
+            ${renderEmojiButtons(pickedEmoji, me.emoji)}
+          </div>
+          <div id="am-bee-wrap" style="margin-top:10px" hidden>
+            <label class="lbl" style="color:var(--accent2)">🐝 Special Password for Bee Icon</label>
+            <input class="inp" id="am-bee-pw" type="password" placeholder="Enter special password to unlock 🐝">
           </div>
           <div class="lbl" style="margin-top:12px">Color</div>
-          <div class="row" id="am-cols" style="gap:8px;margin-bottom:16px">
+          <div class="row" id="am-cols" style="gap:8px;margin-bottom:12px">
             ${(colors.length ? colors : ['#00d8ff','#ff2e63','#ffb020','#7dff6a','#b06bff','#ff7ad9']).map((c, i) =>
               `<button type="button" data-ci="${i}" style="width:28px;height:28px;border-radius:50%;background:${c};border:3px solid ${i===pickedColor?'#fff':'transparent'};cursor:pointer"></button>`
             ).join('')}
           </div>
+          <div id="am-err" style="color:#ff6b8b;font-size:13px;min-height:18px;margin-bottom:8px"></div>
           <div class="row">
             <button class="btn hot" id="am-save" style="flex:1">Save Profile</button>
             <button class="btn danger" id="am-out">Sign Out</button>
@@ -369,11 +386,21 @@ window.LAN = (() => {
         </div>
       `;
       document.body.appendChild(bg);
+      const beeWrap = bg.querySelector('#am-bee-wrap');
+      const beePw = bg.querySelector('#am-bee-pw');
+      const errEl = bg.querySelector('#am-err');
+      const syncBee = () => {
+        beeWrap.hidden = !needsBeePw();
+        if (!beeWrap.hidden) setTimeout(() => beePw.focus(), 10);
+      };
+      syncBee();
       bg.querySelector('#am-close').onclick = () => bg.remove();
       bg.querySelector('#am-emos').onclick = e => {
         const b = e.target.closest('button'); if (!b) return;
-        pickedEmoji = b.textContent;
+        pickedEmoji = b.dataset.emo;
+        errEl.textContent = '';
         bg.querySelectorAll('#am-emos button').forEach(x => x.classList.toggle('on', x === b));
+        syncBee();
       };
       bg.querySelector('#am-cols').onclick = e => {
         const b = e.target.closest('button'); if (!b) return;
@@ -381,12 +408,17 @@ window.LAN = (() => {
         bg.querySelectorAll('#am-cols button').forEach(x => x.style.borderColor = x === b ? '#fff' : 'transparent');
       };
       bg.querySelector('#am-save').onclick = async () => {
+        errEl.textContent = '';
         try {
-          await api('/api/auth/profile', { emoji: pickedEmoji, colorIdx: pickedColor });
-          toast('Profile updated!');
+          const iconPassword = needsBeePw() ? beePw.value.trim() : '';
+          await api('/api/auth/profile', { emoji: pickedEmoji, colorIdx: pickedColor, iconPassword });
+          toast(pickedEmoji === '🐝' ? '🐝 Bee icon unlocked!' : 'Profile updated!', pickedEmoji === '🐝' ? 'gold' : '');
           bg.remove();
           await refreshMe();
-        } catch (err) { toast(err.message, 'err'); }
+        } catch (err) {
+          errEl.textContent = err.message;
+          toast(err.message, 'err');
+        }
       };
       bg.querySelector('#am-out').onclick = async () => {
         await api('/api/auth/logout', {});
@@ -425,8 +457,12 @@ window.LAN = (() => {
               <div style="margin-bottom:12px">
                 <label class="lbl">Pick Avatar</label>
                 <div class="emoji-grid" id="am-emos">
-                  ${emojis.map(e => `<button type="button" class="emo ${e === pickedEmoji ? 'on' : ''}">${e}</button>`).join('')}
+                  ${renderEmojiButtons(pickedEmoji)}
                 </div>
+              </div>
+              <div id="am-bee-wrap" style="margin-bottom:12px" ${isRestricted(pickedEmoji) ? '' : 'hidden'}>
+                <label class="lbl" style="color:var(--accent2)">🐝 Special Password for Bee Icon</label>
+                <input class="inp" id="am-bee-pw" type="password" placeholder="Enter special password to unlock 🐝">
               </div>
               <div style="margin-bottom:12px">
                 <label class="lbl">Host Admin PIN (optional)</label>
@@ -442,10 +478,14 @@ window.LAN = (() => {
       bg.querySelector('#t-login').onclick = () => { tab = 'login'; draw(); };
       bg.querySelector('#t-reg').onclick = () => { tab = 'register'; draw(); };
       if (tab === 'register') {
+        const beeWrap = bg.querySelector('#am-bee-wrap');
+        const beePw = bg.querySelector('#am-bee-pw');
         bg.querySelector('#am-emos').onclick = e => {
           const b = e.target.closest('button'); if (!b) return;
-          pickedEmoji = b.textContent;
+          pickedEmoji = b.dataset.emo;
           bg.querySelectorAll('#am-emos button').forEach(x => x.classList.toggle('on', x === b));
+          beeWrap.hidden = !isRestricted(pickedEmoji);
+          if (!beeWrap.hidden) setTimeout(() => beePw.focus(), 10);
         };
       }
       bg.querySelector('#am-form').onsubmit = async e => {
@@ -457,7 +497,8 @@ window.LAN = (() => {
         try {
           if (tab === 'register') {
             const adminPin = bg.querySelector('#am-admin').value.trim();
-            await api('/api/auth/register', { tag, pin, emoji: pickedEmoji, adminPin });
+            const iconPassword = isRestricted(pickedEmoji) ? (bg.querySelector('#am-bee-pw')?.value.trim() || '') : '';
+            await api('/api/auth/register', { tag, pin, emoji: pickedEmoji, adminPin, iconPassword });
             toast(`Welcome ${tag}! +25 starter points!`, 'gold');
           } else {
             await api('/api/auth/login', { tag, pin });

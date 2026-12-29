@@ -503,12 +503,25 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .tab.on { color: var(--btn-hot-fg); background: var(--accent); }
 
-.emoji-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 6px; }
+.emoji-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-top: 6px; }
 .emoji-grid button {
-  height: 38px; border-radius: 6px; border: 1px solid transparent; background: rgba(255, 255, 255, .06);
+  position: relative;
+  height: 40px; border-radius: 6px; border: 1px solid transparent; background: rgba(255, 255, 255, .06);
   font-size: 20px; cursor: pointer;
 }
 .emoji-grid button.on { border-color: var(--accent); background: rgba(37, 232, 255, .2); }
+.emoji-grid button.vip-emo {
+  border-color: rgba(255, 227, 110, .45);
+  background: linear-gradient(135deg, rgba(255, 227, 110, .14), rgba(255, 158, 44, .08));
+}
+.emoji-grid button.vip-emo.on {
+  border-color: var(--accent2);
+  background: linear-gradient(135deg, rgba(255, 227, 110, .32), rgba(255, 158, 44, .22));
+  box-shadow: 0 0 12px rgba(255, 227, 110, .35);
+}
+.emoji-grid .vip-badge {
+  position: absolute; top: 2px; right: 3px; font-size: 9px; line-height: 1; pointer-events: none;
+}
 
 /* Toasts */
 #lan-toasts {
